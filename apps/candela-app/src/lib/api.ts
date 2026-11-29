@@ -296,8 +296,12 @@ export function listPatientGameSessions(patientId: string, params: GameSessionLi
   );
 }
 
-export function getMyPracticeSummary() {
-  return api<SavedPracticeSummary>('/api/game-sessions/summary');
+export function getMyPracticeSummary(): Promise<SavedPracticeSummary>;
+export function getMyPracticeSummary(period: { from: string; to: string; timeZone: string }): Promise<RangedPracticeSummary>;
+export function getMyPracticeSummary(period?: { from: string; to: string; timeZone: string }) {
+  if (!period) return api<SavedPracticeSummary>('/api/game-sessions/summary');
+  const q = new URLSearchParams({ from: period.from, to: period.to, timeZone: period.timeZone });
+  return api<RangedPracticeSummary>(`/api/game-sessions/summary?${q.toString()}`);
 }
 
 export function getPatientPracticeSummary(patientId: string): Promise<SavedPracticeSummary>;

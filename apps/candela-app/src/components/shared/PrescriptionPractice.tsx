@@ -176,12 +176,14 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   onFilterChange,
   renderItem,
   emptyLabel,
+  showAllFamilies = true,
 }: {
   groups: FamilyGroup<T>[];
   filter: FamilyFilter;
   onFilterChange: (next: FamilyFilter) => void;
   renderItem: (item: T) => ReactNode;
   emptyLabel?: string | null;
+  showAllFamilies?: boolean;
 }) {
   const visible = filterFamilyGroups(groups, filter);
   const visibleKey = visible.map(familyKey).join('|');
@@ -202,15 +204,18 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   return (
     <div className="space-y-[21px]">
       <div className="flex flex-wrap gap-[8px]">
-        <button
-          type="button"
-          onClick={() => onFilterChange('all')}
-          className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-            filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
-          }`}
-        >
-          All families
-        </button>
+        {showAllFamilies ? (
+          <button
+            type="button"
+            onClick={() => onFilterChange('all')}
+            aria-pressed={filter === 'all'}
+            className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
+              filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
+            }`}
+          >
+            All families
+          </button>
+        ) : null}
         {groups.map((group) => {
           const id: FamilyFilter = group.familyId ?? 'other';
           const selected = filter === id;
@@ -218,7 +223,9 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
             <button
               key={id}
               type="button"
-              onClick={() => onFilterChange(id)}
+              onClick={() => onFilterChange(selected && !showAllFamilies ? 'all' : id)}
+              aria-pressed={selected}
+              aria-label={selected && !showAllFamilies ? 'Show activities from all families' : `Show ${group.title} activities`}
               className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
                 selected ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
               }`}
@@ -531,7 +538,9 @@ export function PrescriptionPractice({
   return (
     <section className={`${CARD} space-y-[13px]`}>
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
-        <h2 className="text-[21px] font-semibold text-gray-900">Activities history</h2>
+        <h2 className="text-[21px] font-semibold text-gray-900">
+          {audience === 'patient' ? 'Your activities' : 'Activities history'}
+        </h2>
         <div className="flex flex-wrap gap-[8px]">
           {(
             [
@@ -607,6 +616,7 @@ export function PrescriptionPractice({
             groups={patientGroups}
             filter={familyFilter}
             onFilterChange={setActiveFamilyFilter}
+            showAllFamilies={false}
             emptyLabel={
               patientPeriod.activities.length === 0 && !patientPeriod.emptyLabel
                 ? NO_ACTIVITIES_ASSIGNED_LABEL

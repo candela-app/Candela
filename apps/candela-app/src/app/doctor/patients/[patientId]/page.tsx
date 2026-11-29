@@ -605,9 +605,7 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'sessions' ? (
-          <div className={`rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
-            <DoctorPatientSessions patientId={patient.id} patientName={patient.name} />
-          </div>
+          <DoctorPatientSessions patientId={patient.id} patientName={patient.name} />
         ) : null}
 
         {workspace === 'prescription' ? (

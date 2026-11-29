@@ -21,8 +21,8 @@ export class PatientGameSessionsController {
   }
 
   @Get('summary')
-  summary(@CurrentUser() user: User) {
-    return this.sessions.summaryForPatient(user.id);
+  summary(@CurrentUser() user: User, @Query() query?: GameSessionSummaryQueryDto) {
+    return this.sessions.summaryForPatient(user.id, query);
   }
 }
 

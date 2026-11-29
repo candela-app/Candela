@@ -28,6 +28,8 @@ import {
 } from '@candela/shared';
 import {
   getPatientPracticeSummary,
+  getMyPracticeSummary,
+  listMyGameSessionOverview,
   listPatientGameSessionOverview,
   type StoredGameSessionRecord,
 } from '@/lib/api';
@@ -98,7 +100,7 @@ export function DoctorPatientAnalytics({
   patientId,
   patientName,
 }: {
-  patientId: string;
+  patientId?: string;
   patientName: string;
 }) {
   const timeZone = useMemo(() => resolvedTimeZone(), []);
@@ -131,11 +133,18 @@ export function DoctorPatientAnalytics({
     const seq = ++summarySeq.current;
     setSummaryLoading(true);
     setSummaryError('');
-    getPatientPracticeSummary(patientId, {
-      from: period.from,
-      to: period.to,
-      timeZone: period.timeZone,
-    })
+    const request = patientId
+      ? getPatientPracticeSummary(patientId, {
+          from: period.from,
+          to: period.to,
+          timeZone: period.timeZone,
+        })
+      : getMyPracticeSummary({
+          from: period.from,
+          to: period.to,
+          timeZone: period.timeZone,
+        });
+    request
       .then((res) => {
         if (seq === summarySeq.current) setSummary(res);
       })
@@ -176,13 +185,22 @@ export function DoctorPatientAnalytics({
     let cancelled = false;
     setChartTruncated(false);
     setChartError('');
-    listPatientGameSessionOverview(patientId, {
-      gameId,
-      levelId: levelId || undefined,
-      from: period.startInclusive,
-      to: period.endExclusive,
-      includeDetail: false,
-    })
+    const request = patientId
+      ? listPatientGameSessionOverview(patientId, {
+          gameId,
+          levelId: levelId || undefined,
+          from: period.startInclusive,
+          to: period.endExclusive,
+          includeDetail: false,
+        })
+      : listMyGameSessionOverview({
+          gameId,
+          levelId: levelId || undefined,
+          from: period.startInclusive,
+          to: period.endExclusive,
+          includeDetail: false,
+        });
+    request
       .then((overview) => {
         if (!cancelled) {
           setChartRows(overview.sessions);
