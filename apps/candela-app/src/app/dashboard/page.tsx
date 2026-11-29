@@ -30,7 +30,6 @@ import {
   EyeIcon,
   LogOutIcon,
   PlayIcon,
-  SortOrderIcon,
   UserIcon,
 } from '@/components/icons/VectorIcons';
 import {
@@ -62,9 +61,6 @@ import {
   normalizeDirectionSenseLevelId,
   buildLevelAnalytics,
   levelCardLines,
-  formatPatientSummary,
-  formatSessionReport,
-  mixedLevelNotice,
   calendarDayKey,
   assignmentLevelName,
   singleGameChartPerformance,
@@ -80,9 +76,10 @@ import { getMyPracticeSummary, listMyGameSessionOverview, type StoredGameSession
 import streakFire from '@candela/shared/assets/lottie/streak-fire.json';
 import { useAuth } from '@/lib/auth-context';
 import { AppHeader } from '@/components/layout/AppHeader';
-import { PracticeOverview } from '@/components/shared/PracticeOverview';
 import { PrescriptionPractice } from '@/components/shared/PrescriptionPractice';
 import { SessionAnalyticsPanel } from '@/components/shared/SessionAnalyticsPanel';
+import { SessionTimeline } from '@/components/shared/SessionTimeline';
+import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
 import { EditPatientNameModal } from '@/components/common/EditPatientNameModal';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { DocIdRequestCard } from '@/components/docid/DocIdRequestCard';
@@ -1106,6 +1103,26 @@ function MainContent() {
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [navExpanded, setNavExpanded] = useState(false);
+  const [collapsedNavGroup, setCollapsedNavGroup] = useState<string | null>(null);
+  const collapsedNavGroupRef = React.useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!collapsedNavGroup) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!collapsedNavGroupRef.current?.contains(event.target as Node)) {
+        setCollapsedNavGroup(null);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setCollapsedNavGroup(null);
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [collapsedNavGroup]);
 
   useEffect(() => {
     try {
@@ -1116,6 +1133,7 @@ function MainContent() {
   }, []);
 
   const toggleNavExpanded = () => {
+    setCollapsedNavGroup(null);
     setNavExpanded((open) => {
       const next = !open;
       try {
@@ -1133,11 +1151,8 @@ function MainContent() {
   const [practiceSummary, setPracticeSummary] = useState<SavedPracticeSummary | null>(null);
   const loadToken = React.useRef(0);
   const [sessionsReady, setSessionsReady] = useState(false);
-  const [historyGameId, setHistoryGameId] = useState('');
-  const [historyLevelId, setHistoryLevelId] = useState('');
   const [historyMonth, setHistoryMonth] = useState<HistoryMonth>(currentHistoryMonth);
   const [historyDay, setHistoryDay] = useState(todayHistoryDay);
-  const [historySort, setHistorySort] = useState<'desc' | 'asc'>('desc');
 
   const loadSessions = React.useCallback(async () => {
     if (session?.user?.role !== 'patient') return;
@@ -1983,6 +1998,7 @@ function MainContent() {
             />
           ) : null}
           <nav
+            ref={collapsedNavGroupRef}
             aria-label="Patient workspace"
             className={`dashboard-scrollbar fixed inset-y-0 left-0 z-40 flex h-dvh w-[220px] flex-col gap-[8px] border-r border-gray-200 bg-white p-[13px] pt-[81px] ${
               navOpen ? 'translate-x-0 overflow-y-auto' : '-translate-x-full overflow-y-auto'
@@ -1992,6 +2008,17 @@ function MainContent() {
                 : 'lg:w-[64px] lg:items-center lg:overflow-visible lg:px-[8px] lg:py-[13px]'
             }`}
           >
+            <div className="mb-[4px] flex min-h-[40px] shrink-0 items-center justify-between lg:hidden">
+              <span className="text-[13px] font-semibold text-gray-700">Menu</span>
+              <button
+                type="button"
+                onClick={() => setNavOpen(false)}
+                className="flex size-[40px] cursor-pointer items-center justify-center rounded-[10px] text-gray-600 hover:bg-sky-50 hover:text-sky-700"
+                aria-label="Close sidebar"
+              >
+                <CloseIcon className="size-5" />
+              </button>
+            </div>
             <button
               type="button"
               onClick={toggleNavExpanded}
@@ -2054,15 +2081,30 @@ function MainContent() {
               ]
             ).map((item) => {
               const Icon = item.icon;
-              const showChildren = item.children.length > 0 && (navExpanded || navOpen) && item.active;
+              const collapsedFlyout =
+                item.children.length > 0 &&
+                !navExpanded &&
+                !navOpen &&
+                collapsedNavGroup === item.id;
+              const showChildren =
+                item.children.length > 0 &&
+                (collapsedFlyout || ((navExpanded || navOpen) && item.active));
               return (
-                <div key={item.id} className={`flex w-full flex-col gap-[4px] ${navExpanded || navOpen ? '' : 'lg:items-center'}`}>
+                <div key={item.id} className={`relative flex w-full flex-col gap-[4px] ${navExpanded || navOpen ? '' : 'lg:items-center'}`}>
                   <button
                     type="button"
-                    onClick={item.onClick}
+                    onClick={() => {
+                      if (item.children.length > 0 && !navExpanded && !navOpen) {
+                        setCollapsedNavGroup((current) => (current === item.id ? null : item.id));
+                        return;
+                      }
+                      setCollapsedNavGroup(null);
+                      item.onClick();
+                    }}
                     aria-current={item.active ? 'page' : undefined}
                     aria-label={item.label}
-                    data-tooltip={!navExpanded && !navOpen ? item.label : undefined}
+                    aria-expanded={item.children.length > 0 ? collapsedFlyout || ((navExpanded || navOpen) && item.active) : undefined}
+                    data-tooltip={!navExpanded && !navOpen && !collapsedFlyout ? item.label : undefined}
                     title={navExpanded || navOpen ? item.label : undefined}
                     className={`flex shrink-0 cursor-pointer items-center gap-[8px] rounded-[10px] text-[13px] font-semibold ${
                       navExpanded || navOpen
@@ -2077,16 +2119,27 @@ function MainContent() {
                     <Icon className="size-4 shrink-0" />
                     <span className={navExpanded || navOpen ? 'inline' : 'lg:hidden'}>{item.label}</span>
                   </button>
-                  {showChildren
-                    ? item.children.map((child) => {
+                  {showChildren ? (
+                    <div
+                      id={`patient-nav-${item.id}-children`}
+                      role="group"
+                      aria-label={`${item.label} sections`}
+                      className={collapsedFlyout
+                        ? 'absolute left-full top-0 z-50 ml-2 w-[176px] rounded-[12px] border border-gray-200 bg-white p-1.5 shadow-xl'
+                        : 'flex flex-col gap-[4px]'}
+                    >
+                      {item.children.map((child) => {
                         const ChildIcon = child.icon;
                         return (
                           <button
                             key={child.id}
                             type="button"
-                            onClick={child.onClick}
+                            onClick={() => {
+                              setCollapsedNavGroup(null);
+                              child.onClick();
+                            }}
                             aria-current={child.active ? 'page' : undefined}
-                            className={`ml-[13px] flex shrink-0 cursor-pointer items-center gap-[8px] rounded-[10px] px-[13px] py-[10px] text-[12px] font-semibold ${
+                            className={`${collapsedFlyout ? 'flex w-full' : 'ml-[13px] flex shrink-0'} cursor-pointer items-center gap-[8px] rounded-[10px] px-[13px] py-[10px] text-[12px] font-semibold ${
                               child.active
                                 ? 'bg-sky-100 text-sky-900'
                                 : 'bg-transparent text-gray-600 hover:bg-gray-100'
@@ -2096,8 +2149,9 @@ function MainContent() {
                             <span>{child.label}</span>
                           </button>
                         );
-                      })
-                    : null}
+                      })}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
@@ -2353,25 +2407,7 @@ function MainContent() {
             {/* ANALYTICS PLACEHOLDER VIEW */}
             {view === 'analytics' && (
               <main className="mx-auto w-full max-w-[1100px] px-[13px] py-[21px] sm:px-[34px] space-y-[34px]">
-                <PracticeOverview
-                  audience="patient"
-                  onOpenLevel={(gameId, levelId) => {
-                    const ui = CATALOG_TO_UI_MODULE[gameId];
-                    if (!ui) return;
-                    updateQueryParams({
-                      page: null,
-                      therapy: 'vision',
-                      family: familyForModuleId(gameId)?.id ?? null,
-                      module: ui,
-                      game: null,
-                      mode: null,
-                      variant: null,
-                      board: null,
-                      progress: levelId,
-                    });
-                  }}
-                />
-                <SessionAnalyticsPanel heading="Analytics" patientName={session?.user.name || 'you'} variant="shell" initialRows={sessions} />
+                <DoctorPatientAnalytics patientName={session?.user.name || 'you'} />
               </main>
             )}
 
@@ -2430,25 +2466,20 @@ function MainContent() {
 
             {view === 'history' && (() => {
               const prefix = monthPrefix(historyMonth);
-              const playCounts = historyPlayCounts(sessions, historyGameId, historyLevelId);
+              const playCounts = historyPlayCounts(sessions, '', '');
               const playedDays = new Set(
                 Array.from(playCounts.entries())
                   .filter(([day, count]) => count > 0 && day.startsWith(prefix))
                   .map(([day]) => day),
               );
               const historyRows = [...sessions]
-                .filter((row) => {
-                  if (historyGameId && row.gameId !== historyGameId) return false;
-                  if (historyLevelId && (row.levelId ?? '') !== historyLevelId) return false;
-                  return sessionDayKey(row.recordedAt) === historyDay;
-                })
-                .sort((a, b) => (historySort === 'asc' ? 1 : -1) * a.recordedAt.localeCompare(b.recordedAt));
-              const historyLevels = levelsForTherapyModule(historyGameId);
+                .filter((row) => sessionDayKey(row.recordedAt) === historyDay)
+                .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
               const monthDays = daysInHistoryMonth(historyMonth);
               const yearOptions = historyYearOptions(sessions, historyMonth.year);
               const setCursor = (next: HistoryMonth) => {
                 const nextPrefix = monthPrefix(next);
-                const latestInMonth = latestHistoryDay(sessions, historyGameId, historyLevelId, nextPrefix);
+                const latestInMonth = latestHistoryDay(sessions, '', '', nextPrefix);
                 setHistoryMonth(next);
                 setHistoryDay(latestInMonth || `${nextPrefix}-01`);
               };
@@ -2457,46 +2488,6 @@ function MainContent() {
               <main className="mx-auto w-full max-w-[1100px] px-[13px] py-[21px] sm:px-[34px] space-y-[34px]">
                 <div className="flex flex-wrap items-center justify-between gap-x-[21px] gap-y-[13px]">
                   <h2 className="text-[21px] font-semibold text-gray-900 text-balance">Session history</h2>
-                  <div className="flex w-full sm:w-auto flex-wrap items-center gap-[10px] sm:gap-[13px]">
-                    <label className="flex min-w-0 flex-1 sm:flex-initial items-center gap-[8px] text-[13px] font-semibold text-gray-500">
-                      <span className="shrink-0">Module</span>
-                      <select
-                        value={historyGameId}
-                        onChange={(event) => {
-                          setHistoryGameId(event.target.value);
-                          setHistoryLevelId('');
-                        }}
-                        className={`min-w-0 w-full sm:w-auto rounded-[13px] border border-gray-200 bg-white px-[13px] py-[8px] text-[13px] font-semibold text-gray-900 ${DASHBOARD_SHADOW}`}
-                      >
-                        <option value="">All modules</option>
-                        {ALL_MODULE_IDS.map((id) => (
-                          <option key={id} value={id}>{GAME_CATALOG[id].name}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="flex min-w-0 flex-1 sm:flex-initial items-center gap-[8px] text-[13px] font-semibold text-gray-500">
-                      <span className="shrink-0">Level</span>
-                      <select
-                        value={historyLevelId}
-                        onChange={(event) => setHistoryLevelId(event.target.value)}
-                        disabled={!historyGameId}
-                        className={`min-w-0 w-full sm:w-auto rounded-[13px] border border-gray-200 bg-white px-[13px] py-[8px] text-[13px] font-semibold text-gray-900 disabled:bg-gray-50 disabled:text-gray-400 ${DASHBOARD_SHADOW}`}
-                      >
-                        <option value="">{historyGameId ? 'All levels' : 'Pick a module first'}</option>
-                        {historyLevels.map((level) => (
-                          <option key={level.id} value={level.id}>{level.name}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setHistorySort((current) => (current === 'desc' ? 'asc' : 'desc'))}
-                      aria-label={historySort === 'desc' ? 'Sort descending' : 'Sort ascending'}
-                      className={`inline-flex size-[34px] shrink-0 items-center justify-center rounded-[13px] border border-gray-200 bg-white text-gray-900 ${DASHBOARD_SHADOW}`}
-                    >
-                      <SortOrderIcon direction={historySort} className="size-[13px]" />
-                    </button>
-                  </div>
                 </div>
                 <RecentWindowNote show={sessionsTruncated} />
                 <section className="grid grid-cols-[1fr_auto_1fr] items-end gap-[13px]">
@@ -2557,30 +2548,16 @@ function MainContent() {
                 ) : historyRows.length === 0 ? (
                   <div className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW}`}>
                     <p className="text-[13px] text-gray-600 text-pretty">
-                      {historyDay ? `No sessions on ${formatSelectedHistoryDay(historyDay)}.` : 'No sessions match these filters.'}
+                      {historyDay ? `No sessions on ${formatSelectedHistoryDay(historyDay)}.` : 'No sessions on this day.'}
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-[13px]">
-                    {mixedLevelNotice(historyRows.map((row) => formatSessionReport(row).levelName)) ? (
-                      <p className="text-[13px] leading-[21px] text-gray-500">
-                        {mixedLevelNotice(historyRows.map((row) => formatSessionReport(row).levelName))}
-                      </p>
-                    ) : null}
-                    <ul className="grid grid-cols-1 gap-[13px] sm:grid-cols-2">
-                      {historyRows.map((row) => {
-                        const summary = formatPatientSummary(formatSessionReport(row));
-                        return (
-                          <li key={row.id} className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW}`}>
-                            <p className="text-[13px] font-semibold text-gray-900">{summary.moduleName}</p>
-                            <p className="mt-[8px] text-[13px] text-gray-500">{summary.levelName}</p>
-                            {summary.scoreText ? <p className="mt-[13px] text-[21px] font-semibold text-gray-900">{summary.scoreText}</p> : null}
-                            {summary.timeText ? <p className="mt-[8px] text-[13px] text-gray-600">{summary.timeText}</p> : null}
-                            {summary.durationText ? <p className="mt-[8px] text-[13px] text-gray-500">{summary.durationText}</p> : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
+                  <div className={`rounded-[13px] border border-shell-border bg-white px-[13px] py-[8px] sm:px-[21px] ${DASHBOARD_SHADOW}`}>
+                    <h3 className="mb-[5px] text-[13px] font-semibold text-gray-900">
+                      Activity on {historyDay ? formatSelectedHistoryDay(historyDay) : 'selected day'}
+                      <span className="ml-[5px] font-normal text-gray-500">({historyRows.length})</span>
+                    </h3>
+                    <SessionTimeline rows={asStored(historyRows)} timeZone={resolvedTimeZone()} />
                   </div>
                 )}
               </main>
