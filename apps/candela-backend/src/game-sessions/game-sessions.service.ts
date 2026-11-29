@@ -177,8 +177,25 @@ export class GameSessionsService {
     return this.list(patientId, query);
   }
 
-  async summaryForPatient(patientId: string) {
+  async summaryForPatient(patientId: string, query?: GameSessionSummaryQueryDto) {
     await this.assertPatient(patientId);
+    const hasPeriodParams = Boolean(query?.from?.trim() || query?.to?.trim() || query?.timeZone?.trim());
+    if (hasPeriodParams) {
+      let startInclusive: Date;
+      let endExclusive: Date;
+      try {
+        const period = resolveStrictLocalPeriod({
+          from: query?.from,
+          to: query?.to,
+          timeZone: query?.timeZone,
+        });
+        startInclusive = new Date(period.startInclusive);
+        endExclusive = new Date(period.endExclusive);
+      } catch (err) {
+        throw new BadRequestException(err instanceof Error ? err.message : 'Invalid date range');
+      }
+      return this.summaryInRange(patientId, startInclusive, endExclusive);
+    }
     return this.summary(patientId);
   }
 
