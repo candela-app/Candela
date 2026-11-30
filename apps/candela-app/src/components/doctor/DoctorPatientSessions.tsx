@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   TRUNCATED_HISTORY_NOTE,
   calendarDayKey,
@@ -64,7 +64,7 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const period = useMemo(() => monthRange(historyMonth, timeZone), [historyMonth, timeZone]);
-  const prefix = monthPrefix(historyMonth);
+  const dayStripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,12 +78,6 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
         if (cancelled) return;
         setRows(overview.sessions);
         setTruncated(overview.truncated);
-        const latestDay = overview.sessions
-          .map((row) => calendarDayKey(row.recordedAt, timeZone))
-          .filter((day) => day.startsWith(prefix))
-          .sort()
-          .at(-1);
-        setSelectedDay(latestDay ?? (prefix === today.slice(0, 7) ? today : `${prefix}-01`));
       })
       .catch(() => {
         if (!cancelled) {
@@ -98,7 +92,25 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
     return () => {
       cancelled = true;
     };
-  }, [patientId, period.startInclusive, period.endExclusive, prefix, timeZone, today]);
+  }, [patientId, period.startInclusive, period.endExclusive]);
+
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    if (!strip) return;
+    const selected = strip.querySelector<HTMLElement>(`[data-history-day="${selectedDay}"]`);
+    if (!selected) return;
+    const stripRect = strip.getBoundingClientRect();
+    const selectedRect = selected.getBoundingClientRect();
+    strip.scrollTo({
+      left: strip.scrollLeft + selectedRect.left - stripRect.left - (strip.clientWidth - selected.clientWidth) / 2,
+      behavior: 'auto',
+    });
+  }, [historyMonth, selectedDay]);
+
+  useEffect(() => {
+    setHistoryMonth(monthFromDayKey(today));
+    setSelectedDay(today);
+  }, [patientId, today]);
 
   const sessions = useMemo(
     () =>
@@ -121,6 +133,8 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
 
   function setMonth(next: HistoryMonth) {
     setHistoryMonth(next);
+    const currentDay = Number(selectedDay.slice(8, 10)) || 1;
+    setSelectedDay(dayKey(next, Math.min(currentDay, daysInMonth(next))));
   }
 
   return (
@@ -133,8 +147,8 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
       </div>
 
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-3">
-          <label className="col-start-1 row-start-1 flex flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:text-[12px]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-3">
+          <label className="col-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:text-[12px]">
             Year
             <select
               value={String(historyMonth.year)}
@@ -144,10 +158,10 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
               {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>
-          <p className="col-span-2 row-start-2 text-center text-[12px] font-semibold text-gray-600 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+          <p className="col-start-2 row-start-1 whitespace-nowrap text-center text-[11px] font-semibold text-gray-600 sm:text-[12px]">
             {formatDayLabel(selectedDay)}
           </p>
-          <label className="col-start-2 row-start-1 flex flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:col-start-3 sm:text-[12px]">
+          <label className="col-start-3 row-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:text-[12px]">
             Month
             <select
               value={String(historyMonth.month)}
@@ -159,7 +173,7 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
           </label>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Choose a day">
+        <div ref={dayStripRef} className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Choose a day">
           {Array.from({ length: monthDays }, (_, index) => {
             const day = index + 1;
             const key = dayKey(historyMonth, day);
@@ -171,6 +185,7 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
             return (
               <button
                 key={key}
+                data-history-day={key}
                 type="button"
                 onClick={() => setSelectedDay(key)}
                 aria-pressed={selected}

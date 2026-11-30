@@ -290,7 +290,7 @@ export function LineChart({
           {points.map((p, i) =>
             shouldDrawPlotTick(p.date, scale, i, points.length) ? (
               <text key={`${p.date}-x`} x={x(i)} y={height - 14} textAnchor="middle" fontSize="10" fill="#6B7280">
-                {formatPlotTick(p.date, scale)}
+                ({formatPlotTick(p.date, scale)})
               </text>
             ) : null,
           )}

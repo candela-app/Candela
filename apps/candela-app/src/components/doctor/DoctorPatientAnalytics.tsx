@@ -35,6 +35,7 @@ import {
 } from '@/lib/api';
 import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 import { Skeleton } from '@/components/common/Skeleton';
+import dropdownHintStyles from '@/components/shared/DropdownHint.module.css';
 import {
   HowToReadCard,
   LevelAnalyticsBody,
@@ -120,6 +121,7 @@ export function DoctorPatientAnalytics({
   const [levelId, setLevelId] = useState('');
   const [selectedMetricId, setSelectedMetricId] = useState<AnalyticsMetricId | ''>('');
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [recentActivityOpen, setRecentActivityOpen] = useState(false);
   const [agg, setAgg] = useState<DailyAggMode>('pooled');
   const [scale, setScale] = useState<AnalyticsTimeScale>('week');
 
@@ -278,18 +280,54 @@ export function DoctorPatientAnalytics({
     [storedChartRows, analytics.daily, scale, period.from, period.to, period.timeZone],
   );
 
+  const recentActivityCards = summaryLoading ? (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 animate-pulse">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className={CARD}>
+          <div className="h-3.5 w-28 rounded bg-slate-200/80" />
+          <div className="mt-3 h-7 w-14 rounded bg-slate-200/80" />
+          <div className="mt-2 h-3 w-36 rounded bg-slate-100" />
+        </div>
+      ))}
+    </div>
+  ) : summaryError ? (
+    <div className={`${CARD} border-red-200 bg-red-50`}><p className="text-[13px] text-red-700">{summaryError}</p></div>
+  ) : (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={CARD}>
+        <p className="text-[12px] font-semibold text-gray-500">Completed sessions</p>
+        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">{summary?.sessionCount ?? 0}</p>
+        <p className="mt-2 text-[12px] text-gray-500">In selected period</p>
+      </div>
+      <div className={CARD}>
+        <p className="text-[12px] font-semibold text-gray-500">Last session</p>
+        <p className="mt-2 text-[18px] font-bold leading-tight text-gray-900">
+          {summary?.last ? formatActivityDate(summary.last.recordedAt, period.timeZone) : '—'}
+        </p>
+        <p className="mt-2 truncate text-[12px] text-gray-500">
+          {summary?.last
+            ? [summary.last.gameName, summary.last.levelId ? summary.last.levelName : ''].filter(Boolean).join(' · ')
+            : 'No completed sessions in this period'}
+        </p>
+      </div>
+      <div className={CARD}>
+        <p className="text-[12px] font-semibold text-gray-500">Modules played in this period</p>
+        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">{summary?.distinctModulesCount ?? 0}</p>
+        <p className="mt-2 truncate text-[12px] text-gray-500">
+          {summary && summary.playedModuleIds.length > 0 ? summary.playedModuleIds.map(moduleLabel).join(', ') : 'No modules played in this period'}
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-w-0 space-y-6">
-      <div className="space-y-1">
-        <p className="text-[13px] text-gray-500">
-          Analytics for {patientName}. Gaze Hold sessions are not saved to analytics.
-        </p>
-      </div>
-
-      {/* Unified Period Selector */}
-      <div className="rounded-[13px] border border-gray-200 bg-gray-50/50 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="text-[21px] font-semibold text-gray-900">Analytics</h1>
+        </div>
         <DoctorPeriodControls
+          tone={patientId ? 'doctor' : 'patient'}
           choice={choice}
           period={period}
           onChange={(nextChoice, nextPeriod) => {
@@ -300,87 +338,46 @@ export function DoctorPatientAnalytics({
       </div>
 
       {/* A. Recent activity */}
-      <section aria-labelledby="patient-recent-activity" className="space-y-3">
-        <h2 id="patient-recent-activity" className="text-[16px] font-semibold text-gray-900">
-          Recent activity
-        </h2>
-
-        {summaryLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 animate-pulse">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className={CARD}>
-                <div className="h-3.5 w-28 rounded bg-slate-200/80" />
-                <div className="mt-3 h-7 w-14 rounded bg-slate-200/80" />
-                <div className="mt-2 h-3 w-36 rounded bg-slate-100" />
-              </div>
-            ))}
-          </div>
-        ) : summaryError ? (
-          <div className={`${CARD} border-red-200 bg-red-50`}>
-            <p className="text-[13px] text-red-700">{summaryError}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className={CARD}>
-              <p className="text-[12px] font-semibold text-gray-500">Completed sessions</p>
-              <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">
-                {summary?.sessionCount ?? 0}
-              </p>
-              <p className="mt-2 text-[12px] text-gray-500">In selected period</p>
-            </div>
-
-            <div className={CARD}>
-              <p className="text-[12px] font-semibold text-gray-500">Last session</p>
-              <p className="mt-2 text-[18px] font-bold leading-tight text-gray-900">
-                {summary?.last ? formatActivityDate(summary.last.recordedAt, period.timeZone) : 'â€”'}
-              </p>
-              <p className="mt-2 truncate text-[12px] text-gray-500">
-                {summary?.last
-                  ? [
-                      summary.last.gameName,
-                      summary.last.levelId ? summary.last.levelName : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' Â· ')
-                  : 'No completed sessions in this period'}
-              </p>
-            </div>
-
-            <div className={CARD}>
-              <p className="text-[12px] font-semibold text-gray-500">Modules played in this period</p>
-              <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">
-                {summary?.distinctModulesCount ?? 0}
-              </p>
-              <p className="mt-2 truncate text-[12px] text-gray-500">
-                {summary && summary.playedModuleIds.length > 0
-                  ? summary.playedModuleIds.map(moduleLabel).join(', ')
-                  : 'No modules played in this period'}
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
+      {patientId ? (
+        <section aria-labelledby="patient-recent-activity" className="space-y-3">
+          <h2 id="patient-recent-activity" className="text-[16px] font-semibold text-gray-900">Recent activity</h2>
+          {recentActivityCards}
+        </section>
+      ) : null}
 
       {/* B. Recorded performance */}
-      <section aria-labelledby="patient-recorded-performance" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="patient-recorded-performance" className="text-[16px] font-semibold text-gray-900">
-            Recorded performance
-          </h2>
-          <button
-            type="button"
-            onClick={() => setMoreFiltersOpen((open) => !open)}
-            aria-expanded={moreFiltersOpen}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-gray-700 hover:bg-gray-50"
-          >
-            More filters
-            <ChevronDownIcon
-              className={`size-3.5 text-gray-500 transition-transform ${
-                moreFiltersOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-        </div>
+      <section aria-label="Recorded analytics" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {!patientId ? (
+              <button
+                type="button"
+                onClick={() => setRecentActivityOpen((open) => !open)}
+                aria-expanded={recentActivityOpen}
+                aria-controls="patient-recent-activity-content"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-semibold text-gray-500 transition-colors hover:text-blue-700"
+              >
+                Recent activity
+                <ChevronDownIcon className={`size-4 transition-transform ${recentActivityOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`} />
+              </button>
+            ) : <span />}
+            <button
+              type="button"
+              onClick={() => setMoreFiltersOpen((open) => !open)}
+              aria-expanded={moreFiltersOpen}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              More filters
+              <ChevronDownIcon
+                className={`size-3.5 text-gray-500 transition-transform ${moreFiltersOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`}
+              />
+            </button>
+          </div>
+
+        {!patientId ? (
+          <div id="patient-recent-activity-content" hidden={!recentActivityOpen}>
+            {recentActivityCards}
+          </div>
+        ) : null}
 
         {/* Primary controls: Module + Metric */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -470,9 +467,9 @@ export function DoctorPatientAnalytics({
                   aria-label="Previous time scale"
                   disabled={levelMode || scale === 'week'}
                   onClick={() => setScale((prev) => zoomInScale(prev))}
-                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white text-[18px] text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white text-[0px] text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  âˆ’
+                  <span aria-hidden="true" className="block h-px w-3 bg-current" />
                 </button>
                 <span className="min-w-[55px] text-center text-[13px] font-semibold text-gray-900">
                   {ANALYTICS_SCALE_LABEL[scale]}

@@ -14,6 +14,7 @@ interface DoctorPeriodControlsProps {
   choice: AnalyticsRangeChoice;
   period: StrictLocalPeriod;
   onChange: (nextChoice: AnalyticsRangeChoice, nextPeriod: StrictLocalPeriod) => void;
+  tone?: 'doctor' | 'patient';
 }
 
 const PRESETS: Array<{ id: InsightPreset; label: string }> = [
@@ -38,11 +39,15 @@ export function DoctorPeriodControls({
   choice,
   period,
   onChange,
+  tone = 'doctor',
 }: DoctorPeriodControlsProps) {
   const [customOpen, setCustomOpen] = useState(choice === 'custom');
   const [draftFrom, setDraftFrom] = useState(period.from);
   const [draftTo, setDraftTo] = useState(period.to);
   const [customError, setCustomError] = useState('');
+  const primaryButtonClass = tone === 'patient'
+    ? 'border-blue-600 bg-blue-600'
+    : 'border-[var(--doc-primary,#4f46e5)] bg-[var(--doc-primary,#4f46e5)]';
 
   function handlePreset(preset: InsightPreset) {
     setCustomOpen(false);
@@ -81,18 +86,22 @@ export function DoctorPeriodControls({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-gray-900">
-            {formatLocalDayLabel(period.from)} – {formatLocalDayLabel(period.to)}
-          </p>
-          <p className="text-[12px] text-gray-500">
-            Local calendar days ({period.timeZone})
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
+    <div className={`${customOpen ? 'w-full' : 'w-auto'} space-y-3 sm:w-auto`}>
+      <div className="flex items-center justify-end gap-3">
+        <select
+          value={choice === 'custom' || customOpen ? 'custom' : choice}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === 'custom') handleOpenCustom();
+            else handlePreset(value as InsightPreset);
+          }}
+          aria-label="Date range"
+          className="max-w-[132px] rounded-[11px] border border-gray-200 bg-white px-2.5 py-2 text-[12px] font-semibold text-gray-800 sm:hidden"
+        >
+          {PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          <option value="custom">Custom</option>
+        </select>
+        <div className="hidden flex-wrap justify-end gap-2 sm:flex" role="group" aria-label="Date range">
           {PRESETS.map((item) => {
             const active = choice === item.id && !customOpen;
             return (
@@ -102,7 +111,7 @@ export function DoctorPeriodControls({
                 onClick={() => handlePreset(item.id)}
                 className={`cursor-pointer rounded-[11px] border px-3 py-1.5 text-[13px] font-semibold transition ${
                   active
-                    ? 'border-[var(--doc-primary,#4f46e5)] bg-[var(--doc-primary,#4f46e5)] text-white'
+                    ? `${primaryButtonClass} text-white`
                     : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-50'
                 }`}
               >
@@ -116,7 +125,7 @@ export function DoctorPeriodControls({
             aria-expanded={customOpen}
             className={`cursor-pointer rounded-[11px] border px-3 py-1.5 text-[13px] font-semibold transition ${
               choice === 'custom' || customOpen
-                ? 'border-[var(--doc-primary,#4f46e5)] bg-[var(--doc-primary,#4f46e5)] text-white'
+                ? `${primaryButtonClass} text-white`
                 : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-50'
             }`}
           >
@@ -126,7 +135,7 @@ export function DoctorPeriodControls({
       </div>
 
       {customOpen ? (
-        <div className="flex flex-wrap items-end gap-3 rounded-[11px] border border-gray-200 bg-gray-50/70 p-3">
+        <div className="flex flex-wrap items-end justify-end gap-3 rounded-[11px] border border-gray-200 bg-gray-50/70 p-3">
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-gray-600">
             From
             <input
@@ -149,7 +158,7 @@ export function DoctorPeriodControls({
             type="button"
             onClick={handleApplyCustom}
             disabled={!draftFrom || !draftTo}
-            className="cursor-pointer rounded-[10px] bg-[var(--doc-primary,#4f46e5)] px-3.5 py-2 text-[13px] font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`cursor-pointer rounded-[10px] ${tone === 'patient' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[var(--doc-primary,#4f46e5)] hover:opacity-95'} px-3.5 py-2 text-[13px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Apply
           </button>
