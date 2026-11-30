@@ -874,11 +874,11 @@ export function formatPlotAxisName(
   return first.y === last.y ? String(last.y) : `${first.y}–${last.y}`;
 }
 
-/** Short tick: day number on week/month, month name on year. */
+/** Calendar date on week/month, month name on year. */
 export function formatPlotTick(date: string, scale: AnalyticsTimeScale): string {
   const p = plotDateParts(date);
   if (scale === 'year') return utcMonthName(p.m);
-  return String(p.d);
+  return `${p.d} ${utcMonthName(p.m)} ${p.y}`;
 }
 
 export function shouldDrawPlotTick(

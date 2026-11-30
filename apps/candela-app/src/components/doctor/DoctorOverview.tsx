@@ -153,9 +153,6 @@ export function DoctorOverview({
         <h1 className="text-[22px] font-semibold leading-tight text-[var(--doc-text)] sm:text-[24px]">
           {getGreeting(doctorName)}
         </h1>
-        <p className="text-[13px] text-[var(--doc-muted)]">
-          Here&apos;s what&apos;s happening with your patients.
-        </p>
       </div>
 
       {/* SECTION B: FOUR SUMMARY METRICS */}
@@ -379,10 +376,6 @@ export function DoctorOverview({
           >
             Quick actions
           </h2>
-          <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-            Jump directly to common workflows.
-          </p>
-
           <div className="mt-4 space-y-2.5">
             <button
               type="button"

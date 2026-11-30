@@ -1153,6 +1153,7 @@ function MainContent() {
   const [sessionsReady, setSessionsReady] = useState(false);
   const [historyMonth, setHistoryMonth] = useState<HistoryMonth>(currentHistoryMonth);
   const [historyDay, setHistoryDay] = useState(todayHistoryDay);
+  const historyDayStripRef = React.useRef<HTMLDivElement>(null);
 
   const loadSessions = React.useCallback(async () => {
     if (session?.user?.role !== 'patient') return;
@@ -1441,6 +1442,22 @@ function MainContent() {
     setHistoryMonth(monthFromDayKey(today));
     setHistoryDay(today);
   }, [view]);
+
+  useEffect(() => {
+    if (view !== 'history') return;
+    const frame = window.requestAnimationFrame(() => {
+      const strip = historyDayStripRef.current;
+      const selected = strip?.querySelector<HTMLElement>(`[data-history-day="${historyDay}"]`);
+      if (!strip || !selected) return;
+      const stripRect = strip.getBoundingClientRect();
+      const selectedRect = selected.getBoundingClientRect();
+      strip.scrollTo({
+        left: strip.scrollLeft + selectedRect.left - stripRect.left - (strip.clientWidth - selected.clientWidth) / 2,
+        behavior: 'auto',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [view, historyDay, historyMonth]);
 
   useEffect(() => {
     if (authLoading) {
@@ -2490,7 +2507,7 @@ function MainContent() {
                   <h2 className="text-[21px] font-semibold text-gray-900 text-balance">Session history</h2>
                 </div>
                 <RecentWindowNote show={sessionsTruncated} />
-                <section className="grid grid-cols-[1fr_auto_1fr] items-end gap-[13px]">
+                <section className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-[13px]">
                       <HistoryMenu
                         label="Year"
                         value={String(historyMonth.year)}
@@ -2510,7 +2527,7 @@ function MainContent() {
                         />
                       </div>
                 </section>
-                <div className="flex gap-[13px] overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div ref={historyDayStripRef} className="flex gap-[13px] overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {Array.from({ length: monthDays }, (_, index) => {
                       const day = index + 1;
                       const key = historyDayKey(historyMonth, day);
@@ -2519,6 +2536,7 @@ function MainContent() {
                       return (
                         <button
                           key={key}
+                          data-history-day={key}
                           type="button"
                           onClick={() => setHistoryDay(key)}
                           className={`flex w-[55px] shrink-0 flex-col items-center gap-[8px] rounded-[13px] border px-[8px] py-[13px] ${DASHBOARD_SHADOW} ${

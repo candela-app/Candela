@@ -1,0 +1,16 @@
+@keyframes dropdownHintNudge {
+  0%, 55%, 100% { transform: translateY(0); }
+  65% { transform: translateY(4px); }
+  75% { transform: translateY(0); }
+}
+
+.chevronHint {
+  animation: dropdownHintNudge 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevronHint {
+    animation: none;
+  }
+}

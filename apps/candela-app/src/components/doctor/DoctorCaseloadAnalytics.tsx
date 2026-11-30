@@ -10,8 +10,9 @@ import {
   type StrictLocalPeriod,
 } from '@candela/shared';
 import { ApiError, getDoctorCaseloadAnalytics } from '@/lib/api';
-import { ArrowRightIcon, SearchIcon, XIcon } from '@/components/icons/VectorIcons';
+import { ArrowRightIcon, ChevronDownIcon, SearchIcon, XIcon } from '@/components/icons/VectorIcons';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
+import dropdownHintStyles from '@/components/shared/DropdownHint.module.css';
 import styles from './DoctorDashboard.module.css';
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
 
@@ -61,6 +62,7 @@ export function DoctorCaseloadAnalytics({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRxOnly, setActiveRxOnly] = useState(false);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
 
   const loadCaseload = useCallback(async (target: StrictLocalPeriod) => {
     const seq = ++requestSeq.current;
@@ -136,37 +138,37 @@ export function DoctorCaseloadAnalytics({
     <div className="space-y-5">
       <div className="space-y-1">
         <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">Analytics</h1>
-        <p className="text-[13px] text-[var(--doc-muted)]">
-          Caseload session overview for your assigned patients. Gaze Hold plays are not recorded here.
-        </p>
       </div>
 
-      {/* Period Bar */}
-      <section className={`${styles.card} p-5`}>
-        <DoctorPeriodControls
-          choice={choice}
-          period={period}
-          onChange={(nextChoice, nextPeriod) => {
-            setChoice(nextChoice);
-            setPeriod(nextPeriod);
-          }}
-        />
-      </section>
+      {/* Caseload snapshot toggle */}
+      <div>
+        <button
+          type="button"
+          id="caseload-snapshot-heading"
+          onClick={() => setSnapshotOpen((open) => !open)}
+          aria-expanded={snapshotOpen}
+          aria-controls="caseload-snapshot-content"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-semibold text-[var(--doc-muted)] transition-colors hover:text-[var(--doc-primary)]"
+        >
+          Caseload snapshot
+          <ChevronDownIcon className={`size-4 transition-transform ${snapshotOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`} />
+        </button>
+      </div>
 
       {/* Section A — Caseload snapshot */}
       <section aria-labelledby="caseload-snapshot-heading" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="caseload-snapshot-heading"
-            className="text-[16px] font-semibold text-[var(--doc-text)]"
-          >
-            Caseload snapshot
-          </h2>
+        <div id="caseload-snapshot-content" hidden={!snapshotOpen} className="space-y-3">
+          <DoctorPeriodControls
+            choice={choice}
+            period={period}
+            onChange={(nextChoice, nextPeriod) => {
+              setChoice(nextChoice);
+              setPeriod(nextPeriod);
+            }}
+          />
           <p className="text-[12px] text-[var(--doc-muted)]">
-            Denominator: {caseload ? caseload.authorizedPatientCount : '—'} authorized patients
+            Denominator: {caseload ? caseload.authorizedPatientCount : '-'} authorized patients
           </p>
-        </div>
-
         {caseloadLoading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-pulse">
             {[0, 1, 2, 3].map((i) => (
@@ -201,81 +203,12 @@ export function DoctorCaseloadAnalytics({
             ))}
           </div>
         )}
-      </section>
-
-      {/* Section B — Patients to review */}
-      <section aria-labelledby="patients-to-review-heading" className={`${styles.card} p-5 sm:p-6`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2
-              id="patients-to-review-heading"
-              className="text-[18px] font-semibold text-[var(--doc-text)]"
-            >
-              Patients to review
-            </h2>
-            <p className="mt-1 text-[13px] text-[var(--doc-muted)]">
-              Authorized patients with zero completed sessions during the selected period.
-            </p>
-          </div>
-          {!caseloadLoading && caseload ? (
-            <span className="rounded-full border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-[var(--doc-muted)]">
-              {caseload.patientsToReview.length}
-            </span>
-          ) : null}
         </div>
-
-        {caseloadLoading ? (
-          <div className="mt-4 space-y-2 animate-pulse">
-            <div className="h-[58px] rounded-xl bg-slate-100" />
-            <div className="h-[58px] rounded-xl bg-slate-100" />
-          </div>
-        ) : caseloadError ? (
-          <p className="mt-4 text-[13px] text-[var(--doc-muted)]">
-            Unable to load review list while caseload summary is unavailable.
-          </p>
-        ) : !caseload || caseload.authorizedPatientCount === 0 ? (
-          <p className="mt-4 text-[13px] text-[var(--doc-muted)]">No authorized patients yet.</p>
-        ) : caseload.patientsToReview.length === 0 ? (
-          <p className="mt-4 text-[13px] text-[var(--doc-muted)]">
-            All authorized patients have at least one completed session in this period.
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-2">
-            {caseload.patientsToReview.map((patient) => (
-              <li key={patient.patientId}>
-                <Link
-                  href={`/doctor/patients/${patient.patientId}?view=analytics`}
-                  className="group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 text-[13px] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden
-                      className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary)] text-[12px] font-bold uppercase text-white"
-                    >
-                      {patientInitials(patient.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[var(--doc-text)]">{patient.name}</p>
-                      <p className="text-[12px] text-[var(--doc-muted)]">
-                        No completed sessions in this period. ·{' '}
-                        {formatLastSession(patient.lastSessionAt, period.timeZone)}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1.5 font-semibold text-[var(--doc-muted)] transition group-hover:text-[var(--doc-primary)]">
-                    Open
-                    <ArrowRightIcon className="size-[14px]" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
-      {/* Section C — Full patient directory */}
+      {/* Section B — Full patient directory */}
       <section aria-labelledby="patient-directory-heading" className={`${styles.card} p-5 sm:p-6`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {searchOpen ? (
             <div className="min-w-0 flex-1">
               <FloatingLabelInput
@@ -294,22 +227,19 @@ export function DoctorCaseloadAnalytics({
               >
                 All patients
               </h2>
-              <p className="mt-0.5 text-[12px] text-[var(--doc-muted)]">
-                Select any patient to inspect their recorded performance and history.
-              </p>
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             {!patientsLoading && !patientsError && patients.length > 0 ? (
               <>
                 <button
                   type="button"
                   onClick={() => setActiveRxOnly((value) => !value)}
                   aria-pressed={activeRxOnly}
-                  className={`cursor-pointer rounded-[10px] border px-3 py-1.5 text-[12px] font-semibold transition ${
+                  className={`min-h-10 flex-1 cursor-pointer rounded-[10px] border px-3 py-2 text-[12px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-200 sm:min-h-0 sm:flex-none sm:py-1.5 ${
                     activeRxOnly
-                      ? 'border-[var(--doc-primary)] bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]'
+                      ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white shadow-sm'
                       : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)] hover:text-[var(--doc-text)]'
                   }`}
                 >
@@ -325,7 +255,7 @@ export function DoctorCaseloadAnalytics({
                       setSearchOpen(true);
                     }
                   }}
-                  className={`flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] border transition ${
+                  className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border transition sm:size-[34px] ${
                     searchOpen
                       ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white'
                       : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'

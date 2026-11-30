@@ -177,6 +177,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   renderItem,
   emptyLabel,
   showAllFamilies = true,
+  compactFamilyFilters = false,
 }: {
   groups: FamilyGroup<T>[];
   filter: FamilyFilter;
@@ -184,6 +185,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   renderItem: (item: T) => ReactNode;
   emptyLabel?: string | null;
   showAllFamilies?: boolean;
+  compactFamilyFilters?: boolean;
 }) {
   const visible = filterFamilyGroups(groups, filter);
   const visibleKey = visible.map(familyKey).join('|');
@@ -203,7 +205,12 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
 
   return (
     <div className="space-y-[21px]">
-      <div className="flex flex-wrap gap-[8px]">
+      <div
+        aria-label="Filter activities by family"
+        className={compactFamilyFilters
+          ? 'flex flex-nowrap gap-[8px] overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible'
+          : 'flex flex-wrap gap-[8px]'}
+      >
         {showAllFamilies ? (
           <button
             type="button"
@@ -236,6 +243,11 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
           );
         })}
       </div>
+      {compactFamilyFilters ? (
+        <p className="text-[11px] text-gray-500 sm:hidden">
+          Swipe to browse families. Tap the selected family again to show all activities.
+        </p>
+      ) : null}
 
       {visible.length === 0 ? <p className="text-[13px] text-gray-500">No activities in this family.</p> : null}
 
@@ -374,6 +386,7 @@ export function PrescriptionPractice({
   const requestId = useRef(0);
 
   const range = useMemo(() => {
+    if (audience === 'patient') return null;
     if (choice === 'custom') {
       if (!isDayKey(appliedFrom) || !isDayKey(appliedTo)) return null;
       return appliedFrom <= appliedTo
@@ -381,7 +394,7 @@ export function PrescriptionPractice({
         : { from: appliedTo, to: appliedFrom };
     }
     return insightPresetRange(choice, new Date().toISOString(), timeZone);
-  }, [choice, appliedFrom, appliedTo, timeZone]);
+  }, [audience, choice, appliedFrom, appliedTo, timeZone]);
 
   const draftReady = isDayKey(draftFrom) && isDayKey(draftTo);
 
@@ -393,13 +406,19 @@ export function PrescriptionPractice({
   }) {
     const params = new URLSearchParams(searchParams.toString());
     if (audience === 'patient') params.set('page', 'activities');
-    params.set('range', next.range);
-    if (next.range === 'custom' && next.from && next.to) {
-      params.set('from', next.from);
-      params.set('to', next.to);
-    } else {
+    if (audience === 'patient') {
+      params.delete('range');
       params.delete('from');
       params.delete('to');
+    } else {
+      params.set('range', next.range);
+      if (next.range === 'custom' && next.from && next.to) {
+        params.set('from', next.from);
+        params.set('to', next.to);
+      } else {
+        params.delete('from');
+        params.delete('to');
+      }
     }
     if (next.family === 'all') params.delete('family');
     else params.set('family', next.family);
@@ -481,7 +500,7 @@ export function PrescriptionPractice({
   }, [rangeParam, fromParam, toParam, familyParam]);
 
   useEffect(() => {
-    if ((audience === 'doctor' && !patientId) || !range) {
+    if ((audience === 'doctor' && (!patientId || !range))) {
       requestId.current += 1;
       setPatientPractice(null);
       setDoctorAnalytics(null);
@@ -494,7 +513,7 @@ export function PrescriptionPractice({
     setError('');
     setPatientPractice(null);
     setDoctorAnalytics(null);
-    const query = { ...analyticsQueryRange(range.from, range.to, timeZone), timeZone };
+    const query = range ? { ...analyticsQueryRange(range.from, range.to, timeZone), timeZone } : undefined;
     const request =
       audience === 'doctor' && patientId
         ? getPatientPrescriptionAnalytics(patientId, query)
@@ -520,19 +539,18 @@ export function PrescriptionPractice({
   const patientPeriod = patientPractice?.period;
   const current = period?.activities.filter((activity) => activity.status === 'current') ?? [];
   const previous = period?.activities.filter((activity) => activity.status === 'no_longer_prescribed') ?? [];
-  const patientGroups = useMemo(
-    () => groupByGameFamily(patientPeriod?.activities ?? []),
-    [patientPeriod?.activities],
-  );
+  const patientActivities = patientPractice?.activities ?? [];
+  const patientModulesWithoutLevels = patientPractice?.modulesWithoutLevels ?? [];
+  const patientGroups = useMemo(() => groupByGameFamily(patientActivities), [patientActivities]);
   const currentGroups = useMemo(() => groupByGameFamily(current), [current]);
   const previousGroups = useMemo(() => groupByGameFamily(previous), [previous]);
   const modulesWithoutLevelsGroups = useMemo(
     () =>
       groupByGameFamily([
-        ...(patientPeriod?.modulesWithoutLevels ?? []),
+        ...patientModulesWithoutLevels,
         ...(period?.modulesWithoutLevels ?? []),
       ] as Array<PatientModuleWithoutLevels | { moduleId: string; moduleName: string; label: string }>),
-    [patientPeriod?.modulesWithoutLevels, period?.modulesWithoutLevels],
+    [patientModulesWithoutLevels, period?.modulesWithoutLevels],
   );
 
   return (
@@ -541,7 +559,7 @@ export function PrescriptionPractice({
         <h2 className="text-[21px] font-semibold text-gray-900">
           {audience === 'patient' ? 'Your activities' : 'Activities history'}
         </h2>
-        <div className="flex flex-wrap gap-[8px]">
+        {audience === 'doctor' ? <div className="flex flex-wrap gap-[8px]">
           {(
             [
               ['7d', '7 days'],
@@ -561,9 +579,9 @@ export function PrescriptionPractice({
               {label}
             </button>
           ))}
-        </div>
+        </div> : null}
       </div>
-      {choice === 'custom' ? (
+      {audience === 'doctor' && choice === 'custom' ? (
         <div className="flex flex-wrap items-end gap-[13px]">
           <label className="flex flex-col gap-[8px] text-[13px] font-semibold text-gray-500">
             From
@@ -596,15 +614,15 @@ export function PrescriptionPractice({
       {loading ? <ActivitiesHistorySkeleton /> : null}
       {error ? <p className="text-[13px] text-red-600">{error}</p> : null}
 
-      {patientPeriod ? (
+      {patientPractice ? (
         <div className="space-y-[21px]">
-          {patientPeriod.emptyLabel ? (
-            <p className="text-[13px] leading-[21px] text-gray-500">{patientPeriod.emptyLabel}</p>
+          {patientPractice.emptyLabel ? (
+            <p className="text-[13px] leading-[21px] text-gray-500">{patientPractice.emptyLabel}</p>
           ) : null}
           {modulesWithoutLevelsGroups.length > 0 ? (
             <NoteFamilyBoard
               title="Modules without specific levels"
-              items={patientPeriod.modulesWithoutLevels}
+              items={patientModulesWithoutLevels}
               renderItem={(module) => (
                 <p key={module.moduleId} className="text-[13px] leading-[21px] text-gray-600">
                   {module.moduleName}: {module.label}
@@ -617,8 +635,9 @@ export function PrescriptionPractice({
             filter={familyFilter}
             onFilterChange={setActiveFamilyFilter}
             showAllFamilies={false}
+            compactFamilyFilters
             emptyLabel={
-              patientPeriod.activities.length === 0 && !patientPeriod.emptyLabel
+              patientActivities.length === 0 && !patientPractice.emptyLabel
                 ? NO_ACTIVITIES_ASSIGNED_LABEL
                 : null
             }
@@ -631,7 +650,7 @@ export function PrescriptionPractice({
               />
             )}
           />
-          {patientPeriod.truncated ? (
+          {patientPeriod?.truncated ? (
             <p className="text-[13px] leading-[21px] text-gray-600">{TRUNCATED_HISTORY_NOTE}</p>
           ) : null}
         </div>
