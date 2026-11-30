@@ -298,8 +298,8 @@ describe('daily pooling', () => {
     expect(formatPlotAxisName(week, 'week')).toBe('Date');
     expect(formatPlotAxisName(month, 'month')).toBe('Month (September)');
     expect(formatPlotAxisName(year, 'year')).toBe('2025–2026');
-    expect(formatPlotTick('2026-09-06', 'week')).toBe('6');
-    expect(formatPlotTick('2026-09-01', 'month')).toBe('1');
+    expect(formatPlotTick('2026-09-06', 'week')).toBe('6 Sep 2026');
+    expect(formatPlotTick('2026-09-01', 'month')).toBe('1 Sep 2026');
     expect(formatPlotTick('2026-08', 'year')).toBe('Aug');
     expect(shouldDrawPlotTick('2026-09-01', 'month', 0, 30)).toBe(true);
     expect(shouldDrawPlotTick('2026-09-02', 'month', 1, 30)).toBe(false);
