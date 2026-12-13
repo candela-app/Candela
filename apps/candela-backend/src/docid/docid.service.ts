@@ -10,8 +10,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { isValidReferralCode } from '../common/referral-code';
+import { lockDoctorOrganizationAnchors, lockDoctorOrganizationMemberships, lockDocIdRequests, lockPatientRows } from '../common/doctor-organization-lock';
 import { DocIdHistory } from '../entities/docid-history.entity';
 import { DocIdRequest, DocIdRequestSource } from '../entities/docid-request.entity';
 import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
@@ -264,7 +265,13 @@ export class DocIdService {
     const expiresAt = new Date(Date.now() + this.ttlMs());
     request.tokenHash = hashToken(rawToken);
     request.expiresAt = expiresAt;
-    await this.requests.save(request);
+    const resend = await this.requests.update(
+      { id: request.id, status: 'pending', expiresAt: MoreThanOrEqual(new Date()) },
+      { tokenHash: request.tokenHash, expiresAt },
+    );
+    if (!resend.affected) {
+      throw new ConflictException('The request is no longer pending. Refresh and try again.');
+    }
 
     const recipient = await this.users.findOne({ where: { id: request.recipientUserId } });
     if (!recipient) {
@@ -326,9 +333,11 @@ export class DocIdService {
       throw new NotFoundException('No pending DocID request found to cancel');
     }
 
-    request.status = 'rejected';
-    request.resolvedAt = new Date();
-    await this.requests.save(request);
+    const result = await this.requests.update(
+      { id: request.id, status: 'pending' },
+      { status: 'rejected', resolvedAt: new Date() },
+    );
+    if (!result.affected) throw new ConflictException('The request is no longer pending');
     return { success: true };
   }
 
@@ -455,128 +464,63 @@ export class DocIdService {
   }
 
   private async settle(request: DocIdRequest, accept: boolean): Promise<void> {
-    if (await this.expireIfNeeded(request)) {
-      throw new GoneException('This confirmation link has expired');
-    }
-    if (request.status !== 'pending') {
-      throw new ConflictException(
-        request.status === 'accepted' ? 'This request was already accepted' : 'This request was already rejected',
-      );
-    }
-
-    if (!accept) {
-      request.status = 'rejected';
-      request.resolvedAt = new Date();
-      await this.requests.save(request);
-      return;
-    }
-
+    let expired = false;
     await this.dataSource.transaction(async (manager) => {
       const requestRepo = manager.getRepository(DocIdRequest);
       const patientRepo = manager.getRepository(PatientProfile);
       const doctorRepo = manager.getRepository(DoctorProfile);
       const historyRepo = manager.getRepository(DocIdHistory);
-      const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
-
-      const locked = await requestRepo.findOne({
-        where: { id: request.id },
-        lock: { mode: 'pessimistic_write' },
+      const current = await requestRepo.findOne({ where: { id: request.id } });
+      if (!current) throw new NotFoundException('Request not found');
+      const discoveredPatient = await patientRepo.findOne({ where: { userId: current.patientId } });
+      if (!discoveredPatient) throw new NotFoundException('Patient not found');
+      await lockDoctorOrganizationAnchors(manager, {
+        doctorIds: [current.fromDoctorId, current.toDoctorId, discoveredPatient.doctorId],
+        organizationIds: [discoveredPatient.organizationId, current.targetOrganizationId],
       });
-      if (!locked) {
-        throw new NotFoundException('Request not found');
+      const pairs = new Map<string, { doctorId: string; organizationId: string }>();
+      for (const doctorId of [current.fromDoctorId, current.toDoctorId, discoveredPatient.doctorId]) {
+        for (const organizationId of [discoveredPatient.organizationId, current.targetOrganizationId]) {
+          if (doctorId && organizationId) pairs.set(`${doctorId}:${organizationId}`, { doctorId, organizationId });
+        }
       }
-      if (locked.status !== 'pending') {
-        throw new ConflictException(
-          locked.status === 'accepted' ? 'This request was already accepted' : 'This request was already rejected',
-        );
-      }
+      await lockDoctorOrganizationMemberships(manager, [...pairs.values()]);
+      const [locked] = await lockDocIdRequests(manager, [current.id]);
+      if (!locked) throw new NotFoundException('Request not found');
+      const [patient] = await lockPatientRows(manager, [locked.patientId]);
+      if (!patient) throw new NotFoundException('Patient not found');
+      if (locked.status !== 'pending') throw new ConflictException(locked.status === 'accepted' ? 'This request was already accepted' : 'This request was already rejected');
       if (locked.expiresAt.getTime() < Date.now()) {
-        locked.status = 'rejected';
-        locked.resolvedAt = new Date();
-        await requestRepo.save(locked);
-        Object.assign(request, locked);
-        throw new GoneException('This confirmation link has expired');
+        locked.status = 'rejected'; locked.resolvedAt = new Date(); await requestRepo.save(locked);
+        expired = true;
+        return;
       }
-
-      const patient = await patientRepo.findOne({
-        where: { userId: locked.patientId },
-        relations: ['user', 'doctor', 'doctor.user'],
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!patient) {
-        throw new NotFoundException('Patient not found');
+      if (!accept) {
+        locked.status = 'rejected'; locked.resolvedAt = new Date(); await requestRepo.save(locked);
+        Object.assign(request, locked); return;
       }
-
-      const toDoctor = await doctorRepo.findOne({
-        where: { userId: locked.toDoctorId },
-        relations: ['user'],
-      });
-      if (!toDoctor) {
-        locked.status = 'rejected';
-        locked.resolvedAt = new Date();
-        await requestRepo.save(locked);
-        Object.assign(request, locked);
-        throw new NotFoundException('The requested doctor is no longer available');
+      const patientRelations = await patientRepo.findOne({ where: { userId: locked.patientId }, relations: ['user', 'doctor', 'doctor.user'] });
+      if (!patientRelations) throw new NotFoundException('Patient not found');
+      Object.assign(patient, { user: patientRelations.user, doctor: patientRelations.doctor });
+      const toDoctor = await doctorRepo.findOne({ where: { userId: locked.toDoctorId }, relations: ['user'] });
+      if (!toDoctor) throw new NotFoundException('The requested doctor is no longer available');
+      if (locked.source === 'self' ? patient.doctorId !== null : patient.doctorId !== locked.fromDoctorId) {
+        throw new ConflictException('The patient assignment changed after this request was created');
       }
-
-      if (locked.source === 'self' && patient.doctorId) {
-        throw new ConflictException('This patient is already linked to a doctor');
-      }
-
       const targetOrgId = locked.targetOrganizationId;
-      if (!targetOrgId) {
-        throw new BadRequestException(
-          'This request has no target organisation. Re-submit with an explicit organisation.',
-        );
-      }
-
-      const membership = await membershipRepo.findOne({
-        where: {
-          doctorId: toDoctor.userId,
-          organizationId: targetOrgId,
-          membershipStatus: 'active',
-        },
-      });
-      if (!membership) {
-        throw new ForbiddenException('No active membership for the requested organisation');
-      }
-
-      // History records known ownership at write time; never invent for legacy nulls.
+      if (!targetOrgId) throw new BadRequestException('This request has no target organisation. Re-submit with an explicit organisation.');
+      const membership = await manager.getRepository(DoctorOrganizationMembership).findOne({ where: { doctorId: toDoctor.userId, organizationId: targetOrgId, membershipStatus: 'active' } });
+      if (!membership) throw new ForbiddenException('No active membership for the requested organisation');
       if (locked.fromReferralCode && locked.source !== 'self') {
-        await historyRepo.save(
-          historyRepo.create({
-            patientId: patient.userId,
-            referralCode: locked.fromReferralCode,
-            doctorId: locked.fromDoctorId,
-            organizationId: patient.organizationId ?? null,
-            source: locked.source === 'internal' ? 'internal' : 'change',
-          }),
-        );
+        await historyRepo.save(historyRepo.create({ patientId: patient.userId, referralCode: locked.fromReferralCode, doctorId: locked.fromDoctorId, organizationId: patient.organizationId ?? null, source: locked.source === 'internal' ? 'internal' : 'change' }));
       }
-
-      if (patient.organizationId && patient.organizationId !== targetOrgId) {
-        patient.organizationId = targetOrgId;
-      } else if (!patient.organizationId) {
-        patient.organizationId = targetOrgId;
-      }
-
-      patient.doctorId = toDoctor.userId;
+      patient.organizationId = targetOrgId; patient.doctorId = toDoctor.userId;
       await patientRepo.save(patient);
-
-      locked.status = 'accepted';
-      locked.resolvedAt = new Date();
-      await requestRepo.save(locked);
+      locked.status = 'accepted'; locked.resolvedAt = new Date(); await requestRepo.save(locked);
       Object.assign(request, locked);
     });
+    if (expired) throw new GoneException('This confirmation link has expired');
   }
-
-  /**
-   * Resolve organisation for a DocID request.
-   * - Existing patient.organization_id: preserve unless explicitOrganizationId differs
-   *   (cross-org) and target doctor is active there.
-   * - First association: explicit org or sole active membership of target doctor.
-   * Never uses doctor primary among multiple memberships.
-   */
   private async resolveRequestTargetOrganization(
     patient: PatientProfile,
     toDoctorId: string,
@@ -620,9 +564,13 @@ export class DocIdService {
     if (request.expiresAt.getTime() >= Date.now()) {
       return false;
     }
+    const result = await this.requests.update(
+      { id: request.id, status: 'pending', expiresAt: LessThan(new Date()) },
+      { status: 'rejected', resolvedAt: new Date() },
+    );
+    if (!result.affected) return true;
     request.status = 'rejected';
     request.resolvedAt = new Date();
-    await this.requests.save(request);
     return true;
   }
 

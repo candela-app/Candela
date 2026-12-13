@@ -8,6 +8,7 @@
     "start:dev": "node ../../scripts/kill-port.js 3001 && tsx watch src/main.ts",
     "dev": "node ../../scripts/kill-port.js 3001 && tsx watch src/main.ts",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "migration:run": "ts-node --transpile-only src/migrate.ts",
     "seed:admins": "ts-node --transpile-only src/seed-admins.ts",
     "backfill:patient-org:dry-run": "tsx scripts/patient-org-backfill-dry-run.ts"

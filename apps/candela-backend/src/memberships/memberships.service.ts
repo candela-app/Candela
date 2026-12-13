@@ -14,8 +14,9 @@ import type {
   DoctorOrganizationInvitationView,
   DoctorOrganizationMembershipView,
 } from '@candela/shared';
-import { DataSource, type EntityManager, Repository } from 'typeorm';
+import { DataSource, IsNull, type EntityManager, Repository } from 'typeorm';
 import { assertSameOrganization } from '../common/org-scope';
+import { lockDoctorOrganizationAnchors, lockDoctorOrganizationMemberships, lockPatientRows } from '../common/doctor-organization-lock';
 import { DoctorOrganizationInvitation } from '../entities/doctor-organization-invitation.entity';
 import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
 import { DoctorProfile } from '../entities/doctor-profile.entity';
@@ -129,16 +130,18 @@ export class MembershipsService {
       const orgRepo = manager.getRepository(Organization);
       const patientRepo = manager.getRepository(PatientProfile);
       const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
-
-      const org = await orgRepo.findOne({ where: { id: organizationId } });
-      if (!org) {
-        throw new NotFoundException('Organisation not found');
-      }
-
-      const patient = await patientRepo.findOne({
-        where: { userId: patientId },
-        lock: { mode: 'pessimistic_write' },
+      const discovered = await patientRepo.findOne({ where: { userId: patientId } });
+      if (!discovered) throw new NotFoundException('Patient not found');
+      await lockDoctorOrganizationAnchors(manager, {
+        doctorIds: [discovered.doctorId], organizationIds: [discovered.organizationId, organizationId],
       });
+      if (discovered.doctorId) await lockDoctorOrganizationMemberships(manager, [
+        { doctorId: discovered.doctorId, organizationId },
+        ...(discovered.organizationId ? [{ doctorId: discovered.doctorId, organizationId: discovered.organizationId }] : []),
+      ]);
+      const [patient] = await lockPatientRows(manager, [patientId]);
+      const org = await orgRepo.findOne({ where: { id: organizationId } });
+      if (!org) throw new NotFoundException('Organisation not found');
       if (!patient) {
         throw new NotFoundException('Patient not found');
       }
@@ -241,6 +244,9 @@ export class MembershipsService {
   async setPrimary(doctorUserId: string, organizationId: string): Promise<DoctorOrganizationMembershipView[]> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(DoctorOrganizationMembership);
+      await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctorUserId], organizationIds: [organizationId] });
+      const allMemberships = await repo.find({ where: { doctorId: doctorUserId } });
+      await lockDoctorOrganizationMemberships(manager, allMemberships.map((row) => ({ doctorId: doctorUserId, organizationId: row.organizationId })));
       const target = await repo.findOne({
         where: { doctorId: doctorUserId, organizationId, membershipStatus: 'active' },
         relations: ['organization'],
@@ -324,12 +330,20 @@ export class MembershipsService {
       invitation = await this.dataSource.transaction(async (manager) => {
         const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
         const inviteRepo = manager.getRepository(DoctorOrganizationInvitation);
+        await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctor.userId], organizationIds: [organizationId] });
+        await lockDoctorOrganizationMemberships(manager, [{ doctorId: doctor.userId, organizationId }]);
 
-        const existingActive = await membershipRepo.findOne({
-          where: { doctorId: doctor.userId, organizationId, membershipStatus: 'active' },
+        const existingMemberships = await membershipRepo.find({
+          where: { doctorId: doctor.userId, organizationId },
+          order: { createdAt: 'DESC' },
         });
-        if (existingActive) {
+        if (existingMemberships.some((row) => row.membershipStatus === 'active')) {
           throw new ConflictException('Doctor already has an active membership with this organisation');
+        }
+        if (existingMemberships.some((row) => row.membershipStatus === 'suspended')) {
+          throw new ConflictException(
+            'A suspended membership must be explicitly resolved before inviting this doctor again',
+          );
         }
 
         await inviteRepo.update(
@@ -427,6 +441,14 @@ export class MembershipsService {
     return this.dataSource.transaction(async (manager) => {
       const inviteRepo = manager.getRepository(DoctorOrganizationInvitation);
       const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
+      // Discover invitation identity without a row lock, then serialize missing membership rows.
+      const discovered = await inviteRepo.findOne({ where: { tokenHash }, relations: ['doctor', 'organization'] });
+      if (!discovered) throw new NotFoundException('Invitation not found');
+      this.assertInviteeMatches(actor, discovered);
+      await lockDoctorOrganizationAnchors(manager, {
+        doctorIds: [discovered.doctorId], organizationIds: [discovered.organizationId],
+      });
+      await lockDoctorOrganizationMemberships(manager, [{ doctorId: discovered.doctorId, organizationId: discovered.organizationId }]);
       const invitation = await this.lockInvitation(inviteRepo, tokenHash);
       this.assertInviteeMatches(actor, invitation);
 
@@ -447,45 +469,45 @@ export class MembershipsService {
         throw new NotFoundException('Organisation not found');
       }
 
-      const activeCount = await membershipRepo.count({
-        where: { doctorId: invitation.doctorId, membershipStatus: 'active' },
-      });
-
-      let membership = await membershipRepo.findOne({
+      const existingMemberships = await membershipRepo.find({
         where: { doctorId: invitation.doctorId, organizationId: invitation.organizationId },
         order: { createdAt: 'DESC' },
       });
+      const activeMemberships = existingMemberships.filter((row) => row.membershipStatus === 'active');
+      const suspendedMemberships = existingMemberships.filter((row) => row.membershipStatus === 'suspended');
+      if (activeMemberships.length > 1 || suspendedMemberships.length > 0) {
+        throw new ConflictException(
+          suspendedMemberships.length > 0
+            ? 'A suspended membership must be explicitly resolved before this invitation can be accepted'
+            : 'Membership data requires review before this invitation can be accepted',
+        );
+      }
 
-      if (membership?.membershipStatus === 'active') {
+      if (activeMemberships.length === 1) {
         invitation.status = 'accepted';
         invitation.resolvedAt = new Date();
         await inviteRepo.save(invitation);
         await this.syncLegacyOrganizationId(manager, invitation.doctorId);
         const withOrg = await membershipRepo.findOne({
-          where: { id: membership.id },
+          where: { id: activeMemberships[0].id },
           relations: ['organization'],
         });
         return this.toMembershipView(withOrg!);
       }
 
-      if (membership) {
-        membership.membershipStatus = 'active';
-        membership.endedAt = null;
-        membership.joinedAt = new Date();
-        membership.isPrimary = activeCount === 0;
-        await membershipRepo.save(membership);
-      } else {
-        membership = await membershipRepo.save(
-          membershipRepo.create({
-            doctorId: invitation.doctorId,
-            organizationId: invitation.organizationId,
-            membershipStatus: 'active',
-            isPrimary: activeCount === 0,
-            joinedAt: new Date(),
-            endedAt: null,
-          }),
-        );
-      }
+      const activeCount = await membershipRepo.count({
+        where: { doctorId: invitation.doctorId, membershipStatus: 'active' },
+      });
+      const membership = await membershipRepo.save(
+        membershipRepo.create({
+          doctorId: invitation.doctorId,
+          organizationId: invitation.organizationId,
+          membershipStatus: 'active',
+          isPrimary: activeCount === 0,
+          joinedAt: new Date(),
+          endedAt: null,
+        }),
+      );
 
       invitation.status = 'accepted';
       invitation.resolvedAt = new Date();
@@ -609,14 +631,67 @@ export class MembershipsService {
     this.assertAdminCanManageOrg(actor, organizationId);
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(DoctorOrganizationMembership);
-      const membership = await repo.findOne({
+      await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctorId], organizationIds: [organizationId] });
+      await lockDoctorOrganizationMemberships(manager, [{ doctorId, organizationId }]);
+      const patientRepo = manager.getRepository(PatientProfile);
+      const rows = await repo.find({
         where: { doctorId, organizationId },
         relations: ['organization'],
         order: { createdAt: 'DESC' },
       });
-      if (!membership) {
+      if (rows.length === 0) {
         throw new NotFoundException('Membership not found');
       }
+
+      const activeRows = rows.filter((row) => row.membershipStatus === 'active');
+      const suspendedRows = rows.filter((row) => row.membershipStatus === 'suspended');
+      if (activeRows.length > 1 || suspendedRows.length > 1 || (activeRows.length && suspendedRows.length)) {
+        throw new ConflictException('Membership data requires review before it can be changed');
+      }
+      const currentMembership = activeRows[0] ?? suspendedRows[0] ?? null;
+
+      if (!currentMembership) {
+        const latest = rows[0];
+        if (dto.status === 'ended' && latest.membershipStatus === 'ended') {
+          return this.toMembershipView(latest);
+        }
+        throw new ConflictException('Ended memberships cannot be reactivated or changed');
+      }
+
+      if (dto.status === currentMembership.membershipStatus) {
+        return this.toMembershipView(currentMembership);
+      }
+
+      if (dto.status === 'active' && currentMembership.membershipStatus !== 'suspended') {
+        throw new ConflictException('Only a suspended membership can be explicitly reactivated');
+      }
+
+      if (dto.status === 'suspended' && currentMembership.membershipStatus !== 'active') {
+        throw new ConflictException('Only an active membership can be suspended');
+      }
+
+      if (dto.status === 'ended' || dto.status === 'suspended') {
+        const discoveredAssignments = await patientRepo.find({
+          where: [
+            { doctorId, organizationId },
+            { doctorId, organizationId: IsNull() },
+          ],
+          select: { userId: true },
+        });
+        const assignments = await lockPatientRows(manager, discoveredAssignments.map((row) => row.userId));
+        if (assignments.some((patient) => patient.organizationId == null)) {
+          throw new ConflictException(
+            'Membership cannot be changed while this doctor has patients with ambiguous organization ownership',
+          );
+        }
+        if (assignments.some((patient) => patient.organizationId === organizationId)) {
+          throw new ConflictException(
+            'Reassign all patients in this organization before suspending or ending this membership',
+          );
+        }
+      }
+
+      const membership = currentMembership;
 
       if (dto.status === 'ended') {
         membership.membershipStatus = 'ended';
@@ -668,11 +743,22 @@ export class MembershipsService {
     try {
       await this.dataSource.transaction(async (manager) => {
         const repo = manager.getRepository(DoctorOrganizationMembership);
-        const existing = await repo.findOne({
-          where: { doctorId, organizationId, membershipStatus: 'active' },
-          lock: { mode: 'pessimistic_write' },
+        await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctorId], organizationIds: [organizationId] });
+        await lockDoctorOrganizationMemberships(manager, [{ doctorId, organizationId }]);
+        const existingRows = await repo.find({
+          where: { doctorId, organizationId },
         });
-        if (existing) return;
+        const activeRows = existingRows.filter((row) => row.membershipStatus === 'active');
+        const suspendedRows = existingRows.filter((row) => row.membershipStatus === 'suspended');
+        if (activeRows.length > 1 || suspendedRows.length > 1 || (activeRows.length > 0 && suspendedRows.length > 0)) {
+          throw new ConflictException('Membership data requires review before a new membership can be created');
+        }
+        if (activeRows.length === 1) return;
+        if (suspendedRows.length > 0) {
+          throw new ConflictException(
+            'A suspended membership must be explicitly resolved before a new membership can be created',
+          );
+        }
         const activeCount = await repo.count({
           where: { doctorId, membershipStatus: 'active' },
         });

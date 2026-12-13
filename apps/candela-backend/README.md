@@ -70,3 +70,25 @@ See `.env.example`. Do not commit `.env`.
 DocID attach/change/transfer: [docs/DOCID_AND_MAIL.md](../../docs/DOCID_AND_MAIL.md).
 
 Production deploy (Render) is documented in [`.github/workflows/README.md`](../../.github/workflows/README.md).
+
+## PostgreSQL concurrency integration tests
+
+The unit suite does not need a database. PostgreSQL transaction tests run separately:
+
+```bash
+npm run test:integration --workspace=@candela/backend
+```
+
+They require `TEST_DATABASE_URL` for a disposable PostgreSQL database named `candela_concurrency_test`, connecting as the dedicated `candela_test` role. The test setup rejects other database names, roles, and non-local/CI hosts before connecting, applies the repository's TypeORM migrations, and closes its pool afterward. Never point this variable at development, staging, or production.
+
+One scenario races DocID settlement against an administrative-style transaction that uses the shared locking protocol. It verifies stale-settlement protection; it does not exercise or imply a Hospital Admin reassignment endpoint, which the application does not currently provide.
+
+For local PostgreSQL, create an isolated role and database, then set the URL only in your shell. Replace the password placeholder with a local-only value:
+
+```bash
+psql -U postgres -d postgres -c "CREATE ROLE candela_test LOGIN PASSWORD 'replace-with-local-test-password'"
+createdb -U postgres -O candela_test candela_concurrency_test
+TEST_DATABASE_URL='postgresql://candela_test:replace-with-local-test-password@127.0.0.1:5432/candela_concurrency_test' npm run test:integration --workspace=@candela/backend
+```
+
+On PowerShell, set `$env:TEST_DATABASE_URL` to the same local URL before running the npm command. The integration suite fails clearly when the variable is absent. GitHub Actions runs it against a per-job `postgres:16.6-alpine` service with CI-only credentials; the service is discarded when the job ends.

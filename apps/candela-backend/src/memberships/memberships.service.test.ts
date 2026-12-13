@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataSource, Repository } from 'typeorm';
 import type { ConfigService } from '@nestjs/config';
@@ -6,6 +6,7 @@ import { DoctorOrganizationInvitation } from '../entities/doctor-organization-in
 import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
 import type { DoctorProfile } from '../entities/doctor-profile.entity';
 import type { Organization } from '../entities/organization.entity';
+import { PatientProfile } from '../entities/patient-profile.entity';
 import { User } from '../entities/user.entity';
 import type { MailService } from '../mail/mail.service';
 import { MembershipsService } from './memberships.service';
@@ -42,7 +43,10 @@ function membership(partial: Partial<DoctorOrganizationMembership>): DoctorOrgan
   } as DoctorOrganizationMembership;
 }
 
-function serviceFor(membershipsRepo: Partial<Repository<DoctorOrganizationMembership>>) {
+function serviceFor(
+  membershipsRepo: Partial<Repository<DoctorOrganizationMembership>>,
+  patientRepo: Partial<Repository<PatientProfile>> = { find: async () => [] },
+) {
   return new MembershipsService(
     membershipsRepo as Repository<DoctorOrganizationMembership>,
     {} as Repository<DoctorOrganizationInvitation>,
@@ -53,7 +57,7 @@ function serviceFor(membershipsRepo: Partial<Repository<DoctorOrganizationMember
     {
       transaction: async (fn: (m: unknown) => Promise<unknown>) =>
         fn({
-          getRepository: () => membershipsRepo,
+          getRepository: (entity: unknown) => entity === PatientProfile ? patientRepo : membershipsRepo,
         }),
     } as unknown as DataSource,
     { send: async () => false } as unknown as MailService,
@@ -113,50 +117,150 @@ describe('MembershipsService + org header', () => {
     );
   });
 
-  it('ending membership does not invent patient reassignment (status only)', async () => {
+  it('blocks ending membership while assigned organization patients remain', async () => {
     const row = membership({});
-    const saved: DoctorOrganizationMembership[] = [];
+    const service = serviceFor(
+      { find: async () => [row] },
+      { find: async () => [{ userId: 'patient-1', organizationId: 'org-a' } as PatientProfile] },
+    );
+    await expect(service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
+      status: 'ended',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(row.membershipStatus).toBe('active');
+  });
+
+  it('blocks ending membership when assigned patients have null organization ownership', async () => {
+    const row = membership({});
+    const service = serviceFor(
+      { find: async () => [row] },
+      { find: async () => [{ userId: 'patient-1', organizationId: null } as PatientProfile] },
+    );
+    await expect(service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
+      status: 'ended',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(row.membershipStatus).toBe('active');
+  });
+
+  it('blocks suspending membership while assigned patients remain', async () => {
+    const row = membership({});
+    const service = serviceFor(
+      { find: async () => [row] },
+      { find: async () => [{ userId: 'patient-1', organizationId: 'org-a' } as PatientProfile] },
+    );
+    await expect(service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
+      status: 'suspended',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(row.membershipStatus).toBe('active');
+  });
+
+  it('does not reactivate an ended membership through status update', async () => {
+    const ended = membership({ membershipStatus: 'ended', isPrimary: false, endedAt: new Date() });
+    const service = serviceFor({ find: async () => [ended] });
+    await expect(service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
+      status: 'active',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(ended.membershipStatus).toBe('ended');
+  });
+
+  it('creates a new membership period after an ended row when an invitation is accepted', async () => {
+    const oldEnded = membership({
+      id: 'old-ended',
+      membershipStatus: 'ended',
+      isPrimary: false,
+      joinedAt: new Date('2024-01-01T00:00:00.000Z'),
+      endedAt: new Date('2025-01-01T00:00:00.000Z'),
+    });
+    const invitation = {
+      id: 'inv-new',
+      doctorId: 'doctor-1',
+      organizationId: 'org-a',
+      status: 'pending' as const,
+      expiresAt: new Date(Date.now() + 60_000),
+      resolvedAt: null as Date | null,
+      tokenHash: 'hash',
+      organization: { id: 'org-a', name: 'Org A', code: 'A' } as Organization,
+      doctor: { userId: 'doctor-1', user: { name: 'Doc' } as User } as DoctorProfile,
+    };
+    const newRows: DoctorOrganizationMembership[] = [];
+    const newMembership = membership({
+      id: 'new-period',
+      membershipStatus: 'active',
+      isPrimary: true,
+      joinedAt: new Date('2026-05-01T00:00:00.000Z'),
+      endedAt: null,
+    });
+    const invitationRepo = {
+      findOne: async () => invitation,
+      save: async (value: typeof invitation) => value,
+    };
+    const membershipRepo = {
+      find: async () => [oldEnded],
+      findOne: async (opts: { where?: { isPrimary?: boolean; id?: string } }) =>
+        opts.where?.isPrimary ? null : opts.where?.id === newMembership.id ? newMembership : null,
+      count: async () => 0,
+      create: (value: Partial<DoctorOrganizationMembership>) => ({ ...newMembership, ...value }),
+      save: async (value: DoctorOrganizationMembership) => {
+        newRows.push(value);
+        return newMembership;
+      },
+    };
+    const userRepo = { update: async () => undefined };
     const service = new MembershipsService(
-      {
-        findOne: async () => row,
-      } as unknown as Repository<DoctorOrganizationMembership>,
-      {} as Repository<DoctorOrganizationInvitation>,
+      membershipRepo as unknown as Repository<DoctorOrganizationMembership>,
+      invitationRepo as unknown as Repository<DoctorOrganizationInvitation>,
       {} as Repository<DoctorProfile>,
       {} as Repository<Organization>,
-      {} as Repository<User>,
-      {} as Repository<import('../entities/patient-profile.entity').PatientProfile>,
+      userRepo as unknown as Repository<User>,
+      {} as Repository<PatientProfile>,
       {
-        transaction: async (fn: (manager: {
-          getRepository: (entity: unknown) => {
-            findOne: typeof Object;
-            save: typeof Object;
-            count: typeof Object;
-          };
-        }) => Promise<unknown>) =>
+        transaction: async (fn: (manager: { getRepository: (entity: unknown) => unknown }) => Promise<unknown>) =>
           fn({
-            getRepository: () => ({
-              findOne: async () => row,
-              save: async (m: DoctorOrganizationMembership) => {
-                saved.push({ ...m });
-                Object.assign(row, m);
-                return m;
-              },
-              count: async () => 0,
-              update: async () => undefined,
-            }),
+            getRepository: (entity) => entity === DoctorOrganizationInvitation
+              ? invitationRepo
+              : entity === User
+                ? userRepo
+                : membershipRepo,
           }),
       } as unknown as DataSource,
       { send: async () => false } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService,
     );
 
-    const result = await service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
-      status: 'ended',
-    });
-    expect(result.membershipStatus).toBe('ended');
-    expect(result.endedAt).toBeTruthy();
-    expect(result.isPrimary).toBe(false);
-    // No patient repository interaction — ownership untouched.
+    await service.acceptInvitationByToken({ id: 'doctor-1', role: 'doctor' } as User, 'raw-token');
+    expect(newRows).toHaveLength(1);
+    expect(newRows[0].id).toBe('new-period');
+    expect(oldEnded.joinedAt.toISOString()).toBe('2024-01-01T00:00:00.000Z');
+    expect(oldEnded.endedAt?.toISOString()).toBe('2025-01-01T00:00:00.000Z');
+  });
+
+  it('blocks invitation acceptance when a suspended membership exists', async () => {
+    const suspended = membership({ membershipStatus: 'suspended', isPrimary: false });
+    const invitation = {
+      id: 'inv-1', doctorId: 'doctor-1', organizationId: 'org-a', status: 'pending' as const,
+      expiresAt: new Date(Date.now() + 60_000), resolvedAt: null as Date | null, tokenHash: 'hash',
+      organization: { id: 'org-a', name: 'Org A', code: 'A' } as Organization,
+      doctor: { userId: 'doctor-1', user: { name: 'Doc' } as User } as DoctorProfile,
+    };
+    const invitationRepo = { findOne: async () => invitation, save: async () => invitation };
+    const membershipRepo = { find: async () => [suspended], count: async () => 0, save: vi.fn() };
+    const service = new MembershipsService(
+      membershipRepo as unknown as Repository<DoctorOrganizationMembership>,
+      invitationRepo as unknown as Repository<DoctorOrganizationInvitation>,
+      {} as Repository<DoctorProfile>,
+      {} as Repository<Organization>,
+      {} as Repository<User>,
+      {} as Repository<PatientProfile>,
+      {
+        transaction: async (fn: (manager: { getRepository: (entity: unknown) => unknown }) => Promise<unknown>) =>
+          fn({ getRepository: (entity) => entity === DoctorOrganizationInvitation ? invitationRepo : membershipRepo }),
+      } as unknown as DataSource,
+      { send: async () => false } as unknown as MailService,
+      { get: () => undefined } as unknown as ConfigService,
+    );
+    await expect(service.acceptInvitationByToken({ id: 'doctor-1', role: 'doctor' } as User, 'raw-token'))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(membershipRepo.save).not.toHaveBeenCalled();
+    expect(suspended.membershipStatus).toBe('suspended');
   });
 
   it('requires valid X-Organization-Id header', () => {
@@ -173,10 +277,10 @@ describe('MembershipsService + org header', () => {
   });
 
   it('ensureActiveMembership is a no-op when already active', async () => {
-    const findOne = vi.fn(async () => membership({}));
+    const find = vi.fn(async () => [membership({})]);
     const save = vi.fn();
     const service = serviceFor({
-      findOne,
+      find,
       save,
       count: async () => 1,
     } as never);
@@ -305,6 +409,7 @@ describe('MembershipsService + org header', () => {
       membershipStatus: 'active',
     });
     const membershipRepo = {
+      find: async () => [membershipRow],
       findOne: async (opts: { where?: { isPrimary?: boolean; membershipStatus?: string } }) => {
         if (opts?.where?.isPrimary === true) return null;
         return membershipRow;
@@ -316,18 +421,20 @@ describe('MembershipsService + org header', () => {
         updates.push(patch);
       },
     };
+    const patientRepo = { find: async () => [] };
     const service = new MembershipsService(
       membershipRepo as unknown as Repository<DoctorOrganizationMembership>,
       {} as Repository<DoctorOrganizationInvitation>,
       {} as Repository<DoctorProfile>,
       {} as Repository<Organization>,
       userRepo as unknown as Repository<User>,
-      {} as Repository<import('../entities/patient-profile.entity').PatientProfile>,
+      patientRepo as unknown as Repository<PatientProfile>,
       {
         transaction: async (fn: (manager: { getRepository: (entity: unknown) => unknown }) => Promise<unknown>) =>
           fn({
             getRepository: (entity) => {
               if (entity === User) return userRepo;
+              if (entity === PatientProfile) return patientRepo;
               if (entity === DoctorOrganizationMembership) return membershipRepo;
               return membershipRepo;
             },

@@ -24,6 +24,7 @@ import { CurrentUser } from '../common/current-user.decorator';
 import { Roles } from '../common/decorators';
 import { readEmergencyReason, requireEmergencyReason } from '../common/emergency-access';
 import { User } from '../entities/user.entity';
+import { adminOrganizationScope } from '../common/org-scope';
 import { RepairPatientOrganizationDto } from '../docid/docid.dto';
 import { MembershipsService } from '../memberships/memberships.service';
 import { requireOrganizationScopeHeader } from '../memberships/organization-scope';
@@ -84,26 +85,30 @@ export class AdminController {
 
   @Post('doctors')
   createDoctor(@CurrentUser() user: User, @Req() req: Request, @Body() dto: CreateAccountDto) {
+    const organizationId = user.role === 'super_admin'
+      ? user.organizationId
+      : adminOrganizationScope(user);
     return this.withSaEmergency(
       user,
       req,
       {
         action: 'create_doctor',
         resourceType: 'doctor',
-        organizationId: user.organizationId,
+        organizationId,
         notify: true,
       },
-      () => this.auth.createDoctor(dto, user.organizationId),
+      () => this.auth.createDoctor(dto, organizationId),
     );
   }
 
   @Get('doctors')
   listDoctors(@CurrentUser() user: User, @Req() req: Request) {
+    const organizationId = adminOrganizationScope(user);
     return this.withSaEmergency(
       user,
       req,
       { action: 'list_doctors', resourceType: 'doctor' },
-      () => this.auth.listDoctors(user.role === 'super_admin' ? null : user.organizationId),
+      () => this.auth.listDoctors(organizationId),
     );
   }
 
@@ -123,6 +128,7 @@ export class AdminController {
   }
 
   @Delete('doctors/:id')
+  @Roles('super_admin')
   deleteDoctor(@CurrentUser() user: User, @Req() req: Request, @Param('id') id: string) {
     return this.withSaEmergency(
       user,
@@ -134,11 +140,12 @@ export class AdminController {
 
   @Get('patients')
   listPatients(@CurrentUser() user: User, @Req() req: Request) {
+    const organizationId = adminOrganizationScope(user);
     return this.withSaEmergency(
       user,
       req,
       { action: 'list_patients', resourceType: 'patient' },
-      () => this.auth.listAllPatients(user.role === 'super_admin' ? null : user.organizationId),
+      () => this.auth.listAllPatients(organizationId),
     );
   }
 

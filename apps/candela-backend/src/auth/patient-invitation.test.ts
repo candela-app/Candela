@@ -8,6 +8,7 @@ import type { DoctorProfile } from '../entities/doctor-profile.entity';
 import type { Organization } from '../entities/organization.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
+import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
 import type { Prescription } from '../entities/prescription.entity';
 import type { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
@@ -202,6 +203,10 @@ function buildAuth(opts: {
     if (entity === PasswordResetToken) return tokenApi;
     if (entity === User) return userApi;
     if (entity === PatientProfile) return patientApi;
+    if (entity === DoctorOrganizationMembership) return {
+      findOne: async ({ where }: { where: { doctorId: string; organizationId: string; membershipStatus: string } }) =>
+        where.doctorId === 'doctor-1' && where.organizationId === 'org-a' && where.membershipStatus === 'active' ? ({ doctorId: 'doctor-1', organizationId: 'org-a', membershipStatus: 'active' }) : null,
+    };
     if (entity === GoogleInvitationChallenge) return challengeApi;
     return tokenApi;
   };
