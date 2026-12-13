@@ -39,7 +39,6 @@ jobs:
           # workflow_dispatch has no commit range; skip the filter and let force_eas decide.
           base: ${{ github.event_name == 'push' && github.event.before || github.sha }}
           ref: ${{ github.sha }}
-          predicate-quantifier: some-with-excludes
           filters: |
             mobile:
               - 'apps/candela-mobile/**'

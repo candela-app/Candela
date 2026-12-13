@@ -1,7 +1,39 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
-import type { DataSourceOptions } from 'typeorm';
-import { AppDataSource } from '../data-source';
+import { DocIdHistory } from '../entities/docid-history.entity';
+import { DocIdRequest } from '../entities/docid-request.entity';
+import { DoctorOrganizationInvitation } from '../entities/doctor-organization-invitation.entity';
+import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
+import { EmergencyAuditLog } from '../entities/emergency-audit-log.entity';
+import { DoctorProfile } from '../entities/doctor-profile.entity';
+import { PatientProfile } from '../entities/patient-profile.entity';
+import { Prescription } from '../entities/prescription.entity';
+import { PrescriptionRevision } from '../entities/prescription-revision.entity';
+import { PasswordResetToken } from '../entities/password-reset-token.entity';
+import { GoogleInvitationChallenge } from '../entities/google-invitation-challenge.entity';
+import { RefreshToken } from '../entities/refresh-token.entity';
+import { Organization } from '../entities/organization.entity';
+import { User } from '../entities/user.entity';
+import { FamiliarFace } from '../entities/familiar-face.entity';
+import { GameSession } from '../entities/game-session.entity';
+import { Announcement } from '../entities/announcement.entity';
+import { UserAnnouncementRead } from '../entities/user-announcement-read.entity';
+import { InitAuth1740000000000 } from '../migrations/1740000000000-InitAuth';
+import { AddLevelsToPrescription1786860435953 } from '../migrations/1786860435953-AddLevelsToPrescription';
+import { AddDocIdRequestsAndHistory1787000000001 } from '../migrations/1787000000001-AddDocIdRequestsAndHistory';
+import { AddGoogleAuth1788000000000 } from '../migrations/1788000000000-AddGoogleAuth';
+import { AddFamiliarFaces1789000000000 } from '../migrations/1789000000000-AddFamiliarFaces';
+import { AddGameSessions1790000000000 } from '../migrations/1790000000000-AddGameSessions';
+import { AddPasswordResetTokens1791000000000 } from '../migrations/1791000000000-AddPasswordResetTokens';
+import { AddOrganizationsAndSuperAdmin1792000000000 } from '../migrations/1792000000000-AddOrganizationsAndSuperAdmin';
+import { AddAnnouncements1793000000000 } from '../migrations/1793000000000-AddAnnouncements';
+import { AddGameSessionDetail1794000000000 } from '../migrations/1794000000000-AddGameSessionDetail';
+import { AddPrescriptionRevisions1795000000000 } from '../migrations/1795000000000-AddPrescriptionRevisions';
+import { Phase1IdentityProfilesAndMemberships1796000000000 } from '../migrations/1796000000000-Phase1IdentityProfilesAndMemberships';
+import { AddPatientOrganizationId1797000000000 } from '../migrations/1797000000000-AddPatientOrganizationId';
+import { AddAccountActivationAndGoogleInviteChallenge1798000000000 } from '../migrations/1798000000000-AddAccountActivationAndGoogleInviteChallenge';
+import { AddPatientTrialWindows1799000000000 } from '../migrations/1799000000000-AddPatientTrialWindows';
+import { AddEmergencyAuditLogs1800000000000 } from '../migrations/1800000000000-AddEmergencyAuditLogs';
 
 const REQUIRED_DATABASE = 'candela_concurrency_test';
 const REQUIRED_USER = 'candela_test';
@@ -32,17 +64,55 @@ export async function createIntegrationTestDataSource(): Promise<DataSource> {
     throw new Error('TEST_DATABASE_URL host must be postgres, localhost, or loopback.');
   }
 
-  // AppDataSource supplies the repo's established entity and migration registry.
-  // Its configured URL is always replaced before this DataSource can connect.
+  // Register entities and migrations directly so importing this helper never
+  // triggers AppDataSource's module-level DATABASE_URL parsing when unset in CI.
   const source = new DataSource({
-    ...AppDataSource.options,
+    type: 'postgres',
     url: rawUrl,
     ssl: false,
     extra: {},
     synchronize: false,
     migrationsRun: false,
     migrationsTransactionMode: 'all',
-  } as DataSourceOptions);
+    entities: [
+      Organization,
+      User,
+      DoctorProfile,
+      PatientProfile,
+      Prescription,
+      PrescriptionRevision,
+      RefreshToken,
+      PasswordResetToken,
+      GoogleInvitationChallenge,
+      DocIdRequest,
+      DocIdHistory,
+      FamiliarFace,
+      GameSession,
+      Announcement,
+      UserAnnouncementRead,
+      DoctorOrganizationMembership,
+      DoctorOrganizationInvitation,
+      EmergencyAuditLog,
+    ],
+    migrations: [
+      InitAuth1740000000000,
+      AddLevelsToPrescription1786860435953,
+      AddDocIdRequestsAndHistory1787000000001,
+      AddGoogleAuth1788000000000,
+      AddFamiliarFaces1789000000000,
+      AddGameSessions1790000000000,
+      AddPasswordResetTokens1791000000000,
+      AddOrganizationsAndSuperAdmin1792000000000,
+      AddAnnouncements1793000000000,
+      AddGameSessionDetail1794000000000,
+      AddPrescriptionRevisions1795000000000,
+      Phase1IdentityProfilesAndMemberships1796000000000,
+      AddPatientOrganizationId1797000000000,
+      AddAccountActivationAndGoogleInviteChallenge1798000000000,
+      AddPatientTrialWindows1799000000000,
+      AddEmergencyAuditLogs1800000000000,
+    ],
+  });
   try {
     await source.initialize();
     const [identity] = await source.query(
