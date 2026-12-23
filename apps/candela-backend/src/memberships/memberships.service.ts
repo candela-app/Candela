@@ -23,6 +23,7 @@ import { DoctorProfile } from '../entities/doctor-profile.entity';
 import { Organization } from '../entities/organization.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { User } from '../entities/user.entity';
+import { OrganizationAuditService } from '../historical-records/organization-audit.service';
 import { MailService } from '../mail/mail.service';
 import { InviteDoctorDto, UpdateMembershipStatusDto } from './memberships.dto';
 import { decideDoctorPatientOrgAccess } from './patient-organization';
@@ -43,6 +44,7 @@ export class MembershipsService {
     @Inject(DataSource) private readonly dataSource: DataSource,
     @Inject(MailService) private readonly mail: MailService,
     @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(OrganizationAuditService) private readonly organizationAudit: OrganizationAuditService,
   ) {}
 
   /**
@@ -286,7 +288,8 @@ export class MembershipsService {
       where: { doctorId: doctorUserId, organizationId, membershipStatus: 'active' },
       relations: ['organization'],
     });
-    if (!membership) {
+    // Membership rows outlive a deleted organization; they must not grant scope to it.
+    if (!membership?.organization) {
       throw new ForbiddenException('No active membership for the requested organisation');
     }
     return membership;
@@ -296,10 +299,13 @@ export class MembershipsService {
     actor: User,
     organizationId: string,
   ): Promise<DoctorOrganizationMembershipView[]> {
-    this.assertAdminCanManageOrg(actor, organizationId);
+    if (actor.role !== 'admin') {
+      throw new ForbiddenException('Only hospital administrators can view organisation memberships');
+    }
+    assertSameOrganization(actor, organizationId);
     const rows = await this.memberships.find({
       where: { organizationId },
-      relations: ['organization'],
+      relations: ['organization', 'doctor'],
       order: { membershipStatus: 'ASC', joinedAt: 'ASC' },
     });
     return rows.map((row) => this.toMembershipView(row));
@@ -509,6 +515,15 @@ export class MembershipsService {
         }),
       );
 
+      await this.organizationAudit.record(manager, {
+        organizationId: invitation.organizationId,
+        actorId: actor.id,
+        action: 'doctor_membership_created',
+        targetEntityType: 'membership',
+        targetEntityId: membership.id,
+        outcome: 'success',
+      });
+
       invitation.status = 'accepted';
       invitation.resolvedAt = new Date();
       await inviteRepo.save(invitation);
@@ -584,10 +599,18 @@ export class MembershipsService {
     inviteRepo: Repository<DoctorOrganizationInvitation>,
     tokenHash: string,
   ): Promise<DoctorOrganizationInvitation> {
-    const invitation = await inviteRepo.findOne({
+    // PostgreSQL rejects FOR UPDATE across the LEFT JOINs that relations produce, so
+    // lock the invitation row alone, then load relations in the same transaction.
+    const locked = await inviteRepo.findOne({
       where: { tokenHash },
-      relations: ['organization', 'doctor', 'doctor.user'],
       lock: { mode: 'pessimistic_write' },
+    });
+    if (!locked) {
+      throw new NotFoundException('Invitation link is invalid');
+    }
+    const invitation = await inviteRepo.findOne({
+      where: { id: locked.id },
+      relations: ['organization', 'doctor', 'doctor.user'],
     });
     if (!invitation) {
       throw new NotFoundException('Invitation link is invalid');
@@ -634,11 +657,11 @@ export class MembershipsService {
       await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctorId], organizationIds: [organizationId] });
       await lockDoctorOrganizationMemberships(manager, [{ doctorId, organizationId }]);
       const patientRepo = manager.getRepository(PatientProfile);
-      const rows = await repo.find({
+      const rows = this.membershipsVisibleTo(actor, await repo.find({
         where: { doctorId, organizationId },
-        relations: ['organization'],
+        relations: ['organization', 'doctor'],
         order: { createdAt: 'DESC' },
-      });
+      }));
       if (rows.length === 0) {
         throw new NotFoundException('Membership not found');
       }
@@ -721,6 +744,21 @@ export class MembershipsService {
 
       await repo.save(membership);
 
+      const auditAction = dto.status === 'ended'
+        ? 'doctor_membership_ended'
+        : dto.status === 'suspended'
+          ? 'doctor_membership_suspended'
+          : 'doctor_membership_reactivated';
+      await this.organizationAudit.record(manager, {
+        organizationId,
+        actorId: actor.id,
+        action: auditAction,
+        targetEntityType: 'membership',
+        targetEntityId: membership.id,
+        outcome: 'success',
+        reason: dto.reason ?? null,
+      });
+
       // Ending membership must not delete doctor, patients, prescriptions, or sessions.
       // Patient assignment (patients.doctor_id) / patients.organization_id intentionally untouched.
       // Sync legacy users.organization_id to active primary (or clear when none).
@@ -738,8 +776,9 @@ export class MembershipsService {
   async ensureActiveMembership(
     doctorId: string,
     organizationId: string,
-    opts: { primary?: boolean } = {},
+    opts: { primary?: boolean; actorId: string },
   ): Promise<void> {
+    let membershipSaved = false;
     try {
       await this.dataSource.transaction(async (manager) => {
         const repo = manager.getRepository(DoctorOrganizationMembership);
@@ -759,10 +798,16 @@ export class MembershipsService {
             'A suspended membership must be explicitly resolved before a new membership can be created',
           );
         }
+        // No FK backs these UUIDs, so recheck both identities under the anchor locks:
+        // a doctor deleted while this call waited must not gain a new membership.
+        const doctor = await manager.getRepository(DoctorProfile).findOne({ where: { userId: doctorId } });
+        if (!doctor) throw new NotFoundException('Doctor not found');
+        const organization = await manager.getRepository(Organization).findOne({ where: { id: organizationId } });
+        if (!organization) throw new NotFoundException('Organisation not found');
         const activeCount = await repo.count({
           where: { doctorId, membershipStatus: 'active' },
         });
-        await repo.save(
+        const created = await repo.save(
           repo.create({
             doctorId,
             organizationId,
@@ -772,9 +817,18 @@ export class MembershipsService {
             endedAt: null,
           }),
         );
+        membershipSaved = true;
+        await this.organizationAudit.record(manager, {
+          organizationId,
+          actorId: opts.actorId,
+          action: 'doctor_membership_created',
+          targetEntityType: 'membership',
+          targetEntityId: created.id,
+          outcome: 'success',
+        });
       });
     } catch (err) {
-      if (isUniqueViolation(err)) {
+      if (isUniqueViolation(err) && !membershipSaved) {
         // Concurrent create — treat as success if active row now exists.
         const existing = await this.memberships.findOne({
           where: { doctorId, organizationId, membershipStatus: 'active' },
@@ -784,6 +838,17 @@ export class MembershipsService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Deleted doctors' retained memberships are organization-owned history and are
+   * never exposed to Super Admin. Rows must be loaded with the doctor relation.
+   */
+  private membershipsVisibleTo(
+    actor: User,
+    rows: DoctorOrganizationMembership[],
+  ): DoctorOrganizationMembership[] {
+    return actor.role === 'super_admin' ? rows.filter((row) => Boolean(row.doctor)) : rows;
   }
 
   private assertAdminCanManageOrg(actor: User, organizationId: string): void {
@@ -804,8 +869,11 @@ export class MembershipsService {
   private toMembershipView(row: DoctorOrganizationMembership): DoctorOrganizationMembershipView {
     return {
       id: row.id,
+      doctorId: row.doctorId,
       organizationId: row.organizationId,
-      organizationName: row.organization?.name ?? '',
+      // `doctor` is null only when it was loaded and the account no longer exists.
+      ...(row.doctor === null ? { deletedDoctorLabel: `Deleted doctor · ${row.doctorId}` } : {}),
+      organizationName: row.organization?.name ?? `Deleted organization · ${row.organizationId}`,
       organizationCode: row.organization?.code ?? '',
       membershipStatus: row.membershipStatus,
       isPrimary: row.isPrimary,

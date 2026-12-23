@@ -18,6 +18,8 @@ import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import { Organization } from '../entities/organization.entity';
 import { EmergencyAuditModule } from '../audit/emergency-audit.module';
+import { PlatformAuditModule } from '../platform-audit/platform-audit.module';
+import { HistoricalRecordsModule } from '../entities/historical-records.module';
 import { DocIdModule } from '../docid/docid.module';
 import { MailModule } from '../mail/mail.module';
 import { MembershipsModule } from '../memberships/memberships.module';
@@ -51,6 +53,8 @@ import { AdminController, DoctorController, MeController } from './role.controll
     ProfilesModule,
     MembershipsModule,
     EmergencyAuditModule,
+    PlatformAuditModule,
+    HistoricalRecordsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

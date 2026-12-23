@@ -7,6 +7,7 @@ import { Organization } from '../entities/organization.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { User } from '../entities/user.entity';
 import { MailModule } from '../mail/mail.module';
+import { HistoricalRecordsModule } from '../entities/historical-records.module';
 import {
   DoctorOrganizationInvitationsController,
   MeOrganizationsController,
@@ -25,6 +26,7 @@ import { MembershipsService } from './memberships.service';
       PatientProfile,
     ]),
     MailModule,
+    HistoricalRecordsModule,
   ],
   controllers: [
     MeOrganizationsController,

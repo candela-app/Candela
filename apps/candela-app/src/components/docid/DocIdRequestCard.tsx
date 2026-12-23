@@ -128,8 +128,8 @@ export function DocIdRequestCard({ embedded = false }: { embedded?: boolean }) {
     <div className="space-y-[13px]">
       <p className="text-[13px] leading-[21px] text-gray-600 text-pretty">
         Pending {pendingKind} to{' '}
-        <span className="font-mono font-semibold tabular-nums text-gray-900">{pending.targetReferralCode}</span>
-        {pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ''}.
+        <span className="font-mono font-semibold tabular-nums text-gray-900">{pending.targetReferralCode ?? pending.targetDoctorId}</span>
+        {pending.targetReferralCode ? (pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ' (Deleted account)') : ' (Deleted account)'}.
       </p>
       {pending.recipientRole === 'doctor' ? (
         <>
@@ -244,10 +244,10 @@ export function DocIdRequestCard({ embedded = false }: { embedded?: boolean }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="text-sm text-gray-600 text-pretty">
               Pending {pending.source === 'self' ? 'attach' : pending.source === 'change' ? 'reassignment' : 'transfer'} to{' '}
-              <span className="font-mono font-bold tabular-nums text-gray-900">{pending.targetReferralCode}</span>
-              {pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ''}.
+              <span className="font-mono font-bold tabular-nums text-gray-900">{pending.targetReferralCode ?? pending.targetDoctorId}</span>
+              {pending.targetReferralCode ? (pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ' (Deleted account)') : ' (Deleted account)'}.
             </p>
-            <CopyButton text={pending.targetReferralCode} label="Target DocID" iconSize={13} />
+            {pending.targetReferralCode ? <CopyButton text={pending.targetReferralCode} label="Target DocID" iconSize={13} /> : null}
           </div>
           {pending.recipientRole === 'doctor' ? (
             <div className="mt-3">

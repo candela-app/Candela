@@ -15,6 +15,28 @@ export type DoctorOrganizationPair = {
   organizationId: string;
 };
 
+/** Lock stable User rows first so callers can safely refresh organization IDs. */
+export async function lockUserAnchors(manager: EntityManager, userIds: readonly (string | null | undefined)[]): Promise<void> {
+  const ordered = [...new Set(userIds.filter((id): id is string => Boolean(id)))].sort();
+  const users = manager.getRepository(User);
+  for (const userId of ordered) {
+    if (typeof users.findOne === 'function') {
+      await users.findOne({ where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+    }
+  }
+}
+
+/** Lock organization rows after all User anchors, always in deterministic order. */
+export async function lockOrganizationAnchors(manager: EntityManager, organizationIds: readonly (string | null | undefined)[]): Promise<void> {
+  const ordered = [...new Set(organizationIds.filter((id): id is string => Boolean(id)))].sort();
+  const organizations = manager.getRepository(Organization);
+  for (const organizationId of ordered) {
+    if (typeof organizations.findOne === 'function') {
+      await organizations.findOne({ where: { id: organizationId }, lock: { mode: 'pessimistic_write' } });
+    }
+  }
+}
+
 /**
  * Lock stable identity rows before membership rows. The User row protects the
  * missing-membership case; Organization rows provide a shared org anchor.
@@ -25,17 +47,8 @@ export async function lockDoctorOrganizationAnchors(
   manager: EntityManager,
   input: { doctorIds?: readonly (string | null | undefined)[]; organizationIds?: readonly (string | null | undefined)[] },
 ): Promise<void> {
-  const doctorIds = [...new Set((input.doctorIds ?? []).filter((id): id is string => Boolean(id)))].sort();
-  const organizationIds = [...new Set((input.organizationIds ?? []).filter((id): id is string => Boolean(id)))].sort();
-  const users = manager.getRepository(User);
-  const organizations = manager.getRepository(Organization);
-
-  for (const doctorId of doctorIds) {
-    if (typeof users.findOne === 'function') await users.findOne({ where: { id: doctorId }, lock: { mode: 'pessimistic_write' } });
-  }
-  for (const organizationId of organizationIds) {
-    if (typeof organizations.findOne === 'function') await organizations.findOne({ where: { id: organizationId }, lock: { mode: 'pessimistic_write' } });
-  }
+  await lockUserAnchors(manager, input.doctorIds ?? []);
+  await lockOrganizationAnchors(manager, input.organizationIds ?? []);
 }
 
 /** Lock existing membership rows in deterministic doctor/organization order. */

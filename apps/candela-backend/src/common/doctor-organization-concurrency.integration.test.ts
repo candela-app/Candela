@@ -16,6 +16,7 @@ import { MembershipsService } from '../memberships/memberships.service';
 import { DocIdService } from '../docid/docid.service';
 import type { MailService } from '../mail/mail.service';
 import type { ConfigService } from '@nestjs/config';
+import { OrganizationAuditService } from '../historical-records/organization-audit.service';
 
 type Fixture = {
   organizationId: string;
@@ -43,6 +44,7 @@ const requiredScenarios = new Set([
   'serializes concurrent creation when the membership row is missing',
   'rolls back patient and related writes after a failure occurring after lock acquisition',
   'surfaces PostgreSQL lock timeout without retry and leaves the assignment unchanged',
+  'rolls back membership lifecycle mutation when its audit insert fails',
 ]);
 const executedScenarios = new Set<string>();
 
@@ -86,7 +88,7 @@ afterAll(async () => {
   if (failures.length) throw new AggregateError(failures, 'PostgreSQL integration suite teardown/coverage failed');
 });
 
-async function seedFixture(options: { membership?: 'active' | 'suspended' | 'missing' } = {}): Promise<Fixture> {
+async function seedFixture(options: { membership?: 'active' | 'suspended' | 'ended' | 'missing' } = {}): Promise<Fixture> {
   const f: Fixture = { organizationId: randomUUID(), doctorA: randomUUID(), doctorB: randomUUID(), patientId: randomUUID() };
   fixtures.push(f);
   await db.getRepository(Organization).save({ id: f.organizationId, name: `Test ${f.organizationId}`, code: f.organizationId.slice(0, 12), contactEmail: null } as Organization);
@@ -122,7 +124,7 @@ async function seedFixture(options: { membership?: 'active' | 'suspended' | 'mis
   return f;
 }
 
-function membershipService(): MembershipsService {
+function membershipService(audit = new OrganizationAuditService()): MembershipsService {
   return new MembershipsService(
     db.getRepository(DoctorOrganizationMembership),
     db.getRepository(DoctorOrganizationInvitation),
@@ -131,8 +133,9 @@ function membershipService(): MembershipsService {
     db.getRepository(User),
     db.getRepository(PatientProfile),
     db,
-    { send: async () => true } as MailService,
+    { send: async () => true } as unknown as MailService,
     { get: () => undefined } as unknown as ConfigService,
+    audit,
   );
 }
 
@@ -218,7 +221,7 @@ describe('PostgreSQL doctor-organization concurrency protocol', () => {
     await hold.reached;
     const docid = new DocIdService(
       db.getRepository(DocIdRequest), db.getRepository(DocIdHistory), db.getRepository(DoctorProfile),
-      db.getRepository(PatientProfile), db.getRepository(User), { send: async () => true } as MailService,
+      db.getRepository(PatientProfile), db.getRepository(User), { send: async () => true } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService, membershipService(), db,
     );
     const settlement = (docid as unknown as { settle: (row: DocIdRequest, accept: boolean) => Promise<void> }).settle(request, true);
@@ -253,8 +256,8 @@ describe('PostgreSQL doctor-organization concurrency protocol', () => {
     const f = await seedFixture({ membership: 'missing' });
     const service = membershipService();
     await Promise.all([
-      service.ensureActiveMembership(f.doctorA, f.organizationId, { primary: true }),
-      service.ensureActiveMembership(f.doctorA, f.organizationId),
+      service.ensureActiveMembership(f.doctorA, f.organizationId, { primary: true, actorId: f.doctorB }),
+      service.ensureActiveMembership(f.doctorA, f.organizationId, { actorId: f.doctorB }),
     ]);
     const rows = await db.getRepository(DoctorOrganizationMembership).find({ where: { doctorId: f.doctorA, organizationId: f.organizationId } });
     expect(rows).toHaveLength(1);
@@ -303,5 +306,27 @@ describe('PostgreSQL doctor-organization concurrency protocol', () => {
     }
     const patient = await db.getRepository(PatientProfile).findOneByOrFail({ userId: f.patientId });
     expect(patient.doctorId).toBeNull();
+  });
+
+  requiredScenario('rolls back membership lifecycle mutation when its audit insert fails', async () => {
+    const f = await seedFixture();
+    const failingAudit = {
+      record: async () => { throw new Error('forced audit insert failure'); },
+    } as unknown as OrganizationAuditService;
+    const service = membershipService(failingAudit);
+
+    await expect(service.updateMembershipStatus(
+      { id: f.doctorB, role: 'admin', organizationId: f.organizationId } as User,
+      f.organizationId,
+      f.doctorA,
+      { status: 'suspended', reason: 'test failure path' },
+    )).rejects.toThrow('forced audit insert failure');
+
+    const membership = await db.getRepository(DoctorOrganizationMembership).findOneByOrFail({
+      doctorId: f.doctorA,
+      organizationId: f.organizationId,
+    });
+    expect(membership.membershipStatus).toBe('active');
+    expect(membership.isPrimary).toBe(true);
   });
 });

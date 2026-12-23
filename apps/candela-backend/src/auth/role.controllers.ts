@@ -97,7 +97,7 @@ export class AdminController {
         organizationId,
         notify: true,
       },
-      () => this.auth.createDoctor(dto, organizationId),
+      () => this.auth.createDoctor(dto, user.id, organizationId),
     );
   }
 
@@ -112,18 +112,19 @@ export class AdminController {
     );
   }
 
+  /** Always refused. Kept so installed clients get a clear message and Super Admin attempts are logged. */
   @Patch('doctors/:id')
   updateDoctor(
     @CurrentUser() user: User,
     @Req() req: Request,
     @Param('id') id: string,
-    @Body() dto: UpdateDoctorDto,
+    @Body() _dto: UpdateDoctorDto,
   ) {
     return this.withSaEmergency(
       user,
       req,
       { action: 'update_doctor', resourceType: 'doctor', resourceId: id, notify: true },
-      () => this.auth.updateDoctor(user, id, dto),
+      () => this.auth.updateDoctor(),
     );
   }
 

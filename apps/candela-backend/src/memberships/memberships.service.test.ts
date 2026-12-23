@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataSource, Repository } from 'typeorm';
 import type { ConfigService } from '@nestjs/config';
@@ -46,6 +46,7 @@ function membership(partial: Partial<DoctorOrganizationMembership>): DoctorOrgan
 function serviceFor(
   membershipsRepo: Partial<Repository<DoctorOrganizationMembership>>,
   patientRepo: Partial<Repository<PatientProfile>> = { find: async () => [] },
+  audit = { record: vi.fn().mockResolvedValue(undefined) },
 ) {
   return new MembershipsService(
     membershipsRepo as Repository<DoctorOrganizationMembership>,
@@ -62,6 +63,7 @@ function serviceFor(
     } as unknown as DataSource,
     { send: async () => false } as unknown as MailService,
     { get: () => undefined } as unknown as ConfigService,
+    audit as never,
   );
 }
 
@@ -106,6 +108,34 @@ describe('MembershipsService + org header', () => {
     await expect(service.listOrganizationMemberships(admin('org-a'), 'org-b')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  it('shows retained memberships to the organisation admin and never to Super Admin', async () => {
+    const live = membership({ id: 'live', doctor: { userId: 'doctor-1' } as DoctorProfile });
+    const retained = membership({
+      id: 'retained', doctorId: 'deleted-doctor', doctor: null, membershipStatus: 'ended', endedAt: new Date(),
+    });
+    const find = vi.fn(async () => [live, retained]);
+    const service = serviceFor({ find } as never);
+    const superAdmin = { id: 'sa-1', role: 'super_admin' } as User;
+    for (const actor of [superAdmin, { ...superAdmin, organizationId: 'org-a' } as User, { id: 'doctor-1', role: 'doctor' } as User]) {
+      await expect(service.listOrganizationMemberships(actor, 'org-a')).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    await expect(service.listOrganizationMemberships({ ...admin('org-a'), organizationId: null } as User, 'org-a'))
+      .rejects.toBeInstanceOf(UnauthorizedException);
+    expect(find).not.toHaveBeenCalled();
+    const history = await service.listOrganizationMemberships(admin('org-a'), 'org-a');
+    expect(history.map((row) => row.doctorId)).toEqual(['doctor-1', 'deleted-doctor']);
+    expect(history.map((row) => row.deletedDoctorLabel)).toEqual([undefined, 'Deleted doctor · deleted-doctor']);
+
+    const retainedOnly = serviceFor({ find: async () => [retained] });
+    await expect(retainedOnly.updateMembershipStatus(superAdmin, 'org-a', 'deleted-doctor', { status: 'ended' }))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('assertActiveMembership rejects a membership whose organisation no longer exists', async () => {
+    const service = serviceFor({ findOne: async () => membership({ organization: null }) });
+    await expect(service.assertActiveMembership('doctor-1', 'org-a')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('assertAdminManagesDoctor denies doctors outside admin organisation membership', async () => {
@@ -224,6 +254,7 @@ describe('MembershipsService + org header', () => {
       } as unknown as DataSource,
       { send: async () => false } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
     );
 
     await service.acceptInvitationByToken({ id: 'doctor-1', role: 'doctor' } as User, 'raw-token');
@@ -256,6 +287,7 @@ describe('MembershipsService + org header', () => {
       } as unknown as DataSource,
       { send: async () => false } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
     );
     await expect(service.acceptInvitationByToken({ id: 'doctor-1', role: 'doctor' } as User, 'raw-token'))
       .rejects.toBeInstanceOf(ConflictException);
@@ -284,8 +316,25 @@ describe('MembershipsService + org header', () => {
       save,
       count: async () => 1,
     } as never);
-    await service.ensureActiveMembership('doctor-1', 'org-a');
+    await service.ensureActiveMembership('doctor-1', 'org-a', { actorId: 'admin-1' });
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('does not swallow an audit persistence error after membership creation', async () => {
+    const persistenceError = { code: '23505', message: 'audit insert failed' };
+    const audit = { record: vi.fn().mockRejectedValue(persistenceError) };
+    const savedMembership = membership({ id: 'new-membership', membershipStatus: 'active' });
+    const service = serviceFor({
+      find: async () => [],
+      findOne: async () => ({}),
+      count: async () => 0,
+      create: (value: Partial<DoctorOrganizationMembership>) => ({ ...savedMembership, ...value }),
+      save: async () => savedMembership,
+    } as never, { find: async () => [] }, audit);
+
+    await expect(service.ensureActiveMembership('doctor-1', 'org-a', { actorId: 'admin-1' }))
+      .rejects.toBe(persistenceError);
+    expect(audit.record).toHaveBeenCalledOnce();
   });
 
   it('patient ownership remains separate from membership (documentation assertion)', () => {
@@ -442,6 +491,7 @@ describe('MembershipsService + org header', () => {
       } as unknown as DataSource,
       { send: async () => false } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
     );
 
     await service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {

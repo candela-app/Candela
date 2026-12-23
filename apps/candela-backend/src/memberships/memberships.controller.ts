@@ -43,8 +43,9 @@ export class MeOrganizationsController {
 export class OrganizationMembershipsController {
   constructor(@Inject(MembershipsService) private readonly memberships: MembershipsService) {}
 
+  /** Own organisation only. Super Admin is denied by policy; an emergency reason does not unlock it. */
   @Get(':id/memberships')
-  @Roles('super_admin', 'admin')
+  @Roles('admin')
   list(@CurrentUser() user: User, @Param('id') id: string) {
     return this.memberships.listOrganizationMemberships(user, id);
   }
