@@ -27,6 +27,10 @@ export class User {
   @Column({ name: 'password_hash', type: 'varchar', length: 255, nullable: true })
   passwordHash: string | null;
 
+  /** Must match the access token's `sv` claim. Never written by save(), so stale entities cannot lower it. */
+  @Column({ name: 'session_version', type: 'integer', default: 0, update: false })
+  sessionVersion: number;
+
   @Column({ type: 'varchar', length: 255 })
   name: string;
 

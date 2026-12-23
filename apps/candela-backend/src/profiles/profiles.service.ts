@@ -178,7 +178,7 @@ export class ProfilesService {
       patient.guardianRelationship = emptyToNull(dto.guardianRelationship);
     }
 
-    await this.users.save(user);
+    await this.users.save({ id: user.id, name: user.name, phone: user.phone });
     patient.identityProfileCompletedAt = this.recomputePatientCompletion(patient, user);
     await this.patients.save(patient);
   }
@@ -221,7 +221,7 @@ export class ProfilesService {
       }
     }
 
-    await this.users.save(user);
+    await this.users.save({ id: user.id, name: user.name, phone: user.phone });
     doctor.identityProfileCompletedAt = this.recomputeDoctorCompletion(doctor, user);
     await this.doctors.save(doctor);
   }

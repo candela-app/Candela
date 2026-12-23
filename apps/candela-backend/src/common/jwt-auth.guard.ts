@@ -32,9 +32,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync<{ sub: string }>(token);
+      const payload = await this.jwtService.verifyAsync<{ sub: string; sv?: number }>(token);
       const user = await this.users.findOne({ where: { id: payload.sub } });
-      if (!user) {
+      // Tokens issued before the claim existed belong to version 0.
+      if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
         throw new UnauthorizedException('Not signed in');
       }
       (request as Request & { user: User }).user = user;
