@@ -114,6 +114,15 @@ export class ResetPasswordDto {
   password: string;
 }
 
+export class ChangePasswordDto {
+  @IsString()
+  currentPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  newPassword: string;
+}
+
 export class GoogleAuthDto {
   @ValidateIf((dto: GoogleAuthDto) => !dto.accessToken)
   @IsString()

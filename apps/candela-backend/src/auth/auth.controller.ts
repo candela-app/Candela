@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Patch, Post, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { Public } from '../common/decorators';
+import { Public, Roles } from '../common/decorators';
 import { CurrentUser } from '../common/current-user.decorator';
 import { User } from '../entities/user.entity';
 import { ProfilesService } from '../profiles/profiles.service';
@@ -8,6 +8,7 @@ import { AuthService, readRefreshCookie } from './auth.service';
 import {
   AcceptGooglePatientInvitationDto,
   AcceptPatientInvitationDto,
+  ChangePasswordDto,
   GoogleAuthDto,
   LoginDto,
   SignupDto,
@@ -72,6 +73,17 @@ export class AuthController {
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
+  }
+
+  /** Signs out every other session and returns a new one for this device. */
+  @Roles('doctor')
+  @Post('change-password')
+  changePassword(
+    @CurrentUser() user: User,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.changePassword(user, dto, res);
   }
 
   @Public()
