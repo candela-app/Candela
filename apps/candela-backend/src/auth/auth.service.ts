@@ -53,6 +53,7 @@ import { GoogleAuthService } from './google-auth.service';
 import {
   AcceptGooglePatientInvitationDto,
   AcceptPatientInvitationDto,
+  ChangePasswordDto,
   CreateAccountDto,
   CreatePatientDto,
   ForgotPasswordDto,
@@ -219,6 +220,23 @@ export class AuthService implements OnModuleInit {
       await this.replacePassword(manager, user.id, passwordHash);
     });
     return { ok: true };
+  }
+
+  async changePassword(user: User, dto: ChangePasswordDto, res: Response) {
+    if (!user.passwordHash) {
+      throw new ConflictException('Your account signs in with Google and has no password to change');
+    }
+    // 400, not 401: clients treat 401 as an expired session.
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Your current password is incorrect');
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException('Choose a password that is different from your current one');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    return this.issueSession(user, res, async (manager, current) => {
+      current.sessionVersion = await this.replacePassword(manager, current.id, passwordHash);
+    });
   }
 
   async loginWithGoogle(dto: GoogleAuthDto, res: Response) {
@@ -1276,9 +1294,17 @@ export class AuthService implements OnModuleInit {
     throw new ConflictException('Could not allocate a unique referral code');
   }
 
-  /** Store a new password, use up any reset links and revoke every refresh token. Call with the user locked. */
-  private async replacePassword(manager: EntityManager, userId: string, passwordHash: string): Promise<void> {
-    await manager.getRepository(User).update({ id: userId }, { passwordHash });
+  /**
+   * Store a new password and end every existing session: raises the session version,
+   * revokes refresh tokens and uses up reset links. Call with the user locked.
+   */
+  private async replacePassword(manager: EntityManager, userId: string, passwordHash: string): Promise<number> {
+    // TypeORM returns [rows, affectedCount] for a raw UPDATE, even with RETURNING.
+    const [[updated]]: [Array<{ session_version: number }>, number] = await manager.query(
+      `UPDATE users SET password_hash = $2, session_version = session_version + 1
+        WHERE id = $1 RETURNING session_version`,
+      [userId, passwordHash],
+    );
     await manager.getRepository(PasswordResetToken).update(
       { userId, purpose: 'password_reset', usedAt: IsNull() },
       { usedAt: new Date() },
@@ -1287,6 +1313,7 @@ export class AuthService implements OnModuleInit {
       { userId, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
+    return updated.session_version;
   }
 
   /**
@@ -1368,7 +1395,14 @@ export class AuthService implements OnModuleInit {
       return {
         user: publicUser,
         organization,
-        doctor: doctor ? { referralCode: doctor.referralCode } : null,
+        doctor: doctor
+          ? {
+              referralCode: doctor.referralCode,
+              hasPassword: target.passwordHash !== null,
+              // Version 0 means only that no change has been recorded, not who chose the password.
+              suggestPasswordChange: target.passwordHash !== null && target.sessionVersion === 0,
+            }
+          : null,
         patient: null,
         allowedModuleIds: [] as string[],
       };
