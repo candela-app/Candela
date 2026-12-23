@@ -150,8 +150,7 @@ export async function seedAdminUsers(
     const unassignedDoctors = await users.find({ where: { role: 'doctor' } });
     for (const doc of unassignedDoctors) {
       if (!doc.organizationId) {
-        doc.organizationId = testOrg.id;
-        await users.save(doc);
+        await users.update({ id: doc.id }, { organizationId: testOrg.id });
       }
     }
   }

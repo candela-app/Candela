@@ -47,6 +47,7 @@ import { AddPlatformAuditLogs1805000000000 } from '../migrations/1805000000000-A
 import { PreserveDocIdRequestHistory1806000000000 } from '../migrations/1806000000000-PreserveDocIdRequestHistory';
 import { PreserveMembershipHistory1807000000000 } from '../migrations/1807000000000-PreserveMembershipHistory';
 import { CompleteDocIdHistoryPreservation1808000000000 } from '../migrations/1808000000000-CompleteDocIdHistoryPreservation';
+import { AddUserSessionVersion1809000000000 } from '../migrations/1809000000000-AddUserSessionVersion';
 
 const REQUIRED_DATABASE = 'candela_concurrency_test';
 const REQUIRED_USER = 'candela_test';
@@ -137,6 +138,7 @@ export async function createIntegrationTestDataSource(): Promise<DataSource> {
       PreserveDocIdRequestHistory1806000000000,
       PreserveMembershipHistory1807000000000,
       CompleteDocIdHistoryPreservation1808000000000,
+      AddUserSessionVersion1809000000000,
     ],
   });
   try {
