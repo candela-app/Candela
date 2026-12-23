@@ -5,6 +5,8 @@ import { AuthModule } from './auth/auth.module';
 import { DocIdModule } from './docid/docid.module';
 import { FamiliarFacesModule } from './familiar-faces/familiar-faces.module';
 import { GameSessionsModule } from './game-sessions/game-sessions.module';
+import { OperationsModule } from './operations/operations.module';
+import { HistoricalRecordsModule } from './entities/historical-records.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
@@ -42,6 +44,8 @@ loadBackendEnv();
     DocIdModule,
     FamiliarFacesModule,
     GameSessionsModule,
+    OperationsModule,
+    HistoricalRecordsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

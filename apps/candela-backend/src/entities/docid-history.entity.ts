@@ -28,7 +28,7 @@ export class DocIdHistory {
   @Column({ name: 'doctor_id', type: 'uuid', nullable: true })
   doctorId: string | null;
 
-  @ManyToOne(() => DoctorProfile, { nullable: true, onDelete: 'SET NULL' })
+  @ManyToOne(() => DoctorProfile, { nullable: true, createForeignKeyConstraints: false })
   @JoinColumn({ name: 'doctor_id' })
   doctor: DoctorProfile | null;
 
@@ -39,7 +39,7 @@ export class DocIdHistory {
   @Column({ name: 'organization_id', type: 'uuid', nullable: true })
   organizationId: string | null;
 
-  @ManyToOne(() => Organization, { nullable: true, onDelete: 'SET NULL' })
+  @ManyToOne(() => Organization, { nullable: true, createForeignKeyConstraints: false })
   @JoinColumn({ name: 'organization_id' })
   organization: Organization | null;
 

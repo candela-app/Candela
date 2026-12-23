@@ -5,12 +5,20 @@ export type UserRole = 'super_admin' | 'admin' | 'doctor' | 'patient';
 export type PatientOrigin = 'doctor_created' | 'self_signup';
 export type DocIdRequestSource = 'self' | 'change' | 'internal';
 export type DocIdRequestStatus = 'pending' | 'accepted' | 'rejected';
+export type DocIdRequestResolutionReason =
+  | 'doctor_rejected'
+  | 'patient_rejected'
+  | 'patient_cancelled'
+  | 'expired'
+  | 'superseded'
+  | 'global_doctor_deletion';
 
 export interface PendingDocIdRequest {
   id: string;
   source: DocIdRequestSource;
-  targetReferralCode: string;
-  targetDoctorName: string;
+  targetDoctorId: string;
+  targetReferralCode: string | null;
+  targetDoctorName: string | null;
   fromReferralCode: string | null;
   recipientRole: 'doctor' | 'patient';
   expiresAt: string;
@@ -19,6 +27,9 @@ export interface PendingDocIdRequest {
 export interface DocIdRequestPreview extends PendingDocIdRequest {
   patientName: string;
   status: DocIdRequestStatus;
+  resolutionReason: DocIdRequestResolutionReason | null;
+  createdAt: string;
+  resolvedAt: string | null;
 }
 
 export interface IncomingDocIdRequest {
@@ -26,7 +37,8 @@ export interface IncomingDocIdRequest {
   source: 'self' | 'change';
   patientName: string;
   patientEmail: string;
-  targetReferralCode: string;
+  targetDoctorId: string;
+  targetReferralCode: string | null;
   createdAt: string;
   expiresAt: string;
 }

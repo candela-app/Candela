@@ -21,19 +21,23 @@ export class DoctorOrganizationMembership {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  /** Historical UUID: retained after the doctor profile is deleted. */
   @Column({ name: 'doctor_id', type: 'uuid' })
   doctorId: string;
 
-  @ManyToOne(() => DoctorProfile, { onDelete: 'CASCADE' })
+  /** Null when loaded for a doctor whose account no longer exists. */
+  @ManyToOne(() => DoctorProfile, { nullable: true, createForeignKeyConstraints: false })
   @JoinColumn({ name: 'doctor_id' })
-  doctor: DoctorProfile;
+  doctor?: DoctorProfile | null;
 
+  /** Historical UUID: retained after the organization is deleted. */
   @Column({ name: 'organization_id', type: 'uuid' })
   organizationId: string;
 
-  @ManyToOne(() => Organization, { onDelete: 'CASCADE' })
+  /** Null when loaded for an organization that no longer exists. */
+  @ManyToOne(() => Organization, { nullable: true, createForeignKeyConstraints: false })
   @JoinColumn({ name: 'organization_id' })
-  organization: Organization;
+  organization?: Organization | null;
 
   @Column({ name: 'membership_status', type: 'varchar', length: 16 })
   membershipStatus: DoctorMembershipStatus;
