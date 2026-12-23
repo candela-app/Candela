@@ -286,6 +286,9 @@ describe('H2 Google invitation Option C', () => {
                   },
                 };
               }
+              if (entity.name === 'RefreshToken') {
+                return { save: async (r: unknown) => r, create: (r: unknown) => r };
+              }
               return {};
             },
           }),
@@ -451,7 +454,14 @@ describe('H2 Google invitation Option C', () => {
       { send: async () => true } as unknown as MailService,
       { get: () => undefined } as unknown as ConfigService,
       {} as MembershipsService,
-      {} as DataSource,
+      {
+        transaction: async (fn: (m: { getRepository: (e: { name?: string }) => unknown }) => Promise<unknown>) =>
+          fn({
+            getRepository: (entity) => (entity.name === 'User'
+              ? { findOne: async () => ({ ...user }) }
+              : { save: async (r: unknown) => r, create: (r: unknown) => r }),
+          }),
+      } as unknown as DataSource,
     );
 
     const session = await service.loginWithGoogle({ accessToken: 'token' }, {

@@ -47,6 +47,7 @@ import { AddPlatformAuditLogs1805000000000 } from './migrations/1805000000000-Ad
 import { PreserveDocIdRequestHistory1806000000000 } from './migrations/1806000000000-PreserveDocIdRequestHistory';
 import { PreserveMembershipHistory1807000000000 } from './migrations/1807000000000-PreserveMembershipHistory';
 import { CompleteDocIdHistoryPreservation1808000000000 } from './migrations/1808000000000-CompleteDocIdHistoryPreservation';
+import { AddUserSessionVersion1809000000000 } from './migrations/1809000000000-AddUserSessionVersion';
 import { loadBackendEnv } from './common/load-env';
 import { postgresConnectionUrl } from './common/postgres-url';
 
@@ -107,6 +108,7 @@ export const AppDataSource = new DataSource({
     PreserveDocIdRequestHistory1806000000000,
     PreserveMembershipHistory1807000000000,
     CompleteDocIdHistoryPreservation1808000000000,
+    AddUserSessionVersion1809000000000,
   ],
 });
 

@@ -14,7 +14,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { Response } from 'express';
-import { DataSource, In, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { seedAdminUsers } from '../common/admin-seed';
 import {
   lockDoctorOrganizationAnchors,
@@ -206,15 +206,18 @@ export class AuthService implements OnModuleInit {
       throw new BadRequestException('This reset link is invalid or has expired');
     }
 
-    user.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    await this.users.save(user);
-    row.usedAt = new Date();
-    await this.passwordResets.save(row);
-    await this.passwordResets.update(
-      { userId: user.id, purpose: 'password_reset', usedAt: IsNull() },
-      { usedAt: new Date() },
-    );
-    await this.refreshTokens.update({ userId: user.id }, { revokedAt: new Date() });
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    await this.dataSource.transaction(async (manager) => {
+      await lockUserAnchors(manager, [user.id]);
+      const lockedRow = await manager.getRepository(PasswordResetToken).findOne({
+        where: { id: row.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!lockedRow || lockedRow.usedAt != null || lockedRow.expiresAt.getTime() < Date.now()) {
+        throw new BadRequestException('This reset link is invalid or has expired');
+      }
+      await this.replacePassword(manager, user.id, passwordHash);
+    });
     return { ok: true };
   }
 
@@ -262,6 +265,7 @@ export class AuthService implements OnModuleInit {
     }
 
     let isNewUser = false;
+    let linkGoogle: ((manager: EntityManager, current: User) => Promise<void>) | undefined;
     if (!user) {
       isNewUser = true;
       user = await this.users.save(
@@ -290,15 +294,21 @@ export class AuthService implements OnModuleInit {
           'This Google account is already linked to a different Kandela user. Use another Google account, or contact support.',
         );
       }
-      user.googleId = profile.googleId;
-      await this.users.save(user);
+      linkGoogle = async (manager, current) => {
+        if (current.googleId && current.googleId !== profile.googleId) {
+          throw new ConflictException(
+            'This Kandela account is linked to a different Google account. Use that Google account, or contact support.',
+          );
+        }
+        await manager.getRepository(User).update({ id: current.id }, { googleId: profile.googleId });
+      };
     } else if (user.googleId !== profile.googleId) {
       throw new ConflictException(
         'This Kandela account is linked to a different Google account. Use that Google account, or contact support.',
       );
     }
 
-    const session = await this.issueSession(user, res);
+    const session = await this.issueSession(user, res, linkGoogle);
     return {
       ...session,
       isNewUser,
@@ -318,9 +328,14 @@ export class AuthService implements OnModuleInit {
       clearAuthCookies(res);
       throw new UnauthorizedException('Session expired');
     }
-    stored.revokedAt = new Date();
-    await this.refreshTokens.save(stored);
-    return this.issueSession(stored.user, res);
+    try {
+      return await this.issueSession(stored.user, res, async (manager) => {
+        await manager.getRepository(RefreshToken).update({ id: stored.id }, { revokedAt: new Date() });
+      });
+    } catch (err) {
+      if (err instanceof UnauthorizedException) clearAuthCookies(res);
+      throw err;
+    }
   }
 
   async logout(refreshToken: string | undefined, res: Response) {
@@ -1261,27 +1276,67 @@ export class AuthService implements OnModuleInit {
     throw new ConflictException('Could not allocate a unique referral code');
   }
 
-  private async issueSession(user: User, res: Response) {
-    const accessToken = await this.jwtService.signAsync(
-      { sub: user.id, role: user.role, email: user.email },
-      { expiresIn: ACCESS_MAX_AGE_SEC },
+  /** Store a new password, use up any reset links and revoke every refresh token. Call with the user locked. */
+  private async replacePassword(manager: EntityManager, userId: string, passwordHash: string): Promise<void> {
+    await manager.getRepository(User).update({ id: userId }, { passwordHash });
+    await manager.getRepository(PasswordResetToken).update(
+      { userId, purpose: 'password_reset', usedAt: IsNull() },
+      { usedAt: new Date() },
     );
-    const refreshToken = randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + REFRESH_MAX_AGE_SEC * 1000);
-    await this.refreshTokens.save(
-      this.refreshTokens.create({
-        userId: user.id,
-        tokenHash: hashToken(refreshToken),
-        expiresAt,
-        revokedAt: null,
-      }),
+    await manager.getRepository(RefreshToken).update(
+      { userId, revokedAt: IsNull() },
+      { revokedAt: new Date() },
     );
+  }
+
+  /**
+   * `user` must be the row the caller authenticated. It is locked and compared again
+   * here, so a password change in between cannot leave a session based on the old one.
+   */
+  private async issueSession(
+    user: User,
+    res: Response,
+    beforeTokens?: (manager: EntityManager, current: User) => Promise<void>,
+  ) {
+    const { accessToken, refreshToken } = await this.dataSource.transaction(async (manager) => {
+      const current = await manager.getRepository(User).findOne({
+        where: { id: user.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (
+        !current ||
+        current.passwordHash !== user.passwordHash ||
+        current.sessionVersion !== user.sessionVersion
+      ) {
+        throw new UnauthorizedException('Please sign in again');
+      }
+      await beforeTokens?.(manager, current);
+      return this.createTokens(manager, current);
+    });
     setAuthCookies(res, accessToken, refreshToken);
     return {
       ...(await this.toSession(user)),
       accessToken,
       refreshToken,
     };
+  }
+
+  private async createTokens(manager: EntityManager, user: User) {
+    const accessToken = await this.jwtService.signAsync(
+      { sub: user.id, role: user.role, email: user.email, sv: user.sessionVersion },
+      { expiresIn: ACCESS_MAX_AGE_SEC },
+    );
+    const refreshToken = randomBytes(32).toString('hex');
+    const refreshTokens = manager.getRepository(RefreshToken);
+    await refreshTokens.save(
+      refreshTokens.create({
+        userId: user.id,
+        tokenHash: hashToken(refreshToken),
+        expiresAt: new Date(Date.now() + REFRESH_MAX_AGE_SEC * 1000),
+        revokedAt: null,
+      }),
+    );
+    return { accessToken, refreshToken };
   }
 
   async toSession(user: User) {
