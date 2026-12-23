@@ -6,7 +6,7 @@ import { ApiError, api, withEmergencyReason } from '@/lib/api';
 import type { DoctorMembershipStatus, DoctorSummary, DocIdRequestResult, PatientSummary } from '@candela/shared';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AdminDashboardSkeleton } from '@/components/common/Skeleton';
-import { ArrowLeftIcon, EditIcon, TrashIcon, XIcon } from '@/components/icons/VectorIcons';
+import { ArrowLeftIcon, TrashIcon } from '@/components/icons/VectorIcons';
 import { SearchInput } from '@/components/common/SearchInput';
 import {
   FloatingLabelInput,
@@ -43,15 +43,6 @@ export default function AdminPage() {
   // Selected Doctor Drill-Down State
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
   const [doctorPatientFilter, setDoctorPatientFilter] = useState('');
-
-  // Edit Doctor Modal State
-  const [editDoctor, setEditDoctor] = useState<AdminDoctorSummary | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editPassword, setEditPassword] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState('');
 
   // Delete Confirmation Modal State
   const [deleteDoctor, setDeleteDoctor] = useState<DoctorSummary | null>(null);
@@ -157,50 +148,6 @@ export default function AdminPage() {
       toast.error(msg);
     } finally {
       setSaving(false);
-    }
-  }
-
-  function openEditModal(doctor: AdminDoctorSummary) {
-    setEditDoctor(doctor);
-    setEditName(doctor.name);
-    setEditPhone(doctor.phone);
-    setEditEmail(doctor.email);
-    setEditPassword('');
-    setEditError('');
-  }
-
-  function closeEditModal() {
-    setEditDoctor(null);
-    setEditError('');
-  }
-
-  async function onUpdateDoctor(e: FormEvent) {
-    e.preventDefault();
-    if (!editDoctor) return;
-    setEditError('');
-    setEditSaving(true);
-    try {
-      const payload: Record<string, string> = {
-        name: editName.trim(),
-        phone: editPhone.trim(),
-        email: editEmail.trim(),
-      };
-      if (editPassword.trim()) {
-        payload.password = editPassword.trim();
-      }
-      await api(`/api/admin/doctors/${editDoctor.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
-      await load();
-      toast.success(`Updated details for Dr. ${editName.trim()}!`);
-      closeEditModal();
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not update doctor';
-      setEditError(msg);
-      toast.error(msg);
-    } finally {
-      setEditSaving(false);
     }
   }
 
@@ -540,16 +487,6 @@ export default function AdminPage() {
                           View patients →
                         </span>
                         <div className="flex items-center gap-1 pl-2 border-l border-gray-100" onClick={(e) => e.stopPropagation()}>
-                          {(session.user.role === 'super_admin' || doctor.organizationMembershipStatus === 'active') && (
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(doctor)}
-                              className="p-2 rounded-xl text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                              title={`Edit Dr. ${doctor.name}`}
-                            >
-                              <EditIcon className="w-4 h-4" />
-                            </button>
-                          )}
                           {session.user.role === 'admin' && doctor.organizationMembershipStatus && (
                             <div className="flex items-center gap-1">
                               {doctor.organizationMembershipStatus === 'active' && (
@@ -623,13 +560,6 @@ export default function AdminPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {(session.user.role === 'super_admin' || selectedDoctor.organizationMembershipStatus === 'active') && <button
-                  type="button"
-                  onClick={() => openEditModal(selectedDoctor)}
-                  className="px-3.5 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors cursor-pointer"
-                >
-                  Edit Doctor
-                </button>}
                 {session.user.role === 'super_admin' && <button
                   type="button"
                   onClick={() => openDeleteModal(selectedDoctor)}
@@ -727,67 +657,6 @@ export default function AdminPage() {
           </section>
         ) : null}
       </main>
-
-      {/* EDIT DOCTOR MODAL */}
-      {editDoctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-lg w-full p-6 sm:p-8 relative animate-in fade-in zoom-in duration-150">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-xl font-bold text-gray-900">Edit Doctor</h3>
-                <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
-                  DocID: <span className="font-mono font-bold text-blue-600">{editDoctor.referralCode}</span>
-                  <CopyButton text={editDoctor.referralCode} label="DocID" iconSize={12} />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeEditModal}
-                className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-              >
-                <XIcon className="w-5 h-5" />
-              </button>
-            </div>
-
-            {editError && <p className="text-sm text-red-600 font-medium mb-4">{editError}</p>}
-
-            <form onSubmit={onUpdateDoctor} className="space-y-4">
-              <FloatingLabelInput label="Doctor Name" value={editName} onChange={setEditName} required />
-              <FloatingLabelInput label="Phone Number" value={editPhone} onChange={setEditPhone} required />
-              <FloatingLabelInput
-                label="Email Address"
-                type="email"
-                value={editEmail}
-                onChange={setEditEmail}
-                required
-              />
-              <FloatingLabelPasswordInput
-                label="New Password (optional)"
-                value={editPassword}
-                onChange={setEditPassword}
-                minLength={8}
-              />
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={editSaving}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-60 cursor-pointer"
-                >
-                  {editSaving ? 'Saving…' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* DELETE DOCTOR CONFIRMATION MODAL */}
       {deleteDoctor && (
