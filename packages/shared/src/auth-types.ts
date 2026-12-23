@@ -268,7 +268,13 @@ export interface SessionUser {
     name: string;
     code: string;
   } | null;
-  doctor: { referralCode: string } | null;
+  doctor: {
+    referralCode: string;
+    /** False for accounts that only sign in with Google. Absent on older servers. */
+    hasPassword?: boolean;
+    /** No password change has been recorded for this account. */
+    suggestPasswordChange?: boolean;
+  } | null;
   patient: {
     origin: PatientOrigin;
     doctorId: string | null;

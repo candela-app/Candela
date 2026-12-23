@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'crypto';
-import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import bcrypt from 'bcrypt';
@@ -12,6 +12,8 @@ import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import { ProfilesService } from '../profiles/profiles.service';
+import { ROLES_KEY } from '../common/decorators';
+import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
 const oldPassword = 'placeholder-old';
@@ -171,7 +173,7 @@ describe('PostgreSQL session version', () => {
 
   it('uses a reset link once, uses up the others and revokes every refresh token', async () => {
     const user = await createDoctor();
-    await login(user);
+    const { accessToken } = await login(user);
     const [link, otherLink] = [await createResetLink(user.id), await createResetLink(user.id)];
 
     const results = await Promise.allSettled([1, 2].map((n) =>
@@ -179,10 +181,76 @@ describe('PostgreSQL session version', () => {
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(await activeTokens(user.id)).toBe(0);
+    await expect(authenticate(accessToken)).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(service().resetPassword({ token: otherLink, password: newPassword })).rejects.toThrow(/invalid or has expired/);
     await expect(login(user)).rejects.toBeInstanceOf(UnauthorizedException);
     const winner = results.findIndex((result) => result.status === 'fulfilled') + 1;
     await expect(login(user, `${newPassword}-${winner}`)).resolves.toBeDefined();
+  });
+
+  it('ends every other session on a password change and keeps this device signed in', async () => {
+    const user = await createDoctor();
+    const [here, elsewhere] = [await login(user), await login(user)];
+    expect(here.doctor).toMatchObject({ hasPassword: true, suggestPasswordChange: true });
+    const link = await createResetLink(user.id);
+    const res = response();
+
+    const session = await service().changePassword(
+      await authenticate(here.accessToken), { currentPassword: oldPassword, newPassword }, res);
+
+    expect((await authenticate(session.accessToken)).id).toBe(user.id);
+    expect(session.doctor).toMatchObject({ hasPassword: true, suggestPasswordChange: false });
+    expect(res.cookie).toHaveBeenCalledTimes(2);
+    for (const old of [here, elsewhere]) {
+      await expect(authenticate(old.accessToken)).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service().refresh(old.refreshToken, response())).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+    await expect(service().resetPassword({ token: link, password: oldPassword })).rejects.toThrow(/invalid or has expired/);
+    await expect(login(user)).rejects.toBeInstanceOf(UnauthorizedException);
+    const refreshed = await service().refresh(session.refreshToken, response());
+    expect((await authenticate(refreshed.accessToken)).id).toBe(user.id);
+    await expect(login(user, newPassword)).resolves.toBeDefined();
+  });
+
+  it('refuses a wrong or unchanged password, and accounts without one, without touching anything', async () => {
+    const user = await createDoctor();
+    await login(user);
+    const change = (actor: User, currentPassword: string, next: string) =>
+      service().changePassword(actor, { currentPassword, newPassword: next }, response());
+
+    await expect(change(user, 'placeholder-wrong', newPassword)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(change(user, oldPassword, oldPassword)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(change({ ...user, passwordHash: null }, oldPassword, newPassword)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(await db.getRepository(User).findOneByOrFail({ id: user.id })).toEqual(user);
+    expect(await activeTokens(user.id)).toBe(1);
+  });
+
+  it('lets only one of two simultaneous password changes win', async () => {
+    const user = await createDoctor();
+    const results = await Promise.allSettled([1, 2].map((n) => service().changePassword(
+      { ...user }, { currentPassword: oldPassword, newPassword: `${newPassword}-${n}` }, response())));
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: expect.any(UnauthorizedException) });
+    expect((await db.getRepository(User).findOneByOrFail({ id: user.id })).sessionVersion).toBe(1);
+    expect(await activeTokens(user.id)).toBe(1);
+  });
+
+  it('keeps the old password and sessions when the new session cannot be created', async () => {
+    const user = await createDoctor();
+    const { accessToken } = await login(user);
+    const failing = Object.assign(service(), { jwtService: { signAsync: async () => { throw new Error('signing failed'); } } });
+
+    await expect(failing.changePassword(user, { currentPassword: oldPassword, newPassword }, response())).rejects.toThrow('signing failed');
+
+    expect(await db.getRepository(User).findOneByOrFail({ id: user.id })).toEqual(user);
+    expect((await authenticate(accessToken)).id).toBe(user.id);
+    expect(await activeTokens(user.id)).toBe(1);
+  });
+
+  it('allows only doctors to use the endpoint', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, AuthController.prototype.changePassword)).toEqual(['doctor']);
   });
 
   it('links Google without rewriting the rest of the user', async () => {
