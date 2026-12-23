@@ -341,8 +341,8 @@ export function DoctorOverview({
                     </p>
                     <p className="text-[12px] text-[var(--doc-muted)]">
                       {request.source === 'change'
-                        ? `Reassignment to DocID ${request.targetReferralCode} (${request.patientEmail}).`
-                        : `Requested attachment to DocID ${request.targetReferralCode} (${request.patientEmail}).`}
+                        ? `Reassignment to ${request.targetReferralCode ?? request.targetDoctorId} (${request.patientEmail}).`
+                        : `Requested attachment to ${request.targetReferralCode ?? request.targetDoctorId} (${request.patientEmail}).`}
                     </p>
                     <p className="flex items-center gap-1.5 pt-0.5 text-[11px] text-[var(--doc-muted-soft)]">
                       <Clock className="size-3 shrink-0" />

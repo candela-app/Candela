@@ -5,6 +5,11 @@ import { DocIdRequest } from './entities/docid-request.entity';
 import { DoctorOrganizationInvitation } from './entities/doctor-organization-invitation.entity';
 import { DoctorOrganizationMembership } from './entities/doctor-organization-membership.entity';
 import { EmergencyAuditLog } from './entities/emergency-audit-log.entity';
+import { AdminOperation } from './entities/admin-operation.entity';
+import { PatientAssignmentHistory } from './entities/patient-assignment-history.entity';
+import { OrganizationAuditLog } from './entities/organization-audit-log.entity';
+import { EmergencyReassignmentObligation } from './entities/emergency-reassignment-obligation.entity';
+import { PlatformAuditLog } from './entities/platform-audit-log.entity';
 import { DoctorProfile } from './entities/doctor-profile.entity';
 import { PatientProfile } from './entities/patient-profile.entity';
 import { Prescription } from './entities/prescription.entity';
@@ -34,6 +39,14 @@ import { AddPatientOrganizationId1797000000000 } from './migrations/179700000000
 import { AddAccountActivationAndGoogleInviteChallenge1798000000000 } from './migrations/1798000000000-AddAccountActivationAndGoogleInviteChallenge';
 import { AddPatientTrialWindows1799000000000 } from './migrations/1799000000000-AddPatientTrialWindows';
 import { AddEmergencyAuditLogs1800000000000 } from './migrations/1800000000000-AddEmergencyAuditLogs';
+import { AddAdminOperations1801000000000 } from './migrations/1801000000000-AddAdminOperations';
+import { AddHistoricalAssignmentAuditAndEmergencyObligations1802000000000 } from './migrations/1802000000000-AddHistoricalAssignmentAuditAndEmergencyObligations';
+import { AssociateEmergencyObligationsWithMatchingAssignmentHistory1803000000000 } from './migrations/1803000000000-AssociateEmergencyObligationsWithMatchingAssignmentHistory';
+import { CorrectPatientAssignmentHistoryContract1804000000000 } from './migrations/1804000000000-CorrectPatientAssignmentHistoryContract';
+import { AddPlatformAuditLogs1805000000000 } from './migrations/1805000000000-AddPlatformAuditLogs';
+import { PreserveDocIdRequestHistory1806000000000 } from './migrations/1806000000000-PreserveDocIdRequestHistory';
+import { PreserveMembershipHistory1807000000000 } from './migrations/1807000000000-PreserveMembershipHistory';
+import { CompleteDocIdHistoryPreservation1808000000000 } from './migrations/1808000000000-CompleteDocIdHistoryPreservation';
 import { loadBackendEnv } from './common/load-env';
 import { postgresConnectionUrl } from './common/postgres-url';
 
@@ -63,6 +76,11 @@ export const AppDataSource = new DataSource({
     DoctorOrganizationMembership,
     DoctorOrganizationInvitation,
     EmergencyAuditLog,
+    AdminOperation,
+    PatientAssignmentHistory,
+    OrganizationAuditLog,
+    EmergencyReassignmentObligation,
+    PlatformAuditLog,
   ],
   migrations: [
     InitAuth1740000000000,
@@ -81,6 +99,14 @@ export const AppDataSource = new DataSource({
     AddAccountActivationAndGoogleInviteChallenge1798000000000,
     AddPatientTrialWindows1799000000000,
     AddEmergencyAuditLogs1800000000000,
+    AddAdminOperations1801000000000,
+    AddHistoricalAssignmentAuditAndEmergencyObligations1802000000000,
+    AssociateEmergencyObligationsWithMatchingAssignmentHistory1803000000000,
+    CorrectPatientAssignmentHistoryContract1804000000000,
+    AddPlatformAuditLogs1805000000000,
+    PreserveDocIdRequestHistory1806000000000,
+    PreserveMembershipHistory1807000000000,
+    CompleteDocIdHistoryPreservation1808000000000,
   ],
 });
 

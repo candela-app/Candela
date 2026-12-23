@@ -39,8 +39,8 @@ function DecisionBody({ decision }: { decision: Decision }) {
           setTitle('Request confirmed');
           setDetail(
             result.source === 'internal'
-              ? `You are now linked to DocID ${result.targetReferralCode}.`
-              : `${result.patientName} is now linked to DocID ${result.targetReferralCode}.`,
+              ? `You are now linked to DocID ${result.targetReferralCode ?? result.targetDoctorId}.`
+              : `${result.patientName} is now linked to DocID ${result.targetReferralCode ?? result.targetDoctorId}.`,
           );
         } else {
           setTitle('Request rejected');

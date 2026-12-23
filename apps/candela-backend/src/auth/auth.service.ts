@@ -14,13 +14,22 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { Response } from 'express';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Repository } from 'typeorm';
 import { seedAdminUsers } from '../common/admin-seed';
+import {
+  lockDoctorOrganizationAnchors,
+  lockDoctorOrganizationMemberships,
+  lockDocIdRequests,
+  lockOrganizationAnchors,
+  lockPatientRows,
+  lockUserAnchors,
+} from '../common/doctor-organization-lock';
 import { PATIENT_ADVISORY_LOCK_NS, PATIENT_ADVISORY_LOCK_SQL } from '../common/patient-lock';
 import { ALL_MODULE_IDS } from '../common/catalog';
 import { ACCESS_MAX_AGE_SEC, clearAuthCookies, REFRESH_COOKIE, REFRESH_MAX_AGE_SEC, setAuthCookies } from '../common/cookies';
 import { generateReferralCode } from '../common/referral-code';
 import { DocIdService } from '../docid/docid.service';
+import { DocIdRequest } from '../entities/docid-request.entity';
 import { DoctorProfile } from '../entities/doctor-profile.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { GoogleInvitationChallenge } from '../entities/google-invitation-challenge.entity';
@@ -34,6 +43,9 @@ import { User } from '../entities/user.entity';
 import { Organization } from '../entities/organization.entity';
 import { MailService } from '../mail/mail.service';
 import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
+import { PatientAssignmentHistoryService } from '../historical-records/patient-assignment-history.service';
+import { OrganizationAuditService } from '../historical-records/organization-audit.service';
+import { PlatformAuditService } from '../platform-audit/platform-audit.service';
 import { decideDoctorPatientOrgAccess } from '../memberships/patient-organization';
 import { MembershipsService } from '../memberships/memberships.service';
 import { computeTrialEnd, toPatientTrialStatus } from '@candela/shared';
@@ -48,7 +60,6 @@ import {
   LoginDto,
   ResetPasswordDto,
   SignupDto,
-  UpdateDoctorDto,
 } from './dto';
 
 const BCRYPT_ROUNDS = 10;
@@ -83,6 +94,12 @@ export class AuthService implements OnModuleInit {
     @Inject(ConfigService) private readonly config: ConfigService,
     @Inject(MembershipsService) private readonly memberships: MembershipsService,
     @Inject(DataSource) private readonly dataSource: DataSource,
+    @Inject(PatientAssignmentHistoryService)
+    private readonly assignmentHistory: PatientAssignmentHistoryService = new PatientAssignmentHistoryService(),
+    @Inject(OrganizationAuditService)
+    private readonly organizationAudit: OrganizationAuditService = new OrganizationAuditService(),
+    @Inject(PlatformAuditService)
+    private readonly platformAudit: PlatformAuditService = new PlatformAuditService(),
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -319,7 +336,7 @@ export class AuthService implements OnModuleInit {
     return this.toSession(user);
   }
 
-  async createDoctor(dto: CreateAccountDto, organizationId: string | null = null) {
+  async createDoctor(dto: CreateAccountDto, actorId: string, organizationId: string | null = null) {
     const user = await this.createUser({ ...dto, role: 'doctor', organizationId });
     const referralCode = await this.uniqueReferralCode();
     await this.doctors.save(
@@ -329,7 +346,7 @@ export class AuthService implements OnModuleInit {
       }),
     );
     if (organizationId) {
-      await this.memberships.ensureActiveMembership(user.id, organizationId, { primary: true });
+      await this.memberships.ensureActiveMembership(user.id, organizationId, { primary: true, actorId });
     }
     return {
       ...this.toPublicUser(user),
@@ -350,7 +367,6 @@ export class AuthService implements OnModuleInit {
     if (!organizationId) {
       throw new BadRequestException('Organisation context is required to create a patient');
     }
-    await this.memberships.assertActiveMembership(doctorUserId, organizationId);
 
     const email = dto.email.trim().toLowerCase();
     const name = dto.name.trim();
@@ -365,6 +381,12 @@ export class AuthService implements OnModuleInit {
     let userId: string;
     try {
       userId = await this.dataSource.transaction(async (manager) => {
+        await lockDoctorOrganizationAnchors(manager, { doctorIds: [doctorUserId], organizationIds: [organizationId] });
+        await lockDoctorOrganizationMemberships(manager, [{ doctorId: doctorUserId, organizationId }]);
+        const activeMembership = await manager.getRepository(DoctorOrganizationMembership).findOne({
+          where: { doctorId: doctorUserId, organizationId, membershipStatus: 'active' },
+        });
+        if (!activeMembership) throw new ForbiddenException('No active membership for the requested organisation');
         const userRepo = manager.getRepository(User);
         const patientRepo = manager.getRepository(PatientProfile);
         const tokenRepo = manager.getRepository(PasswordResetToken);
@@ -740,84 +762,222 @@ export class AuthService implements OnModuleInit {
 
   async listDoctors(organizationId: string | null = null) {
     const doctors = await this.doctors.find({
+      where: organizationId === null ? {} : { organizationMemberships: { organizationId } },
       relations: ['user', 'user.organization', 'organizationMemberships', 'organizationMemberships.organization'],
       order: { referralCode: 'ASC' },
     });
-    const filtered = organizationId
-      ? doctors.filter((d) =>
-          (d.organizationMemberships ?? []).some(
-            (m) => m.organizationId === organizationId && m.membershipStatus === 'active',
-          ),
-        )
-      : doctors;
-    return filtered.map((d) => {
+    return doctors.map((d) => {
+      const orgMemberships = organizationId !== null
+        ? (d.organizationMemberships ?? []).filter((m) => m.organizationId === organizationId)
+        : [];
+      const activeMemberships = orgMemberships.filter((m) => m.membershipStatus === 'active');
+      const suspendedMemberships = orgMemberships.filter((m) => m.membershipStatus === 'suspended');
+      const latestMembership =
+        activeMemberships[0] ??
+        suspendedMemberships[0] ??
+        orgMemberships.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
       const primary =
         (d.organizationMemberships ?? []).find((m) => m.isPrimary && m.membershipStatus === 'active') ??
         (d.organizationMemberships ?? []).find((m) => m.membershipStatus === 'active');
       return {
         ...this.toPublicUser(d.user),
         referralCode: d.referralCode,
-        organizationName: primary?.organization?.name ?? d.user?.organization?.name ?? null,
+        organizationName: organizationId !== null
+          ? latestMembership?.organization?.name ?? null
+          : primary?.organization?.name ?? d.user?.organization?.name ?? null,
+        ...(organizationId !== null && latestMembership
+          ? {
+              organizationMembershipStatus: latestMembership.membershipStatus,
+              organizationMembershipJoinedAt: latestMembership.joinedAt.toISOString(),
+              organizationMembershipEndedAt: latestMembership.endedAt?.toISOString() ?? null,
+              organizationMembershipNeedsReview:
+                activeMemberships.length > 1 ||
+                suspendedMemberships.length > 1 ||
+                (activeMemberships.length > 0 && suspendedMemberships.length > 0),
+            }
+          : {}),
       };
     });
   }
 
-  async updateDoctor(actor: User, doctorUserId: string, dto: UpdateDoctorDto) {
-    const user = await this.users.findOne({ where: { id: doctorUserId } });
-    if (!user || user.role !== 'doctor') {
-      throw new NotFoundException('Doctor not found');
-    }
-    await this.memberships.assertAdminManagesDoctor(actor, doctorUserId);
-    const doctorProfile = await this.doctors.findOne({ where: { userId: doctorUserId } });
-    if (!doctorProfile) {
-      throw new NotFoundException('Doctor profile not found');
-    }
-
-    if (dto.email) {
-      const email = dto.email.trim().toLowerCase();
-      if (email !== user.email) {
-        const existing = await this.users.findOne({ where: { email } });
-        if (existing) {
-          throw new ConflictException('Email already in use');
-        }
-        user.email = email;
-      }
-    }
-    if (dto.name !== undefined) {
-      user.name = dto.name.trim();
-    }
-    if (dto.phone !== undefined) {
-      user.phone = dto.phone.trim();
-    }
-    if (dto.password && dto.password.length >= 8) {
-      user.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    }
-    await this.users.save(user);
-
-    return {
-      ...this.toPublicUser(user),
-      referralCode: doctorProfile.referralCode,
-    };
+  /**
+   * Doctors own their global identity; organisations only manage memberships.
+   * No lookup happens here, so the refusal is the same for every ID and role.
+   */
+  async updateDoctor(): Promise<never> {
+    throw new ForbiddenException('Doctors manage their own name, phone, email and password.');
   }
 
   async deleteDoctor(actor: User, doctorUserId: string) {
+    if (actor.role !== 'super_admin') {
+      throw new ForbiddenException('Only Super Admin can delete a global doctor account');
+    }
     const user = await this.users.findOne({ where: { id: doctorUserId } });
     if (!user || user.role !== 'doctor') {
       throw new NotFoundException('Doctor not found');
     }
-    await this.memberships.assertAdminManagesDoctor(actor, doctorUserId);
-    await this.docid.cancelPendingForDoctor(doctorUserId);
-    await this.refreshTokens.delete({ userId: doctorUserId });
-    // Unlink patients only; do not delete patient accounts, prescriptions, or sessions.
-    await this.patients.update({ doctorId: doctorUserId }, { doctorId: null });
-    await this.doctors.delete({ userId: doctorUserId });
-    await this.users.delete({ id: doctorUserId });
+    await this.dataSource.transaction(async (manager) => {
+      const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
+      const patientRepo = manager.getRepository(PatientProfile);
+      const requestRepo = manager.getRepository(DocIdRequest);
+      const discoverPatients = async () => (await patientRepo.find({
+        where: { doctorId: doctorUserId }, select: { userId: true, doctorId: true, organizationId: true },
+      }));
+      const discoverRequests = async (patientIds: string[]) => requestRepo.find({
+        where: [
+          { toDoctorId: doctorUserId, status: 'pending' },
+          { recipientUserId: doctorUserId, status: 'pending' },
+          { fromDoctorId: doctorUserId, status: 'pending' },
+          ...(patientIds.length ? [{ patientId: In(patientIds), status: 'pending' as const }] : []),
+        ],
+        select: {
+          id: true, patientId: true, fromDoctorId: true, toDoctorId: true,
+          recipientUserId: true, targetOrganizationId: true,
+        },
+      });
+
+      const initialPatients = await discoverPatients();
+      const initialRequests = await discoverRequests(initialPatients.map((row) => row.userId));
+      const lockedUserIds = new Set([
+        actor.id,
+        doctorUserId,
+        ...initialPatients.map((row) => row.userId),
+        ...initialRequests.flatMap((row) => [row.patientId, row.fromDoctorId, row.toDoctorId, row.recipientUserId]),
+      ].filter((id): id is string => Boolean(id)));
+      await lockUserAnchors(manager, [...lockedUserIds]);
+      const userRepo = manager.getRepository(User);
+      const [actorAfterLock, doctorAfterLock] = await Promise.all([
+        userRepo.findOne({ where: { id: actor.id } }),
+        userRepo.findOne({ where: { id: doctorUserId } }),
+      ]);
+      if (actorAfterLock?.role !== 'super_admin') {
+        throw new ForbiddenException('Only Super Admin can delete a global doctor account');
+      }
+      if (doctorAfterLock?.role !== 'doctor') throw new NotFoundException('Doctor not found');
+
+      // The deleting doctor anchor serializes membership changes and assignments.
+      // Refresh all dependent IDs before taking organization, membership, request,
+      // and patient locks. Abort safely if a newly observed identity needs an anchor
+      // that was not part of the initial discovery set.
+      const memberships = await membershipRepo.find({ where: { doctorId: doctorUserId } });
+      const affectedPatients = await discoverPatients();
+      const requestsBeforeOrganizationLocks = await discoverRequests(affectedPatients.map((row) => row.userId));
+      const refreshedIdentityIds = requestsBeforeOrganizationLocks
+        .flatMap((row) => [row.fromDoctorId, row.toDoctorId, row.recipientUserId])
+        .filter((id): id is string => Boolean(id));
+      if (refreshedIdentityIds.some((id) => !lockedUserIds.has(id))) {
+        throw new ConflictException('Doctor deletion request identities changed while acquiring locks. Retry the operation.');
+      }
+      const organizationIds = [
+        ...memberships.map((row) => row.organizationId),
+        ...affectedPatients.map((row) => row.organizationId),
+        ...requestsBeforeOrganizationLocks.map((row) => row.targetOrganizationId),
+      ];
+      await lockOrganizationAnchors(manager, organizationIds);
+      const pairs = new Map<string, { doctorId: string; organizationId: string }>();
+      for (const organizationId of organizationIds.filter((id): id is string => Boolean(id))) {
+        for (const doctorId of [doctorUserId, ...requestsBeforeOrganizationLocks.flatMap((row) => [row.fromDoctorId, row.toDoctorId])]) {
+          if (doctorId) pairs.set(`${doctorId}:${organizationId}`, { doctorId, organizationId });
+        }
+        for (const patient of affectedPatients) {
+          if (patient.doctorId) pairs.set(`${patient.doctorId}:${organizationId}`, { doctorId: patient.doctorId, organizationId });
+        }
+      }
+      await lockDoctorOrganizationMemberships(manager, [...pairs.values()]);
+
+      const latestPatients = await discoverPatients();
+      const latestRequests = await discoverRequests(latestPatients.map((row) => row.userId));
+      if (latestRequests.some((row) =>
+          (row.fromDoctorId && !lockedUserIds.has(row.fromDoctorId)) ||
+          (row.toDoctorId && !lockedUserIds.has(row.toDoctorId)) ||
+          (row.recipientUserId && !lockedUserIds.has(row.recipientUserId)))) {
+        throw new ConflictException('Doctor deletion request identities changed while acquiring locks. Retry the operation.');
+      }
+      const requests = await lockDocIdRequests(manager, latestRequests.map((row) => row.id));
+      const patientIds = [...new Set([
+        ...latestPatients.map((row) => row.userId),
+        ...latestRequests.map((row) => row.patientId),
+      ])];
+      const patients = await lockPatientRows(manager, patientIds);
+      const patientById = new Map(patients.map((patient) => [patient.userId, patient]));
+      const now = new Date();
+      for (const pending of requests) {
+        const currentPatientDoctorId = patientById.get(pending.patientId)?.doctorId ?? null;
+        const staleSourceOnly = pending.fromDoctorId === doctorUserId &&
+          currentPatientDoctorId !== pending.fromDoctorId;
+        const affectedByDeletion = pending.toDoctorId === doctorUserId ||
+          pending.recipientUserId === doctorUserId ||
+          currentPatientDoctorId === doctorUserId ||
+          staleSourceOnly;
+        if (pending.status === 'pending' && affectedByDeletion) {
+          pending.status = 'rejected';
+          pending.resolvedAt = now;
+          pending.resolutionReason = pending.expiresAt.getTime() < now.getTime()
+            ? 'expired'
+            : 'global_doctor_deletion';
+        }
+      }
+      if (requests.length) await requestRepo.save(requests);
+      const reassignedPatients = patients.filter((patient) => patient.doctorId === doctorUserId);
+      for (const patient of reassignedPatients) patient.doctorId = null;
+      if (reassignedPatients.length) await patientRepo.save(reassignedPatients);
+
+      // Preserve assignment and organization context before deleting the doctor,
+      // which removes the live doctor identity but retains membership rows.
+      for (const patient of reassignedPatients) {
+        await this.assignmentHistory.record(manager, {
+          patientId: patient.userId,
+          organizationId: patient.organizationId,
+          previousOrganizationId: patient.organizationId,
+          newOrganizationId: patient.organizationId,
+          previousDoctorId: doctorUserId,
+          newDoctorId: null,
+          actorId: actorAfterLock.id,
+          operationType: 'bulk_unassignment',
+          reason: 'Global doctor account deleted by Super Admin',
+        });
+      }
+
+      // Membership rows outlive the account. End only the live ones so none is left
+      // active for a missing doctor; already-ended periods are never rewritten.
+      const liveMemberships = memberships.filter((row) => row.membershipStatus !== 'ended');
+      for (const membership of liveMemberships) {
+        membership.membershipStatus = 'ended';
+        membership.endedAt = now;
+        membership.isPrimary = false;
+      }
+      if (liveMemberships.length) await membershipRepo.save(liveMemberships);
+      for (const membership of liveMemberships) {
+        await this.organizationAudit.record(manager, {
+          organizationId: membership.organizationId,
+          actorId: actorAfterLock.id,
+          action: 'doctor_membership_ended',
+          targetEntityType: 'membership',
+          targetEntityId: membership.id,
+          outcome: 'success',
+          reason: 'Global doctor account deleted by Super Admin',
+        });
+      }
+
+      await this.platformAudit.record(manager, {
+        action: 'global_doctor_deleted',
+        actorId: actorAfterLock.id,
+        targetEntityType: 'doctor',
+        targetEntityId: doctorUserId,
+        outcome: 'success',
+        metadata: { affected_patient_count: reassignedPatients.length },
+      });
+      await manager.getRepository(RefreshToken).delete({ userId: doctorUserId });
+      await manager.getRepository(DoctorProfile).delete({ userId: doctorUserId });
+      await manager.getRepository(User).delete({ id: doctorUserId });
+    });
 
     return { success: true, id: doctorUserId };
   }
 
   async listAllPatients(organizationId: string | null = null) {
     const patients = await this.patients.find({
+      where: organizationId === null ? {} : { organizationId },
       relations: [
         'user',
         'organization',
@@ -828,10 +988,7 @@ export class AuthService implements OnModuleInit {
       order: { origin: 'ASC' },
     });
     // Org scoping uses authoritative patients.organization_id — not the doctor's memberships.
-    const filtered = organizationId
-      ? patients.filter((p) => p.organizationId === organizationId)
-      : patients;
-    return this.attachDocIdMeta(filtered.map((p) => this.patientToSummary(p)));
+    return this.attachDocIdMeta(patients.map((p) => this.patientToSummary(p)));
   }
 
   async listDoctorPatients(doctorUserId: string) {
@@ -1225,7 +1382,8 @@ export class AuthService implements OnModuleInit {
     const startedAt = new Date();
     const endsAt = computeTrialEnd(startedAt);
     // Only the first writer wins; later writers read the established window.
-    const rows: Array<{ trial_started_at: Date; trial_ends_at: Date }> = await this.dataSource.query(
+    // TypeORM returns [rows, affectedCount] for a raw UPDATE, even with RETURNING.
+    const [rows]: [Array<{ trial_started_at: Date; trial_ends_at: Date }>, number] = await this.dataSource.query(
       `
         UPDATE patients
         SET trial_started_at = $1, trial_ends_at = $2

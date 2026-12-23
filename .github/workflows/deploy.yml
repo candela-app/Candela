@@ -11,7 +11,7 @@ on:
         default: true
 
 concurrency:
-  group: ci-cd-main
+  group: ci-cd-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       mobile: ${{ steps.filter.outputs.mobile }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,10 +43,31 @@ jobs:
             mobile:
               - 'apps/candela-mobile/**'
               - 'packages/shared/**'
+            frontend:
+              - 'apps/candela-app/**'
+              - 'packages/shared/**'
+            backend:
+              - 'apps/candela-backend/src/**'
+              - 'packages/shared/**'
+              - '!apps/candela-backend/src/**/*.test.ts'
 
   ci:
     name: CI Build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_DB: candela_concurrency_test
+          POSTGRES_USER: candela_test
+          POSTGRES_PASSWORD: candela_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U candela_test -d candela_concurrency_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -70,6 +93,14 @@ jobs:
       - name: Build backend
         run: npm run build --workspace=@candela/backend
 
+      - name: Test backend unit suite
+        run: npm run test --workspace=@candela/backend
+
+      - name: Test PostgreSQL concurrency integration suite
+        env:
+          TEST_DATABASE_URL: postgresql://candela_test:candela_test@127.0.0.1:5432/candela_concurrency_test
+        run: npm run test:integration --workspace=@candela/backend
+
       - name: Slack — CI failed
         if: failure()
         run: |
@@ -79,7 +110,8 @@ jobs:
 
   deploy-vercel:
     name: Deploy Frontend (Vercel)
-    needs: ci
+    needs: [changes, ci]
+    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -137,7 +169,8 @@ jobs:
 
   deploy-render:
     name: Deploy Backend (Render)
-    needs: ci
+    needs: [changes, ci]
+    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     env:
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -179,7 +212,7 @@ jobs:
   build-mobile-apk:
     name: Build Mobile APK (EAS)
     needs: [changes, ci]
-    if: needs.changes.outputs.mobile == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.force_eas == 'true')
+    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.mobile == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.force_eas == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:

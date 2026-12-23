@@ -113,8 +113,8 @@ export function DocIdRequestCard({ embedded = false }: { embedded?: boolean }) {
   const requestBody = pending ? (
     <View style={{ gap: s(13) }}>
       <Text style={{ fontSize: fs(13), lineHeight: fs(21), color: colors.ink }}>
-        Pending {pending.source === 'self' ? 'attach' : pending.source === 'change' ? 'reassignment' : 'transfer'} to {pending.targetReferralCode}
-        {pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ''}.
+        Pending {pending.source === 'self' ? 'attach' : pending.source === 'change' ? 'reassignment' : 'transfer'} to {pending.targetReferralCode ?? pending.targetDoctorId}
+        {pending.targetReferralCode ? (pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ' (Deleted account)') : ' (Deleted account)'}.
       </Text>
       {pending.recipientRole === 'doctor' ? (
         <>
@@ -217,8 +217,8 @@ export function DocIdRequestCard({ embedded = false }: { embedded?: boolean }) {
         <View style={{ marginTop: s(16) }}>
           <Text style={{ fontSize: fs(14), color: '#4B5563' }}>
             Pending {pending.source === 'self' ? 'attach' : pending.source === 'change' ? 'reassignment' : 'transfer'} to{' '}
-            <Text style={{ fontFamily: 'monospace', fontWeight: '800' }}>{pending.targetReferralCode}</Text>
-            {pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ''}.
+            <Text style={{ fontFamily: 'monospace', fontWeight: '800' }}>{pending.targetReferralCode ?? pending.targetDoctorId}</Text>
+            {pending.targetReferralCode ? (pending.targetDoctorName ? ` (Dr. ${pending.targetDoctorName})` : ' (Deleted account)') : ' (Deleted account)'}.
           </Text>
           {pending.recipientRole === 'doctor' ? (
             <View style={{ marginTop: s(8) }}>

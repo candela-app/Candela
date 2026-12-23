@@ -3,10 +3,10 @@
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
 import { ApiError, api, withEmergencyReason } from '@/lib/api';
-import type { DoctorSummary, DocIdRequestResult, PatientSummary } from '@candela/shared';
+import type { DoctorMembershipStatus, DoctorSummary, DocIdRequestResult, PatientSummary } from '@candela/shared';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AdminDashboardSkeleton } from '@/components/common/Skeleton';
-import { ArrowLeftIcon, EditIcon, TrashIcon, XIcon } from '@/components/icons/VectorIcons';
+import { ArrowLeftIcon, TrashIcon } from '@/components/icons/VectorIcons';
 import { SearchInput } from '@/components/common/SearchInput';
 import {
   FloatingLabelInput,
@@ -16,11 +16,18 @@ import { CopyButton } from '@/components/ui/CopyButton';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
+type AdminDoctorSummary = DoctorSummary & {
+  organizationMembershipStatus?: DoctorMembershipStatus;
+  organizationMembershipJoinedAt?: string;
+  organizationMembershipEndedAt?: string | null;
+  organizationMembershipNeedsReview?: boolean;
+};
+
 export default function AdminPage() {
   const router = useRouter();
   const { session, loading } = useAuth();
   const toast = useToast();
-  const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
+  const [doctors, setDoctors] = useState<AdminDoctorSummary[]>([]);
   const [patients, setPatients] = useState<PatientSummary[]>([]);
   const [error, setError] = useState('');
   const [name, setName] = useState('');
@@ -37,28 +44,26 @@ export default function AdminPage() {
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
   const [doctorPatientFilter, setDoctorPatientFilter] = useState('');
 
-  // Edit Doctor Modal State
-  const [editDoctor, setEditDoctor] = useState<DoctorSummary | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editPassword, setEditPassword] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState('');
-
   // Delete Confirmation Modal State
   const [deleteDoctor, setDeleteDoctor] = useState<DoctorSummary | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [membershipAction, setMembershipAction] = useState<{
+    doctor: AdminDoctorSummary;
+    status: DoctorMembershipStatus;
+  } | null>(null);
+  const [membershipSaving, setMembershipSaving] = useState(false);
+  const [membershipError, setMembershipError] = useState('');
   const [transferPatientId, setTransferPatientId] = useState('');
   const [transferCode, setTransferCode] = useState('');
   const [transferSaving, setTransferSaving] = useState(false);
   const [resendBusyId, setResendBusyId] = useState<string | null>(null);
+  const organizationLabel = session?.organization?.name ?? session?.user.organizationId ?? null;
 
   const load = useCallback(async () => {
     try {
       const [nextDoctors, nextPatients] = await Promise.all([
-        api<DoctorSummary[]>('/api/admin/doctors'),
+        api<AdminDoctorSummary[]>('/api/admin/doctors'),
         api<PatientSummary[]>('/api/admin/patients'),
       ]);
       setDoctors(nextDoctors);
@@ -146,51 +151,7 @@ export default function AdminPage() {
     }
   }
 
-  function openEditModal(doctor: DoctorSummary) {
-    setEditDoctor(doctor);
-    setEditName(doctor.name);
-    setEditPhone(doctor.phone);
-    setEditEmail(doctor.email);
-    setEditPassword('');
-    setEditError('');
-  }
-
-  function closeEditModal() {
-    setEditDoctor(null);
-    setEditError('');
-  }
-
-  async function onUpdateDoctor(e: FormEvent) {
-    e.preventDefault();
-    if (!editDoctor) return;
-    setEditError('');
-    setEditSaving(true);
-    try {
-      const payload: Record<string, string> = {
-        name: editName.trim(),
-        phone: editPhone.trim(),
-        email: editEmail.trim(),
-      };
-      if (editPassword.trim()) {
-        payload.password = editPassword.trim();
-      }
-      await api(`/api/admin/doctors/${editDoctor.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
-      await load();
-      toast.success(`Updated details for Dr. ${editName.trim()}!`);
-      closeEditModal();
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not update doctor';
-      setEditError(msg);
-      toast.error(msg);
-    } finally {
-      setEditSaving(false);
-    }
-  }
-
-  function openDeleteModal(doctor: DoctorSummary) {
+  function openDeleteModal(doctor: AdminDoctorSummary) {
     setDeleteDoctor(doctor);
     setDeleteError('');
   }
@@ -218,6 +179,50 @@ export default function AdminPage() {
       toast.error(msg);
     } finally {
       setDeleteSaving(false);
+    }
+  }
+
+  function openMembershipAction(doctor: AdminDoctorSummary, status: DoctorMembershipStatus) {
+    if (doctor.organizationMembershipNeedsReview) {
+      toast.error('This doctor has inconsistent membership records. Contact a platform administrator to review them.');
+      return;
+    }
+    setMembershipError('');
+    setMembershipAction({ doctor, status });
+  }
+
+  async function onConfirmMembershipAction() {
+    if (!membershipAction) return;
+    const organizationId = session?.organization?.id ?? session?.user.organizationId;
+    if (!organizationId) {
+      setMembershipError('Your account is not assigned to an organization.');
+      return;
+    }
+    setMembershipSaving(true);
+    setMembershipError('');
+    try {
+      await api(`/api/organizations/${organizationId}/memberships/${membershipAction.doctor.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: membershipAction.status }),
+      });
+      const label = membershipAction.status === 'ended'
+        ? 'ended'
+        : membershipAction.status === 'suspended'
+          ? 'suspended'
+          : 'reactivated';
+      setMembershipAction(null);
+      toast.success(`Dr. ${membershipAction.doctor.name}'s organization membership was ${label}.`);
+      try {
+        await load();
+      } catch {
+        setError('Membership updated, but the page could not refresh. Reload to see the latest status.');
+      }
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Could not update this membership';
+      setMembershipError(msg);
+      toast.error(msg);
+    } finally {
+      setMembershipSaving(false);
     }
   }
 
@@ -302,16 +307,18 @@ export default function AdminPage() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-extrabold text-gray-900">Admin Portal</h1>
-            {session.organization && (
+            {organizationLabel && session.user.role === 'admin' && (
               <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full border border-blue-200">
-                {session.organization.name}
+                {organizationLabel}
               </span>
             )}
           </div>
           <p className="text-sm text-gray-500 mt-1">
-            {session.organization
-              ? `Manage doctors and review patients enrolled under ${session.organization.name}.`
-              : 'Create doctors, edit their details, and review every patient on the platform.'}
+            {session.user.role === 'super_admin'
+              ? 'Manage doctors and review patients across Candela organizations.'
+              : organizationLabel
+                ? `Manage doctor memberships and review patients enrolled under ${organizationLabel}.`
+                : 'Your Hospital Admin account is not assigned to an organization. Contact a platform administrator.'}
           </p>
         </div>
 
@@ -423,7 +430,7 @@ export default function AdminPage() {
                   const count = doctorPatientCountMap.get(doctor.id) ?? 0;
                   return (
                     <div
-                      key={doctor.id}
+                      key={`${doctor.id}-${doctor.organizationMembershipStatus ?? 'platform'}`}
                       onClick={() => {
                         setSelectedDoctorId(doctor.id);
                         setDoctorPatientFilter('');
@@ -442,10 +449,31 @@ export default function AdminPage() {
                             <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
                               {count} {count === 1 ? 'patient' : 'patients'}
                             </span>
+                            {doctor.organizationMembershipStatus && (
+                              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                                doctor.organizationMembershipStatus === 'active'
+                                  ? 'text-emerald-700 bg-emerald-50 border-emerald-100'
+                                  : doctor.organizationMembershipStatus === 'suspended'
+                                    ? 'text-amber-700 bg-amber-50 border-amber-100'
+                                    : 'text-gray-600 bg-gray-50 border-gray-200'
+                              }`}>
+                                {doctor.organizationMembershipNeedsReview
+                                  ? 'Needs review'
+                                  : doctor.organizationMembershipStatus}
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-gray-500 mt-0.5">
                             {doctor.email} · {doctor.phone || 'No phone'}
                           </p>
+                          {doctor.organizationMembershipJoinedAt && (
+                            <p className="text-xs text-gray-400 mt-1">
+                              Membership started {new Date(doctor.organizationMembershipJoinedAt).toLocaleDateString()}
+                              {doctor.organizationMembershipEndedAt
+                                ? ` · ended ${new Date(doctor.organizationMembershipEndedAt).toLocaleDateString()}`
+                                : ''}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -459,22 +487,32 @@ export default function AdminPage() {
                           View patients →
                         </span>
                         <div className="flex items-center gap-1 pl-2 border-l border-gray-100" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(doctor)}
-                            className="p-2 rounded-xl text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                            title={`Edit Dr. ${doctor.name}`}
-                          >
-                            <EditIcon className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openDeleteModal(doctor)}
-                            className="p-2 rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                            title={`Delete Dr. ${doctor.name}`}
-                          >
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
+                          {session.user.role === 'admin' && doctor.organizationMembershipStatus && (
+                            <div className="flex items-center gap-1">
+                              {doctor.organizationMembershipStatus === 'active' && (
+                                <>
+                                  <button type="button" onClick={() => openMembershipAction(doctor, 'suspended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-amber-700 hover:bg-amber-50" disabled={doctor.organizationMembershipNeedsReview}>Suspend</button>
+                                  <button type="button" onClick={() => openMembershipAction(doctor, 'ended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50" disabled={doctor.organizationMembershipNeedsReview}>End membership</button>
+                                </>
+                              )}
+                              {doctor.organizationMembershipStatus === 'suspended' && (
+                                <>
+                                  <button type="button" onClick={() => openMembershipAction(doctor, 'active')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50" disabled={doctor.organizationMembershipNeedsReview}>Reactivate</button>
+                                  <button type="button" onClick={() => openMembershipAction(doctor, 'ended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50" disabled={doctor.organizationMembershipNeedsReview}>End membership</button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                          {session.user.role === 'super_admin' && (
+                            <button
+                              type="button"
+                              onClick={() => openDeleteModal(doctor)}
+                              className="p-2 rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              title={`Delete Dr. ${doctor.name}`}
+                            >
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -522,20 +560,25 @@ export default function AdminPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEditModal(selectedDoctor)}
-                  className="px-3.5 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors cursor-pointer"
-                >
-                  Edit Doctor
-                </button>
-                <button
+                {session.user.role === 'super_admin' && <button
                   type="button"
                   onClick={() => openDeleteModal(selectedDoctor)}
                   className="px-3.5 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
                 >
                   Delete Doctor
-                </button>
+                </button>}
+                {session.user.role === 'admin' && selectedDoctor.organizationMembershipStatus === 'active' && (
+                  <>
+                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'suspended')} className="px-3.5 py-2 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>Suspend membership</button>
+                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'ended')} className="px-3.5 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>End membership</button>
+                  </>
+                )}
+                {session.user.role === 'admin' && selectedDoctor.organizationMembershipStatus === 'suspended' && (
+                  <>
+                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'active')} className="px-3.5 py-2 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>Reactivate membership</button>
+                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'ended')} className="px-3.5 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>End membership</button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -615,67 +658,6 @@ export default function AdminPage() {
         ) : null}
       </main>
 
-      {/* EDIT DOCTOR MODAL */}
-      {editDoctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-lg w-full p-6 sm:p-8 relative animate-in fade-in zoom-in duration-150">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-xl font-bold text-gray-900">Edit Doctor</h3>
-                <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
-                  DocID: <span className="font-mono font-bold text-blue-600">{editDoctor.referralCode}</span>
-                  <CopyButton text={editDoctor.referralCode} label="DocID" iconSize={12} />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeEditModal}
-                className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-              >
-                <XIcon className="w-5 h-5" />
-              </button>
-            </div>
-
-            {editError && <p className="text-sm text-red-600 font-medium mb-4">{editError}</p>}
-
-            <form onSubmit={onUpdateDoctor} className="space-y-4">
-              <FloatingLabelInput label="Doctor Name" value={editName} onChange={setEditName} required />
-              <FloatingLabelInput label="Phone Number" value={editPhone} onChange={setEditPhone} required />
-              <FloatingLabelInput
-                label="Email Address"
-                type="email"
-                value={editEmail}
-                onChange={setEditEmail}
-                required
-              />
-              <FloatingLabelPasswordInput
-                label="New Password (optional)"
-                value={editPassword}
-                onChange={setEditPassword}
-                minLength={8}
-              />
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={editSaving}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-60 cursor-pointer"
-                >
-                  {editSaving ? 'Saving…' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* DELETE DOCTOR CONFIRMATION MODAL */}
       {deleteDoctor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
@@ -710,6 +692,34 @@ export default function AdminPage() {
                 className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-md shadow-red-500/20 transition-all disabled:opacity-60 cursor-pointer"
               >
                 {deleteSaving ? 'Deleting…' : 'Delete Doctor'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {membershipAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div role="dialog" aria-modal="true" aria-labelledby="membership-action-title" className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative space-y-4">
+            <h3 id="membership-action-title" className="text-xl font-bold text-gray-900">
+              {membershipAction.status === 'ended' ? 'End organization membership?' : membershipAction.status === 'suspended' ? 'Suspend organization membership?' : 'Reactivate organization membership?'}
+            </h3>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              {membershipAction.status === 'ended'
+                ? `End Dr. ${membershipAction.doctor.name}'s membership with ${session?.organization?.name ?? 'this organization'}? Their Candela account and Doctor ID will remain active.`
+                : membershipAction.status === 'suspended'
+                  ? `Suspend Dr. ${membershipAction.doctor.name}'s access to ${session?.organization?.name ?? 'this organization'}? Their account and other organization memberships will remain active.`
+                  : `Restore Dr. ${membershipAction.doctor.name}'s access to ${session?.organization?.name ?? 'this organization'}?`}
+            </p>
+            {(membershipAction.status === 'ended' || membershipAction.status === 'suspended') && (
+              <p className="text-xs text-amber-800 bg-amber-50 rounded-xl p-3 border border-amber-100">
+                This action is blocked while patients assigned in this organization remain with this doctor. Patients will not be reassigned automatically.
+              </p>
+            )}
+            {membershipError && <p role="alert" className="text-sm text-red-600 font-medium">{membershipError}</p>}
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button type="button" onClick={() => setMembershipAction(null)} disabled={membershipSaving} className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">Cancel</button>
+              <button type="button" onClick={onConfirmMembershipAction} disabled={membershipSaving} className={`px-5 py-2.5 rounded-xl text-white text-sm font-bold disabled:opacity-60 ${membershipAction.status === 'ended' ? 'bg-red-600 hover:bg-red-700' : membershipAction.status === 'suspended' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
+                {membershipSaving ? 'Saving…' : membershipAction.status === 'ended' ? 'End membership' : membershipAction.status === 'suspended' ? 'Suspend membership' : 'Reactivate'}
               </button>
             </div>
           </div>

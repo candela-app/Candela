@@ -27,14 +27,6 @@ export default function AdminScreen() {
   const [saving, setSaving] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
 
-  const [editDoctor, setEditDoctor] = useState<DoctorSummary | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editPassword, setEditPassword] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState('');
-
   const [deleteDoctor, setDeleteDoctor] = useState<DoctorSummary | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -132,35 +124,6 @@ export default function AdminScreen() {
       Alert.alert('Error', msg);
     } finally {
       setSaving(false);
-    }
-  }
-
-  function openEditModal(doctor: DoctorSummary) {
-    setEditDoctor(doctor);
-    setEditName(doctor.name);
-    setEditPhone(doctor.phone);
-    setEditEmail(doctor.email);
-    setEditPassword('');
-    setEditError('');
-  }
-
-  async function onUpdateDoctor() {
-    if (!editDoctor) return;
-    setEditError('');
-    setEditSaving(true);
-    try {
-      const payload: Record<string, string> = { name: editName.trim(), phone: editPhone.trim(), email: editEmail.trim() };
-      if (editPassword.trim()) payload.password = editPassword.trim();
-      await api(`/api/admin/doctors/${editDoctor.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-      await load();
-      Alert.alert('Success', `Updated details for Dr. ${editName.trim()}!`);
-      setEditDoctor(null);
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not update doctor';
-      setEditError(msg);
-      Alert.alert('Error', msg);
-    } finally {
-      setEditSaving(false);
     }
   }
 
@@ -388,13 +351,6 @@ export default function AdminScreen() {
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6) }}>
                         <Pressable
-                          onPress={() => openEditModal(doctor)}
-                          hitSlop={s(6)}
-                          style={{ backgroundColor: '#EFF6FF', borderRadius: s(8), padding: s(8) }}
-                        >
-                          <Text style={{ color: colors.blue, fontWeight: '700', fontSize: fs(11) }}>Edit</Text>
-                        </Pressable>
-                        <Pressable
                           onPress={() => {
                             setDeleteDoctor(doctor);
                             setDeleteError('');
@@ -511,12 +467,6 @@ export default function AdminScreen() {
 
               <View style={{ flexDirection: 'row', gap: s(8), marginTop: s(14), paddingTop: s(12), borderTopWidth: 1, borderTopColor: '#F3F4F6' }}>
                 <Pressable
-                  onPress={() => openEditModal(selectedDoctor)}
-                  style={{ flex: 1, backgroundColor: '#EFF6FF', paddingVertical: s(8), borderRadius: s(10), alignItems: 'center' }}
-                >
-                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.blue }}>Edit Doctor</Text>
-                </Pressable>
-                <Pressable
                   onPress={() => {
                     setDeleteDoctor(selectedDoctor);
                     setDeleteError('');
@@ -599,37 +549,6 @@ export default function AdminScreen() {
           </View>
         ) : null}
       </ScrollView>
-
-      {/* Edit doctor modal */}
-      <Modal visible={Boolean(editDoctor)} animationType="slide" transparent onRequestClose={() => setEditDoctor(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'center', padding: pad }}>
-          <ScrollView style={{ backgroundColor: colors.white, borderRadius: s(24), padding: s(20), maxHeight: '90%' }}>
-            <Text style={{ fontSize: fs(20), fontWeight: '800', marginBottom: s(4) }}>Edit Doctor</Text>
-            {editDoctor ? (
-              <Text style={{ fontSize: fs(12), color: colors.muted, marginBottom: s(16) }}>
-                DocID: <Text style={{ fontFamily: 'monospace', fontWeight: '800', color: colors.blue }}>{editDoctor.referralCode}</Text>
-              </Text>
-            ) : null}
-            {editError ? <Text style={{ color: colors.red, marginBottom: s(12) }}>{editError}</Text> : null}
-            <FloatingLabelInput label="Doctor Name" value={editName} onChangeText={setEditName} />
-            <FloatingLabelInput label="Phone Number" value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad" />
-            <FloatingLabelInput label="Email Address" value={editEmail} onChangeText={setEditEmail} autoCapitalize="none" keyboardType="email-address" />
-            <FloatingLabelPasswordInput label="New Password (optional)" value={editPassword} onChangeText={setEditPassword} />
-            <View style={{ flexDirection: 'row', gap: s(10), marginTop: s(8) }}>
-              <Pressable onPress={() => setEditDoctor(null)} style={{ flex: 1, backgroundColor: '#F3F4F6', borderRadius: s(12), padding: s(14), alignItems: 'center' }}>
-                <Text style={{ fontWeight: '700', color: '#374151' }}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void onUpdateDoctor()}
-                disabled={editSaving}
-                style={{ flex: 1, backgroundColor: colors.blue, borderRadius: s(12), padding: s(14), alignItems: 'center', opacity: editSaving ? 0.6 : 1 }}
-              >
-                <Text style={{ fontWeight: '700', color: colors.white }}>{editSaving ? 'Saving…' : 'Save Changes'}</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </View>
-      </Modal>
 
       {/* Delete doctor modal */}
       <Modal visible={Boolean(deleteDoctor)} animationType="fade" transparent onRequestClose={() => setDeleteDoctor(null)}>

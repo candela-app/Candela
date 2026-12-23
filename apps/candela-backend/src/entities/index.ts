@@ -16,4 +16,9 @@ export { UserAnnouncementRead } from './user-announcement-read.entity';
 export { DoctorOrganizationMembership } from './doctor-organization-membership.entity';
 export { DoctorOrganizationInvitation } from './doctor-organization-invitation.entity';
 export { EmergencyAuditLog } from './emergency-audit-log.entity';
+export { AdminOperation } from './admin-operation.entity';
+export { PatientAssignmentHistory } from './patient-assignment-history.entity';
+export { OrganizationAuditLog } from './organization-audit-log.entity';
+export { EmergencyReassignmentObligation } from './emergency-reassignment-obligation.entity';
+export { PlatformAuditLog } from './platform-audit-log.entity';
 

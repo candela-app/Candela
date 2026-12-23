@@ -153,7 +153,12 @@ export type MeProfileResponse =
 
 export interface DoctorOrganizationMembershipView {
   id: string;
+  /** Retained as a historical UUID even when the doctor account no longer exists. */
+  doctorId: string;
+  /** Present only in organisation history, when the doctor account no longer exists. */
+  deletedDoctorLabel?: string;
   organizationId: string;
+  /** Falls back to an explicit "Deleted organization" label; names are not snapshotted. */
   organizationName: string;
   organizationCode: string;
   membershipStatus: DoctorMembershipStatus;
