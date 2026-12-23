@@ -1382,7 +1382,8 @@ export class AuthService implements OnModuleInit {
     const startedAt = new Date();
     const endsAt = computeTrialEnd(startedAt);
     // Only the first writer wins; later writers read the established window.
-    const rows: Array<{ trial_started_at: Date; trial_ends_at: Date }> = await this.dataSource.query(
+    // TypeORM returns [rows, affectedCount] for a raw UPDATE, even with RETURNING.
+    const [rows]: [Array<{ trial_started_at: Date; trial_ends_at: Date }>, number] = await this.dataSource.query(
       `
         UPDATE patients
         SET trial_started_at = $1, trial_ends_at = $2
