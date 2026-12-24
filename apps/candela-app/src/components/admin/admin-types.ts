@@ -1,0 +1,28 @@
+import type { DoctorMembershipStatus, DoctorSummary } from '@candela/shared';
+
+export type AdminDoctorSummary = DoctorSummary & {
+  organizationMembershipStatus?: DoctorMembershipStatus;
+  organizationMembershipJoinedAt?: string;
+  organizationMembershipEndedAt?: string | null;
+  organizationMembershipNeedsReview?: boolean;
+};
+
+export const ADMIN_SECTIONS = ['overview', 'doctors', 'patients', 'transfers', 'organization'] as const;
+export type AdminSection = (typeof ADMIN_SECTIONS)[number];
+
+export function initials(name: string): string {
+  const parts = name.trim().replace(/^dr\.?\s+/i, '').split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+/** Avoids "Dr. Dr. Name" when the stored name already has the title. */
+export function doctorDisplayName(name: string): string {
+  const cleaned = name.trim().replace(/^dr\.?\s+/i, '');
+  return cleaned ? `Dr. ${cleaned}` : 'Doctor';
+}
+
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}

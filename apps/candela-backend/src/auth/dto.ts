@@ -1,5 +1,6 @@
 import { IsEmail, IsOptional, IsString, MinLength, ValidateIf } from 'class-validator';
 import { IsE164Phone } from '../common/is-e164.decorator';
+import { Trim } from '../common/trim.decorator';
 
 export class LoginDto {
   @IsEmail()
@@ -10,6 +11,7 @@ export class LoginDto {
 }
 
 export class SignupDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   name: string;
@@ -29,6 +31,7 @@ export class CreateAccountDto extends SignupDto {}
 
 /** Doctor-created patient — optional password activates immediately; omit → invitation email. */
 export class CreatePatientDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   name: string;
@@ -136,6 +139,7 @@ export class GoogleAuthDto {
 }
 
 export class UpdateProfileDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   name: string;

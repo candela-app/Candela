@@ -3,49 +3,152 @@
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
 import { ApiError, api, withEmergencyReason } from '@/lib/api';
-import type { DoctorMembershipStatus, DoctorSummary, DocIdRequestResult, PatientSummary } from '@candela/shared';
-import { AppHeader } from '@/components/layout/AppHeader';
-import { AdminDashboardSkeleton } from '@/components/common/Skeleton';
-import { ArrowLeftIcon, TrashIcon } from '@/components/icons/VectorIcons';
+import type { DoctorMembershipStatus, DocIdRequestResult, PatientSummary } from '@candela/shared';
+import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { SearchInput } from '@/components/common/SearchInput';
-import {
-  FloatingLabelInput,
-  FloatingLabelPasswordInput,
-} from '@/components/ui/FloatingLabelInput';
+import { FloatingLabelInput, FloatingLabelPasswordInput } from '@/components/ui/FloatingLabelInput';
 import { CopyButton } from '@/components/ui/CopyButton';
-import { useRouter } from 'next/navigation';
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { OrganizationProfileForm } from '@/components/profile/OrganizationProfileForm';
+import { AdminDialog } from '@/components/admin/AdminDialog';
+import { AdminHeader } from '@/components/admin/AdminHeader';
+import { AdminOverview, type DoctorFilter, type PatientFilter } from '@/components/admin/AdminOverview';
+import { AdminPatientTable } from '@/components/admin/AdminPatientTable';
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import {
+  ADMIN_SECTIONS,
+  doctorDisplayName,
+  formatDate,
+  initials,
+  type AdminDoctorSummary,
+  type AdminSection,
+} from '@/components/admin/admin-types';
+import styles from '@/components/doctor/DoctorDashboard.module.css';
+import { ArrowLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 
-type AdminDoctorSummary = DoctorSummary & {
-  organizationMembershipStatus?: DoctorMembershipStatus;
-  organizationMembershipJoinedAt?: string;
-  organizationMembershipEndedAt?: string | null;
-  organizationMembershipNeedsReview?: boolean;
-};
+const NAV_EXPANDED_KEY = 'candela.admin.navExpanded';
+const DANGER_BTN = `${styles.secondaryBtn} !border-[var(--doc-error-border)] !text-[var(--doc-error-text)] hover:!bg-[var(--doc-error-bg)]`;
+
+function readSection(value: string | null): AdminSection {
+  return (ADMIN_SECTIONS as readonly string[]).includes(value ?? '') ? (value as AdminSection) : 'overview';
+}
+
+function StatusBadge({ doctor }: { doctor: AdminDoctorSummary }) {
+  const status = doctor.organizationMembershipStatus;
+  if (!status) return null;
+  const tone =
+    doctor.organizationMembershipNeedsReview || status === 'suspended'
+      ? 'border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] text-[var(--doc-warning-text)]'
+      : status === 'active'
+        ? 'border-[var(--doc-success-border)] bg-[var(--doc-success-bg)] text-[var(--doc-success-text)]'
+        : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]';
+  return (
+    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}>
+      {doctor.organizationMembershipNeedsReview ? 'Needs review' : status}
+    </span>
+  );
+}
+
+function FilterTabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ value: T; label: string; count: number }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex max-w-full overflow-x-auto rounded-xl border border-[var(--doc-border)] bg-white p-1"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)] ${
+            value === option.value
+              ? 'bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]'
+              : 'text-[var(--doc-muted)] hover:text-[var(--doc-text)]'
+          }`}
+        >
+          {option.label} <span className="font-medium tabular-nums">{option.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PageHeading({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-balance text-[21px] font-semibold">{title}</h1>
+        <p className="mt-0.5 text-pretty text-[13px] text-[var(--doc-muted)]">{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function patientMatches(p: PatientSummary, q: string): boolean {
+  return (
+    p.name.toLowerCase().includes(q) ||
+    p.email.toLowerCase().includes(q) ||
+    Boolean(p.phone?.toLowerCase().includes(q)) ||
+    Boolean(p.doctorName?.toLowerCase().includes(q)) ||
+    Boolean(p.referralCode?.toLowerCase().includes(q)) ||
+    Boolean(p.previousReferralCodes?.some((c) => c.toLowerCase().includes(q)))
+  );
+}
 
 export default function AdminPage() {
+  return (
+    <Suspense fallback={<DoctorDashboardSkeleton />}>
+      <AdminDashboard />
+    </Suspense>
+  );
+}
+
+function AdminDashboard() {
   const router = useRouter();
-  const { session, loading } = useAuth();
+  const searchParams = useSearchParams();
+  const { session, loading, logout } = useAuth();
   const toast = useToast();
   const [doctors, setDoctors] = useState<AdminDoctorSummary[]>([]);
   const [patients, setPatients] = useState<PatientSummary[]>([]);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [createError, setCreateError] = useState('');
+  const [transferError, setTransferError] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
 
-  // Search Doctors State
+  const section = readSection(searchParams.get('section'));
+  const selectedDoctorId = section === 'doctors' ? searchParams.get('doctor') : null;
+  const [navExpanded, setNavExpanded] = useState(true);
+  const [navOpen, setNavOpen] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+
   const [doctorSearch, setDoctorSearch] = useState('');
-
-  // Selected Doctor Drill-Down State
-  const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
+  const [doctorFilter, setDoctorFilter] = useState<DoctorFilter>('all');
+  const [patientSearch, setPatientSearch] = useState('');
+  const [patientFilter, setPatientFilter] = useState<PatientFilter>('all');
   const [doctorPatientFilter, setDoctorPatientFilter] = useState('');
 
   // Delete Confirmation Modal State
-  const [deleteDoctor, setDeleteDoctor] = useState<DoctorSummary | null>(null);
+  const [deleteDoctor, setDeleteDoctor] = useState<AdminDoctorSummary | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [membershipAction, setMembershipAction] = useState<{
@@ -54,6 +157,7 @@ export default function AdminPage() {
   } | null>(null);
   const [membershipSaving, setMembershipSaving] = useState(false);
   const [membershipError, setMembershipError] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [transferPatientId, setTransferPatientId] = useState('');
   const [transferCode, setTransferCode] = useState('');
   const [transferSaving, setTransferSaving] = useState(false);
@@ -68,6 +172,7 @@ export default function AdminPage() {
       ]);
       setDoctors(nextDoctors);
       setPatients(nextPatients);
+      setLoadError('');
     } finally {
       setDataLoading(false);
     }
@@ -81,8 +186,52 @@ export default function AdminPage() {
       router.replace('/');
       return;
     }
-    load().catch((err) => setError(err instanceof ApiError ? err.message : 'Failed to load'));
+    load().catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Failed to load'));
   }, [loading, session, router, load]);
+
+  useEffect(() => {
+    try {
+      setNavExpanded(window.localStorage.getItem(NAV_EXPANDED_KEY) !== '0');
+    } catch {
+      /* storage unavailable: keep the default */
+    }
+  }, []);
+
+  function toggleNavExpanded() {
+    const next = !navExpanded;
+    setNavExpanded(next);
+    try {
+      window.localStorage.setItem(NAV_EXPANDED_KEY, next ? '1' : '0');
+    } catch {
+      /* storage unavailable: the choice lasts for this visit only */
+    }
+  }
+
+  function openSection(next: AdminSection) {
+    router.push(next === 'overview' ? '/admin' : `/admin?section=${next}`);
+  }
+
+  function openDoctor(doctorId: string) {
+    setDoctorPatientFilter('');
+    router.push(`/admin?section=doctors&doctor=${doctorId}`);
+  }
+
+  async function onRetry() {
+    setRetrying(true);
+    try {
+      await load();
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Failed to load');
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  async function onSignOut() {
+    await logout();
+    toast.info('Signed out successfully.');
+    router.replace('/');
+  }
 
   const doctorPatientCountMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -96,15 +245,25 @@ export default function AdminPage() {
 
   const filteredDoctors = useMemo(() => {
     const q = doctorSearch.trim().toLowerCase();
-    if (!q) return doctors;
     return doctors.filter(
       (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.email.toLowerCase().includes(q) ||
-        d.referralCode.toLowerCase().includes(q) ||
-        (d.phone && d.phone.toLowerCase().includes(q)),
+        (doctorFilter === 'all' || d.organizationMembershipStatus === doctorFilter) &&
+        (!q ||
+          d.name.toLowerCase().includes(q) ||
+          d.email.toLowerCase().includes(q) ||
+          d.referralCode.toLowerCase().includes(q) ||
+          Boolean(d.phone?.toLowerCase().includes(q))),
     );
-  }, [doctors, doctorSearch]);
+  }, [doctors, doctorFilter, doctorSearch]);
+
+  const filteredPatients = useMemo(() => {
+    const q = patientSearch.trim().toLowerCase();
+    return patients.filter(
+      (p) =>
+        (patientFilter === 'all' || (patientFilter === 'assigned') === Boolean(p.doctorId)) &&
+        (!q || patientMatches(p, q)),
+    );
+  }, [patients, patientFilter, patientSearch]);
 
   const selectedDoctor = useMemo(() => {
     if (!selectedDoctorId) return null;
@@ -116,19 +275,12 @@ export default function AdminPage() {
     const docPatients = patients.filter((p) => p.doctorId === selectedDoctorId);
     const q = doctorPatientFilter.trim().toLowerCase();
     if (!q) return docPatients;
-    return docPatients.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.email.toLowerCase().includes(q) ||
-        (p.phone && p.phone.toLowerCase().includes(q)) ||
-        (p.referralCode && p.referralCode.toLowerCase().includes(q)) ||
-        (p.previousReferralCodes && p.previousReferralCodes.some((c) => c.toLowerCase().includes(q))),
-    );
+    return docPatients.filter((p) => patientMatches(p, q));
   }, [patients, selectedDoctorId, doctorPatientFilter]);
 
   async function onCreateDoctor(e: FormEvent) {
     e.preventDefault();
-    setError('');
+    setCreateError('');
     setSaving(true);
     const doctorName = name.trim();
     try {
@@ -140,15 +292,26 @@ export default function AdminPage() {
       setPhone('');
       setEmail('');
       setPassword('');
-      await load();
-      toast.success(`Doctor ${doctorName} created successfully!`);
+      setShowCreate(false);
+      toast.success(`${doctorDisplayName(doctorName)} was added.`);
+      await load().catch(() => setLoadError('Doctor added, but the list could not refresh.'));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not create doctor';
-      setError(msg);
+      setCreateError(msg);
       toast.error(msg);
     } finally {
       setSaving(false);
     }
+  }
+
+  function openCreate() {
+    setCreateError('');
+    setShowCreate(true);
+  }
+
+  function closeCreate() {
+    setShowCreate(false);
+    setPassword('');
   }
 
   function openDeleteModal(doctor: AdminDoctorSummary) {
@@ -170,9 +333,10 @@ export default function AdminPage() {
       await api(`/api/admin/doctors/${deleteDoctor.id}`, {
         method: 'DELETE',
       });
-      await load();
-      toast.info(`Deleted doctor account for Dr. ${deletedName}.`);
       closeDeleteModal();
+      if (selectedDoctorId) router.replace('/admin?section=doctors');
+      toast.info(`Deleted doctor account for ${doctorDisplayName(deletedName)}.`);
+      await load().catch(() => setLoadError('Doctor deleted, but the list could not refresh.'));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not delete doctor';
       setDeleteError(msg);
@@ -211,11 +375,11 @@ export default function AdminPage() {
           ? 'suspended'
           : 'reactivated';
       setMembershipAction(null);
-      toast.success(`Dr. ${membershipAction.doctor.name}'s organization membership was ${label}.`);
+      toast.success(`${doctorDisplayName(membershipAction.doctor.name)}'s organisation membership was ${label}.`);
       try {
         await load();
       } catch {
-        setError('Membership updated, but the page could not refresh. Reload to see the latest status.');
+        setLoadError('Membership updated, but the page could not refresh. Retry to see the latest status.');
       }
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not update this membership';
@@ -226,9 +390,30 @@ export default function AdminPage() {
     }
   }
 
+  /** Ended memberships cannot be reopened. An accepted invitation starts a new one. */
+  async function onInviteBack(doctor: AdminDoctorSummary) {
+    const organizationId = session?.organization?.id ?? session?.user.organizationId;
+    if (!organizationId) return;
+    setInviteBusy(true);
+    try {
+      const result = await api<{ emailSent: boolean }>(`/api/organizations/${organizationId}/memberships/invitations`, {
+        method: 'POST',
+        body: JSON.stringify({ doctorId: doctor.id }),
+      });
+      if (result.emailSent) {
+        toast.success(`Invitation sent to ${doctor.email}. They rejoin once they accept it.`);
+      } else {
+        toast.error('The invitation email could not be sent. Try again shortly.');
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not send the invitation');
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
   async function onResendInvitation(patient: PatientSummary) {
     setResendBusyId(patient.id);
-    setError('');
     try {
       const isSa = session?.user.role === 'super_admin';
       let init: RequestInit = { method: 'POST' };
@@ -255,7 +440,6 @@ export default function AdminPage() {
       }
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not resend invitation';
-      setError(msg);
       toast.error(msg);
     } finally {
       setResendBusyId(null);
@@ -264,7 +448,7 @@ export default function AdminPage() {
 
   async function onTransfer(e: FormEvent) {
     e.preventDefault();
-    setError('');
+    setTransferError('');
     setTransferSaving(true);
     try {
       const result = await api<DocIdRequestResult>('/api/docid/transfers', {
@@ -275,15 +459,16 @@ export default function AdminPage() {
         }),
       });
       setTransferCode('');
-      await load();
+      setTransferPatientId('');
       toast.success(
         result.emailSent
           ? `Transfer requested. The patient must confirm DocID ${result.targetReferralCode} by email.`
           : `Transfer requested for DocID ${result.targetReferralCode}. The patient can confirm in their dashboard if the email is delayed.`,
       );
+      await load().catch(() => setLoadError('Transfer requested, but the page could not refresh.'));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not request transfer';
-      setError(msg);
+      setTransferError(msg);
       toast.error(msg);
     } finally {
       setTransferSaving(false);
@@ -291,439 +476,541 @@ export default function AdminPage() {
   }
 
   if (loading || dataLoading || !session || (session.user.role !== 'admin' && session.user.role !== 'super_admin')) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FC]">
-        <AppHeader />
-        <AdminDashboardSkeleton />
-      </div>
-    );
+    return <DoctorDashboardSkeleton />;
   }
 
+  const isSuperAdmin = session.user.role === 'super_admin';
+  const orgName = session.organization?.name ?? 'this organisation';
+  const statusCount = (status: DoctorMembershipStatus) =>
+    doctors.filter((d) => d.organizationMembershipStatus === status).length;
+  const assignedCount = patients.filter((p) => p.doctorId).length;
+
+  const membershipButtons = (doctor: AdminDoctorSummary) => {
+    const status = doctor.organizationMembershipStatus;
+    if (isSuperAdmin || !status) return null;
+    if (status === 'ended') {
+      return (
+        <button
+          type="button"
+          disabled={inviteBusy || doctor.organizationMembershipNeedsReview}
+          onClick={() => void onInviteBack(doctor)}
+          className={styles.secondaryBtn}
+        >
+          {inviteBusy ? 'Sending…' : 'Invite back'}
+        </button>
+      );
+    }
+    const disabled = doctor.organizationMembershipNeedsReview;
+    return (
+      <>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => openMembershipAction(doctor, status === 'active' ? 'suspended' : 'active')}
+          className={styles.secondaryBtn}
+        >
+          {status === 'active' ? 'Suspend' : 'Reactivate'}
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => openMembershipAction(doctor, 'ended')}
+          className={DANGER_BTN}
+        >
+          End membership
+        </button>
+      </>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-[#F4F7FC]">
-      <AppHeader />
+    <div className={styles.doctorShell}>
+      <div className={styles.layoutFrame}>
+        <AdminSidebar
+          activeSection={section}
+          adminName={session.user.name}
+          subtitle={isSuperAdmin ? 'All organisations' : organizationLabel ?? 'No organisation assigned'}
+          isSuperAdmin={isSuperAdmin}
+          onSelectSection={openSection}
+          onSignOut={() => void onSignOut()}
+          expanded={navExpanded}
+          onToggleExpanded={toggleNavExpanded}
+          mobileOpen={navOpen}
+          onCloseMobile={() => setNavOpen(false)}
+        />
 
-      <main className="max-w-6xl mx-auto px-6 py-10 space-y-10">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-gray-900">Admin Portal</h1>
-            {organizationLabel && session.user.role === 'admin' && (
-              <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full border border-blue-200">
-                {organizationLabel}
-              </span>
+        <div className={styles.mainColumn}>
+          <AdminHeader navOpen={navOpen} onOpenNav={() => setNavOpen(true)} />
+
+          <main className={styles.mainContainer}>
+            {!isSuperAdmin && !organizationLabel && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] px-4 py-3 text-[13px] text-[var(--doc-warning-text)]"
+              >
+                Your Hospital Admin account is not assigned to an organisation. Contact a platform administrator.
+              </p>
             )}
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            {session.user.role === 'super_admin'
-              ? 'Manage doctors and review patients across Candela organizations.'
-              : organizationLabel
-                ? `Manage doctor memberships and review patients enrolled under ${organizationLabel}.`
-                : 'Your Hospital Admin account is not assigned to an organization. Contact a platform administrator.'}
-          </p>
+            {loadError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] px-4 py-3"
+              >
+                <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{loadError}</p>
+                <button
+                  type="button"
+                  onClick={() => void onRetry()}
+                  disabled={retrying}
+                  className={styles.secondaryBtn}
+                >
+                  <RefreshCw className="size-3.5" />
+                  {retrying ? 'Retrying…' : 'Retry'}
+                </button>
+              </div>
+            )}
+
+            {section === 'overview' && (
+              <>
+                <PageHeading
+                  title={isSuperAdmin ? 'Admin overview' : session.organization?.name ?? 'Admin overview'}
+                  description={
+                    isSuperAdmin
+                      ? 'Doctors and patients across Candela organisations.'
+                      : 'Doctors and patients in your organisation.'
+                  }
+                />
+                <AdminOverview
+                  doctors={doctors}
+                  patients={patients}
+                  patientCounts={doctorPatientCountMap}
+                  isSuperAdmin={isSuperAdmin}
+                  onOpenDoctors={(filter) => {
+                    setDoctorFilter(filter);
+                    openSection('doctors');
+                  }}
+                  onOpenPatients={(filter) => {
+                    setPatientFilter(filter);
+                    openSection('patients');
+                  }}
+                  onOpenTransfers={() => openSection('transfers')}
+                  onOpenDoctor={openDoctor}
+                  onAddDoctor={openCreate}
+                />
+              </>
+            )}
+
+            {section === 'doctors' && !selectedDoctorId && (
+              <>
+                <PageHeading
+                  title="Doctors"
+                  description={
+                    isSuperAdmin
+                      ? 'Open a doctor to see their patients or delete the account.'
+                      : 'Open a doctor to see their patients or change their membership.'
+                  }
+                  action={
+                    <button type="button" onClick={openCreate} className={styles.primaryBtn}>
+                      <Plus className="size-4" />
+                      Add doctor
+                    </button>
+                  }
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <SearchInput
+                    value={doctorSearch}
+                    onChange={setDoctorSearch}
+                    placeholder="Search name, DocID, email…"
+                    className="w-full sm:w-80"
+                    aria-label="Search doctors"
+                  />
+                  {!isSuperAdmin && (
+                    <FilterTabs
+                      label="Filter doctors by membership"
+                      value={doctorFilter}
+                      onChange={setDoctorFilter}
+                      options={[
+                        { value: 'all', label: 'All', count: doctors.length },
+                        { value: 'active', label: 'Active', count: statusCount('active') },
+                        { value: 'suspended', label: 'Suspended', count: statusCount('suspended') },
+                        { value: 'ended', label: 'Ended', count: statusCount('ended') },
+                      ]}
+                    />
+                  )}
+                </div>
+                {filteredDoctors.length === 0 ? (
+                  <div className={`${styles.card} p-10 text-center text-[13px] text-[var(--doc-muted)]`}>
+                    {doctors.length === 0 ? 'No doctors yet. Add one to get started.' : 'No doctors match your search or filter.'}
+                  </div>
+                ) : (
+                  <ul className={`${styles.card} divide-y divide-[var(--doc-border)] overflow-hidden`}>
+                    {filteredDoctors.map((doctor) => {
+                      const count = doctorPatientCountMap.get(doctor.id) ?? 0;
+                      return (
+                        <li
+                          key={`${doctor.id}-${doctor.organizationMembershipStatus ?? 'platform'}`}
+                          className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[var(--doc-surface-subtle)] sm:gap-5 sm:px-5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => openDoctor(doctor.id)}
+                            className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--doc-primary)]"
+                          >
+                            <span
+                              aria-hidden
+                              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary-soft)] text-[12px] font-semibold text-[var(--doc-primary)]"
+                            >
+                              {initials(doctor.name)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2">
+                                <span className="truncate text-[14px] font-semibold group-hover:text-[var(--doc-primary)]">
+                                  {doctorDisplayName(doctor.name)}
+                                </span>
+                                <StatusBadge doctor={doctor} />
+                              </span>
+                              <span className="block truncate text-[12px] text-[var(--doc-muted)]">
+                                {doctor.email} · {doctor.phone || 'No phone'}
+                              </span>
+                              <span className="block text-[12px] text-[var(--doc-muted)]">
+                                {count} {count === 1 ? 'patient' : 'patients'}
+                                {doctor.organizationMembershipJoinedAt &&
+                                  ` · Joined ${formatDate(doctor.organizationMembershipJoinedAt)}`}
+                                {doctor.organizationMembershipEndedAt &&
+                                  ` · Ended ${formatDate(doctor.organizationMembershipEndedAt)}`}
+                              </span>
+                            </span>
+                            <ChevronRight className="size-4 shrink-0 text-[var(--doc-muted-soft)] group-hover:text-[var(--doc-primary)]" />
+                          </button>
+                          <span className="hidden w-[92px] shrink-0 sm:flex items-center justify-between text-[13px] font-semibold tracking-wider text-[var(--doc-primary)]">
+                            {doctor.referralCode}
+                            <CopyButton text={doctor.referralCode} label="DocID" iconSize={13} />
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {section === 'doctors' && selectedDoctorId && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openSection('doctors')}
+                  className={`${styles.secondaryBtn} self-start`}
+                >
+                  <ArrowLeft className="size-3.5" />
+                  All doctors
+                </button>
+                {!selectedDoctor ? (
+                  <div className={`${styles.card} p-10 text-center text-[13px] text-[var(--doc-muted)]`}>
+                    This doctor is no longer in the list.
+                  </div>
+                ) : (
+                  <>
+                    <section
+                      className={`${styles.card} flex flex-col justify-between gap-4 p-5 sm:p-6 xl:flex-row xl:items-center`}
+                    >
+                      <div className="flex min-w-0 items-center gap-4">
+                        <span
+                          aria-hidden
+                          className="flex size-12 shrink-0 items-center justify-center rounded-[13px] bg-[var(--doc-primary)] text-[15px] font-bold text-white"
+                        >
+                          {initials(selectedDoctor.name)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-[18px] font-semibold">{doctorDisplayName(selectedDoctor.name)}</h1>
+                            <StatusBadge doctor={selectedDoctor} />
+                          </div>
+                          <p className="mt-0.5 break-words text-[13px] text-[var(--doc-muted)]">
+                            {selectedDoctor.email} · {selectedDoctor.phone || 'No phone'}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-[var(--doc-muted)]">
+                            DocID
+                            <span className="font-semibold tracking-wider text-[var(--doc-primary)]">
+                              {selectedDoctor.referralCode}
+                            </span>
+                            <CopyButton text={selectedDoctor.referralCode} label="DocID" iconSize={13} />
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {membershipButtons(selectedDoctor)}
+                        {isSuperAdmin && (
+                          <button type="button" onClick={() => openDeleteModal(selectedDoctor)} className={DANGER_BTN}>
+                            Delete doctor
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                    {selectedDoctor.organizationMembershipStatus === 'suspended' &&
+                      (doctorPatientCountMap.get(selectedDoctor.id) ?? 0) > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] px-4 py-3 text-[13px] text-[var(--doc-warning-text)]">
+                          <p>
+                            This doctor can&apos;t see these patients while suspended. Reactivate the doctor or transfer
+                            the patients so someone is looking after them.
+                          </p>
+                          <button type="button" onClick={() => openSection('transfers')} className={styles.secondaryBtn}>
+                            Transfer patients
+                          </button>
+                        </div>
+                      )}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-[16px] font-semibold">
+                        Patients{' '}
+                        <span className="tabular-nums text-[var(--doc-muted)]">
+                          {doctorPatientCountMap.get(selectedDoctor.id) ?? 0}
+                        </span>
+                      </h2>
+                      <SearchInput
+                        value={doctorPatientFilter}
+                        onChange={setDoctorPatientFilter}
+                        placeholder="Search this doctor's patients…"
+                        className="w-full sm:w-80"
+                        aria-label="Search this doctor's patients"
+                      />
+                    </div>
+                    <AdminPatientTable
+                      patients={selectedDoctorPatients}
+                      emptyMessage={
+                        doctorPatientFilter ? 'No patients match your search.' : 'This doctor has no patients yet.'
+                      }
+                      resendBusyId={resendBusyId}
+                      onResend={(p) => void onResendInvitation(p)}
+                    />
+                  </>
+                )}
+              </>
+            )}
+
+            {section === 'patients' && (
+              <>
+                <PageHeading
+                  title="Patients"
+                  description={
+                    isSuperAdmin ? 'All patients across Candela organisations.' : 'Everyone enrolled in your organisation.'
+                  }
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <SearchInput
+                    value={patientSearch}
+                    onChange={setPatientSearch}
+                    placeholder="Search name, doctor, DocID…"
+                    className="w-full sm:w-96"
+                    aria-label="Search patients"
+                  />
+                  <FilterTabs
+                    label="Filter patients by doctor"
+                    value={patientFilter}
+                    onChange={setPatientFilter}
+                    options={[
+                      { value: 'all', label: 'All', count: patients.length },
+                      { value: 'assigned', label: 'With doctor', count: assignedCount },
+                      { value: 'unassigned', label: 'No doctor', count: patients.length - assignedCount },
+                    ]}
+                  />
+                </div>
+                <AdminPatientTable
+                  patients={filteredPatients}
+                  showDoctor
+                  emptyMessage={patients.length === 0 ? 'No patients yet.' : 'No patients match your search or filter.'}
+                  resendBusyId={resendBusyId}
+                  onResend={(p) => void onResendInvitation(p)}
+                />
+              </>
+            )}
+
+            {section === 'transfers' && (
+              <>
+                <PageHeading
+                  title="Transfers"
+                  description="Move a patient to another doctor using that doctor's DocID."
+                />
+                <section className={`${styles.card} max-w-[620px] p-5 sm:p-6`}>
+                  <h2 className="text-[16px] font-semibold">Request a transfer</h2>
+                  <p className="mt-1 text-pretty text-[13px] text-[var(--doc-muted)]">
+                    We email the patient to confirm. Nothing changes until they do, and their current DocID stays in
+                    their history.
+                  </p>
+                  <form onSubmit={onTransfer} className="mt-5 space-y-5">
+                    <label className="block text-[13px] font-semibold">
+                      Patient
+                      <select
+                        className="mt-2 w-full rounded-[13px] border border-[var(--doc-border)] bg-white px-[13px] py-[13px] text-[13px] font-normal focus:border-[var(--doc-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                        value={transferPatientId}
+                        onChange={(e) => setTransferPatientId(e.target.value)}
+                        required
+                      >
+                        <option value="">Select patient</option>
+                        {patients
+                          .filter((patient) => patient.doctorId)
+                          .map((patient) => (
+                            <option key={patient.id} value={patient.id}>
+                              {patient.name} ({patient.referralCode || 'DocID'})
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <FloatingLabelInput
+                      label="New doctor's DocID"
+                      value={transferCode}
+                      onChange={(v) => setTransferCode(v.toUpperCase())}
+                      minLength={6}
+                      maxLength={6}
+                      required
+                      scale="golden"
+                      className="[&_input]:font-semibold [&_input]:uppercase [&_input]:tracking-widest"
+                    />
+                    {transferError && (
+                      <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
+                        {transferError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={transferSaving || !transferPatientId || transferCode.trim().length !== 6}
+                      className={styles.primaryBtn}
+                    >
+                      {transferSaving ? 'Sending…' : 'Request transfer'}
+                    </button>
+                  </form>
+                </section>
+              </>
+            )}
+
+            {section === 'organization' && (
+              <>
+                <PageHeading title="Organisation profile" description="Your organisation's details, logo and address." />
+                <OrganizationProfileForm />
+              </>
+            )}
+          </main>
         </div>
+      </div>
 
-        {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
-
-        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Create doctor</h2>
-          <form onSubmit={onCreateDoctor} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FloatingLabelInput label="Name" value={name} onChange={setName} required />
-            <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required />
-            <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required />
+      {showCreate && (
+        <AdminDialog
+          title="Add doctor"
+          description="Creates their account and DocID. Share the password with them yourself."
+          busy={saving}
+          onClose={closeCreate}
+        >
+          <form onSubmit={onCreateDoctor} className="space-y-5">
+            <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
+            <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required scale="golden" />
+            <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
             <FloatingLabelPasswordInput
               label="Password (min 8)"
               value={password}
               onChange={setPassword}
+              autoComplete="new-password"
               required
               minLength={8}
+              scale="golden"
             />
-            <button type="submit" disabled={saving} className="sm:col-span-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-colors disabled:opacity-60 cursor-pointer">
-              {saving ? 'Creating…' : 'Create doctor'}
-            </button>
-          </form>
-        </section>
-
-        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
-          <div className="mb-6">
-            <a
-              href="/admin/organization-profile"
-              className="inline-flex rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-900"
-            >
-              Organisation profile
-            </a>
-          </div>
-          <h2 className="text-lg font-bold text-gray-900 mb-1">Internal DocID transfer</h2>
-          <p className="text-sm text-gray-500 mb-4">
-            Sends a confirmation email to the patient. The current DocID is kept in history after they confirm.
-          </p>
-          <form onSubmit={onTransfer} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <select
-              className="rounded-xl border border-gray-200 px-4 py-3 text-sm bg-white"
-              value={transferPatientId}
-              onChange={(e) => setTransferPatientId(e.target.value)}
-              required
-            >
-              <option value="">Select patient</option>
-              {patients
-                .filter((patient) => patient.doctorId)
-                .map((patient) => (
-                  <option key={patient.id} value={patient.id}>
-                    {patient.name} ({patient.referralCode || 'DocID'})
-                  </option>
-                ))}
-            </select>
-            <FloatingLabelInput
-              label="Target DocID"
-              value={transferCode}
-              onChange={(v) => setTransferCode(v.toUpperCase())}
-              minLength={6}
-              maxLength={6}
-              required
-              className="[&_input]:font-mono [&_input]:font-bold [&_input]:tracking-widest [&_input]:uppercase"
-            />
-            <button
-              type="submit"
-              disabled={transferSaving || !transferPatientId || transferCode.trim().length !== 6}
-              className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
-            >
-              {transferSaving ? 'Sending…' : 'Request transfer'}
-            </button>
-          </form>
-        </section>
-
-        {!selectedDoctorId ? (
-          /* Doctors List View */
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">Doctors</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Click on any doctor to view their assigned patients.
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                {doctors.length} {doctors.length === 1 ? 'Doctor' : 'Doctors'}
-              </span>
-            </div>
-
-            {/* Doctor Search Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <SearchInput
-                value={doctorSearch}
-                onChange={setDoctorSearch}
-                placeholder="Search doctors by name, DocID, email..."
-                className="w-full sm:w-80"
-                aria-label="Search doctors"
-              />
-              <span className="text-xs text-gray-500">
-                Showing {filteredDoctors.length} of {doctors.length} doctors
-              </span>
-            </div>
-
-            <div className="grid gap-3">
-              {filteredDoctors.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center text-gray-500 text-sm">
-                  {doctorSearch ? 'No matching doctors found.' : 'No doctors yet. Create one above to get started.'}
-                </div>
-              ) : (
-                filteredDoctors.map((doctor) => {
-                  const count = doctorPatientCountMap.get(doctor.id) ?? 0;
-                  return (
-                    <div
-                      key={`${doctor.id}-${doctor.organizationMembershipStatus ?? 'platform'}`}
-                      onClick={() => {
-                        setSelectedDoctorId(doctor.id);
-                        setDoctorPatientFilter('');
-                      }}
-                      className="bg-white rounded-2xl border border-gray-100 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs hover:shadow-md hover:border-blue-200 transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 font-extrabold flex items-center justify-center text-sm">
-                          {doctor.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-bold text-gray-900 text-base group-hover:text-blue-600 transition-colors">
-                              {doctor.name}
-                            </p>
-                            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
-                              {count} {count === 1 ? 'patient' : 'patients'}
-                            </span>
-                            {doctor.organizationMembershipStatus && (
-                              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                                doctor.organizationMembershipStatus === 'active'
-                                  ? 'text-emerald-700 bg-emerald-50 border-emerald-100'
-                                  : doctor.organizationMembershipStatus === 'suspended'
-                                    ? 'text-amber-700 bg-amber-50 border-amber-100'
-                                    : 'text-gray-600 bg-gray-50 border-gray-200'
-                              }`}>
-                                {doctor.organizationMembershipNeedsReview
-                                  ? 'Needs review'
-                                  : doctor.organizationMembershipStatus}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            {doctor.email} · {doctor.phone || 'No phone'}
-                          </p>
-                          {doctor.organizationMembershipJoinedAt && (
-                            <p className="text-xs text-gray-400 mt-1">
-                              Membership started {new Date(doctor.organizationMembershipJoinedAt).toLocaleDateString()}
-                              {doctor.organizationMembershipEndedAt
-                                ? ` · ended ${new Date(doctor.organizationMembershipEndedAt).toLocaleDateString()}`
-                                : ''}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100">
-                          <span className="font-mono text-sm font-extrabold tracking-wider text-blue-700">
-                            {doctor.referralCode}
-                          </span>
-                          <CopyButton text={doctor.referralCode} label="DocID" iconSize={13} />
-                        </div>
-                        <span className="text-xs text-blue-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline ml-1">
-                          View patients →
-                        </span>
-                        <div className="flex items-center gap-1 pl-2 border-l border-gray-100" onClick={(e) => e.stopPropagation()}>
-                          {session.user.role === 'admin' && doctor.organizationMembershipStatus && (
-                            <div className="flex items-center gap-1">
-                              {doctor.organizationMembershipStatus === 'active' && (
-                                <>
-                                  <button type="button" onClick={() => openMembershipAction(doctor, 'suspended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-amber-700 hover:bg-amber-50" disabled={doctor.organizationMembershipNeedsReview}>Suspend</button>
-                                  <button type="button" onClick={() => openMembershipAction(doctor, 'ended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50" disabled={doctor.organizationMembershipNeedsReview}>End membership</button>
-                                </>
-                              )}
-                              {doctor.organizationMembershipStatus === 'suspended' && (
-                                <>
-                                  <button type="button" onClick={() => openMembershipAction(doctor, 'active')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50" disabled={doctor.organizationMembershipNeedsReview}>Reactivate</button>
-                                  <button type="button" onClick={() => openMembershipAction(doctor, 'ended')} className="px-2.5 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50" disabled={doctor.organizationMembershipNeedsReview}>End membership</button>
-                                </>
-                              )}
-                            </div>
-                          )}
-                          {session.user.role === 'super_admin' && (
-                            <button
-                              type="button"
-                              onClick={() => openDeleteModal(doctor)}
-                              className="p-2 rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                              title={`Delete Dr. ${doctor.name}`}
-                            >
-                              <TrashIcon className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-        ) : selectedDoctor ? (
-          /* Doctor Drill-Down Managed Patients View */
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setSelectedDoctorId(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-300 text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-              >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-                <span>Back to all doctors</span>
-              </button>
-              <span className="text-xs text-gray-500">
-                Doctor details & managed patients
-              </span>
-            </div>
-
-            {/* Doctor Profile Summary Card */}
-            <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
-                  {selectedDoctor.name.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-xl font-bold text-gray-900">{selectedDoctor.name}</h3>
-                    <div className="flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                      <span className="font-mono text-xs font-extrabold text-blue-700">
-                        DocID: {selectedDoctor.referralCode}
-                      </span>
-                      <CopyButton text={selectedDoctor.referralCode} label="DocID" iconSize={12} />
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Email: <strong className="text-gray-700">{selectedDoctor.email}</strong> · Phone: <strong className="text-gray-700">{selectedDoctor.phone || '—'}</strong>
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {session.user.role === 'super_admin' && <button
-                  type="button"
-                  onClick={() => openDeleteModal(selectedDoctor)}
-                  className="px-3.5 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
-                >
-                  Delete Doctor
-                </button>}
-                {session.user.role === 'admin' && selectedDoctor.organizationMembershipStatus === 'active' && (
-                  <>
-                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'suspended')} className="px-3.5 py-2 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>Suspend membership</button>
-                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'ended')} className="px-3.5 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>End membership</button>
-                  </>
-                )}
-                {session.user.role === 'admin' && selectedDoctor.organizationMembershipStatus === 'suspended' && (
-                  <>
-                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'active')} className="px-3.5 py-2 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>Reactivate membership</button>
-                    <button type="button" onClick={() => openMembershipAction(selectedDoctor, 'ended')} className="px-3.5 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl" disabled={selectedDoctor.organizationMembershipNeedsReview}>End membership</button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Managed Patients Search & Table */}
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <SearchInput
-                  value={doctorPatientFilter}
-                  onChange={setDoctorPatientFilter}
-                  placeholder={`Search patients of Dr. ${selectedDoctor.name}...`}
-                  className="w-full sm:w-80"
-                  aria-label="Search managed patients"
-                />
-                <span className="text-xs text-gray-500">
-                  Showing {selectedDoctorPatients.length} of {doctorPatientCountMap.get(selectedDoctor.id) ?? 0} managed patients
-                </span>
-              </div>
-
-              {selectedDoctorPatients.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-500 text-sm">
-                  {doctorPatientFilter
-                    ? 'No matching patients found.'
-                    : `No patients currently registered under Dr. ${selectedDoctor.name}.`}
-                </div>
-              ) : (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-gray-600">
-                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200 text-xs uppercase tracking-wider">
-                        <tr>
-                          <th className="px-6 py-3.5">Patient Name</th>
-                          <th className="px-6 py-3.5">Contact Email</th>
-                          <th className="px-6 py-3.5">Phone Number</th>
-                          <th className="px-6 py-3.5">DocID Referral History</th>
-                          <th className="px-6 py-3.5">Invitation</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        {selectedDoctorPatients.map((p) => {
-                          const activeCode = p.referralCode || selectedDoctor.referralCode;
-                          return (
-                            <tr key={p.id} className="hover:bg-gray-50/70 transition-colors">
-                              <td className="px-6 py-4 font-semibold text-gray-900">{p.name}</td>
-                              <td className="px-6 py-4 text-gray-700">{p.email}</td>
-                              <td className="px-6 py-4 text-gray-500">{p.phone || '—'}</td>
-                              <td className="px-6 py-4 text-xs text-gray-500">
-                                <span className="inline-flex items-center gap-1 font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 mr-2">
-                                  {activeCode}
-                                  <CopyButton text={activeCode} label="DocID" iconSize={11} />
-                                </span>
-                                {p.previousReferralCodes && p.previousReferralCodes.length > 0 && (
-                                  <span className="text-gray-400">
-                                    (prev: {p.previousReferralCodes.join(', ')})
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-6 py-4">
-                                <button
-                                  type="button"
-                                  onClick={() => void onResendInvitation(p)}
-                                  disabled={resendBusyId === p.id}
-                                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-blue-200 hover:text-blue-700 disabled:opacity-60"
-                                >
-                                  {resendBusyId === p.id ? 'Resending…' : 'Resend invitation'}
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-        ) : null}
-      </main>
-
-      {/* DELETE DOCTOR CONFIRMATION MODAL */}
-      {deleteDoctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative animate-in fade-in zoom-in duration-150 space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-500 border border-red-100 flex items-center justify-center mx-auto mb-2">
-              <TrashIcon className="w-7 h-7" />
-            </div>
-
-            <h3 className="text-xl font-bold text-gray-900">Delete Doctor Account</h3>
-            <p className="text-sm text-gray-500 leading-relaxed">
-              Are you sure you want to delete <strong className="text-gray-800">Dr. {deleteDoctor.name}</strong> ({deleteDoctor.email})?
-            </p>
-            <p className="text-xs text-red-600 bg-red-50 rounded-xl p-3 border border-red-100">
-              This will remove DocID <strong>{deleteDoctor.referralCode}</strong> and unlink any patients previously managed by this doctor.
-            </p>
-
-            {deleteError && <p className="text-sm text-red-600 font-medium">{deleteError}</p>}
-
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={closeDeleteModal}
-                disabled={deleteSaving}
-                className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onConfirmDeleteDoctor}
-                disabled={deleteSaving}
-                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-md shadow-red-500/20 transition-all disabled:opacity-60 cursor-pointer"
-              >
-                {deleteSaving ? 'Deleting…' : 'Delete Doctor'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {membershipAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div role="dialog" aria-modal="true" aria-labelledby="membership-action-title" className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative space-y-4">
-            <h3 id="membership-action-title" className="text-xl font-bold text-gray-900">
-              {membershipAction.status === 'ended' ? 'End organization membership?' : membershipAction.status === 'suspended' ? 'Suspend organization membership?' : 'Reactivate organization membership?'}
-            </h3>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              {membershipAction.status === 'ended'
-                ? `End Dr. ${membershipAction.doctor.name}'s membership with ${session?.organization?.name ?? 'this organization'}? Their Candela account and Doctor ID will remain active.`
-                : membershipAction.status === 'suspended'
-                  ? `Suspend Dr. ${membershipAction.doctor.name}'s access to ${session?.organization?.name ?? 'this organization'}? Their account and other organization memberships will remain active.`
-                  : `Restore Dr. ${membershipAction.doctor.name}'s access to ${session?.organization?.name ?? 'this organization'}?`}
-            </p>
-            {(membershipAction.status === 'ended' || membershipAction.status === 'suspended') && (
-              <p className="text-xs text-amber-800 bg-amber-50 rounded-xl p-3 border border-amber-100">
-                This action is blocked while patients assigned in this organization remain with this doctor. Patients will not be reassigned automatically.
+            {createError && (
+              <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
+                {createError}
               </p>
             )}
-            {membershipError && <p role="alert" className="text-sm text-red-600 font-medium">{membershipError}</p>}
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button type="button" onClick={() => setMembershipAction(null)} disabled={membershipSaving} className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">Cancel</button>
-              <button type="button" onClick={onConfirmMembershipAction} disabled={membershipSaving} className={`px-5 py-2.5 rounded-xl text-white text-sm font-bold disabled:opacity-60 ${membershipAction.status === 'ended' ? 'bg-red-600 hover:bg-red-700' : membershipAction.status === 'suspended' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
-                {membershipSaving ? 'Saving…' : membershipAction.status === 'ended' ? 'End membership' : membershipAction.status === 'suspended' ? 'Suspend membership' : 'Reactivate'}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={closeCreate} disabled={saving} className={styles.secondaryBtn}>
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} className={styles.primaryBtn}>
+                {saving ? 'Adding…' : 'Add doctor'}
               </button>
             </div>
+          </form>
+        </AdminDialog>
+      )}
+
+      {deleteDoctor && (
+        <AdminDialog
+          title={`Delete ${doctorDisplayName(deleteDoctor.name)}?`}
+          description={
+            <>
+              This deletes the account for {deleteDoctor.email}, removes DocID{' '}
+              <strong>{deleteDoctor.referralCode}</strong> and unlinks any patients this doctor manages.
+            </>
+          }
+          busy={deleteSaving}
+          onClose={closeDeleteModal}
+        >
+          {deleteError && (
+            <p role="alert" className="mb-4 text-[13px] font-medium text-[var(--doc-error-text)]">
+              {deleteError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={closeDeleteModal} disabled={deleteSaving} className={styles.secondaryBtn}>
+              Cancel
+            </button>
+            <button type="button" onClick={onConfirmDeleteDoctor} disabled={deleteSaving} className={DANGER_BTN}>
+              {deleteSaving ? 'Deleting…' : 'Delete doctor'}
+            </button>
           </div>
-        </div>
+        </AdminDialog>
+      )}
+
+      {membershipAction && (
+        <AdminDialog
+          title={
+            membershipAction.status === 'ended'
+              ? 'End organisation membership?'
+              : membershipAction.status === 'suspended'
+                ? 'Suspend organisation membership?'
+                : 'Reactivate organisation membership?'
+          }
+          description={
+            membershipAction.status === 'ended'
+              ? `${doctorDisplayName(membershipAction.doctor.name)} will leave ${orgName} permanently. This can't be undone: to return, they must accept a new invitation. Their account and DocID keep working elsewhere.`
+              : membershipAction.status === 'suspended'
+                ? `${doctorDisplayName(membershipAction.doctor.name)} will immediately lose access to their patients in ${orgName}. This is temporary: you can reactivate them at any time.`
+                : `${doctorDisplayName(membershipAction.doctor.name)} will regain access to ${orgName}.`
+          }
+          busy={membershipSaving}
+          onClose={() => setMembershipAction(null)}
+        >
+          {membershipAction.status !== 'active' && (doctorPatientCountMap.get(membershipAction.doctor.id) ?? 0) > 0 && (
+            <p className="mb-4 rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] p-3 text-[12px] text-[var(--doc-warning-text)]">
+              {membershipAction.status === 'ended'
+                ? 'This doctor still has patients here. Transfer all of them to another doctor first.'
+                : 'Their patients stay listed under them and can keep practising, but no doctor will be following them until you reactivate or transfer.'}
+            </p>
+          )}
+          {membershipError && (
+            <p role="alert" className="mb-4 text-[13px] font-medium text-[var(--doc-error-text)]">
+              {membershipError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setMembershipAction(null)}
+              disabled={membershipSaving}
+              className={styles.secondaryBtn}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onConfirmMembershipAction}
+              disabled={membershipSaving}
+              className={membershipAction.status === 'ended' ? DANGER_BTN : styles.primaryBtn}
+            >
+              {membershipSaving
+                ? 'Saving…'
+                : membershipAction.status === 'ended'
+                  ? 'End membership'
+                  : membershipAction.status === 'suspended'
+                    ? 'Suspend'
+                    : 'Reactivate'}
+            </button>
+          </div>
+        </AdminDialog>
       )}
     </div>
   );

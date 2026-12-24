@@ -5,6 +5,7 @@ import {
   Get,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UploadedFile,
@@ -74,7 +75,7 @@ export class OrganizationProfileController {
   ) {}
 
   @Get(':id/profile')
-  getProfile(@CurrentUser() user: User, @Param('id') id: string) {
+  getProfile(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.profiles.getOrganizationProfile(user, id);
   }
 
@@ -82,7 +83,7 @@ export class OrganizationProfileController {
   @Roles('super_admin', 'admin')
   patchProfile(
     @CurrentUser() user: User,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PatchOrganizationProfileDto,
   ) {
     return this.profiles.patchOrganizationProfile(user, id, dto);
@@ -90,7 +91,7 @@ export class OrganizationProfileController {
 
   @Post(':id/profile/complete')
   @Roles('super_admin', 'admin')
-  completeProfile(@CurrentUser() user: User, @Param('id') id: string) {
+  completeProfile(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.profiles.completeOrganizationProfile(user, id);
   }
 
@@ -104,7 +105,7 @@ export class OrganizationProfileController {
   )
   uploadLogo(
     @CurrentUser() user: User,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: UploadedPhoto | undefined,
   ) {
     return this.media.uploadOrganizationLogo(user, id, file);
@@ -112,7 +113,7 @@ export class OrganizationProfileController {
 
   @Delete(':id/profile/logo')
   @Roles('super_admin', 'admin')
-  deleteLogo(@CurrentUser() user: User, @Param('id') id: string) {
+  deleteLogo(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.media.deleteOrganizationLogo(user, id);
   }
 }

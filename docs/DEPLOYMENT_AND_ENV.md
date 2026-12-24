@@ -36,6 +36,7 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 | `JWT_REFRESH_SECRET` | Recommended | Refresh-related secret where used |
 | `FRONTEND_URL` | Yes | Web origin for CORS and email links |
 | `ADMIN_1_EMAIL` / `ADMIN_1_PASSWORD` / `ADMIN_1_NAME` | Seed | First admin; `ADMIN_2_*` optional |
+| `ORG_ADMIN_PASSWORD` | No | Creates the Test Hospital admin if missing. Existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | No | `true` only when rotating seeded passwords |
 | `MAIL_TRANSPORT` | No | `log` (default in code if unset for skip) or `smtp`. `sendgrid` not wired |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | If smtp | SMTP credentials |

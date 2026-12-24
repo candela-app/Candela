@@ -38,7 +38,7 @@ let db: DataSource;
 const fixtures: Fixture[] = [];
 const requiredScenarios = new Set([
   'serializes assignment before termination and persists the lifecycle conflict',
-  'serializes assignment before suspension and leaves membership active when patients remain',
+  'serializes assignment before suspension and suspends while patients remain assigned',
   'DocID acceptance preserves a competing administrative-style assignment through the shared protocol',
   'allows only one of two concurrent assignment attempts for the same patient',
   'serializes concurrent creation when the membership row is missing',
@@ -187,7 +187,7 @@ describe('PostgreSQL doctor-organization concurrency protocol', () => {
     expect(member.membershipStatus).toBe('active');
   });
 
-  requiredScenario('serializes assignment before suspension and leaves membership active when patients remain', async () => {
+  requiredScenario('serializes assignment before suspension and suspends while patients remain assigned', async () => {
     const f = await seedFixture();
     const hold = gate();
     const assignment = assignPatient(f, f.doctorA, { afterPatientLock: () => hold.wait() });
@@ -198,13 +198,13 @@ describe('PostgreSQL doctor-organization concurrency protocol', () => {
     );
     try { await waitForLockWait('users'); } finally { hold.release(); }
     await assignment;
-    await expect(suspending).rejects.toBeInstanceOf(ConflictException);
+    await expect(suspending).resolves.toMatchObject({ membershipStatus: 'suspended' });
     const [patient, member] = await Promise.all([
       db.getRepository(PatientProfile).findOneByOrFail({ userId: f.patientId }),
       db.getRepository(DoctorOrganizationMembership).findOneByOrFail({ doctorId: f.doctorA, organizationId: f.organizationId }),
     ]);
     expect(patient.doctorId).toBe(f.doctorA);
-    expect(member.membershipStatus).toBe('active');
+    expect(member.membershipStatus).toBe('suspended');
   });
 
   // This is a shared-protocol competing transaction, not a production Hospital Admin reassignment endpoint.

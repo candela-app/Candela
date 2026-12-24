@@ -7,6 +7,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -130,7 +131,7 @@ export class AdminController {
 
   @Delete('doctors/:id')
   @Roles('super_admin')
-  deleteDoctor(@CurrentUser() user: User, @Req() req: Request, @Param('id') id: string) {
+  deleteDoctor(@CurrentUser() user: User, @Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     return this.withSaEmergency(
       user,
       req,
@@ -155,7 +156,7 @@ export class AdminController {
   repairPatientOrganization(
     @CurrentUser() user: User,
     @Req() req: Request,
-    @Param('patientId') patientId: string,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body() dto: RepairPatientOrganizationDto,
   ) {
     return this.withSaEmergency(
@@ -176,7 +177,7 @@ export class AdminController {
   resendPatientInvitation(
     @CurrentUser() user: User,
     @Req() req: Request,
-    @Param('patientId') patientId: string,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
   ) {
     return this.withSaEmergency(
       user,
@@ -219,12 +220,12 @@ export class DoctorController {
   }
 
   @Post('patients/:patientId/invitations/resend')
-  resendPatientInvitation(@CurrentUser() user: User, @Param('patientId') patientId: string) {
+  resendPatientInvitation(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.auth.resendPatientInvitation(user, patientId);
   }
 
   @Get('patients/:patientId/profile')
-  getPatientProfile(@CurrentUser() user: User, @Param('patientId') patientId: string) {
+  getPatientProfile(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.profiles.getPatientProfileForDoctor(user.id, patientId);
   }
 
@@ -234,14 +235,14 @@ export class DoctorController {
   }
 
   @Get('patients/:patientId/assignments')
-  getPatientAssignments(@CurrentUser() user: User, @Param('patientId') patientId: string) {
+  getPatientAssignments(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.doctorAnalytics.getPatientAssignments(user.id, patientId);
   }
 
   @Get('patients/:patientId/prescription-analytics')
   async readPrescriptionAnalytics(
     @CurrentUser() user: User,
-    @Param('patientId') patientId: string,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
     @Query() query: PrescriptionPeriodQueryDto,
   ) {
     const analytics = await this.prescriptionAnalytics.forDoctor(user.id, patientId, query);
@@ -252,7 +253,7 @@ export class DoctorController {
   }
 
   @Get('patients/:id')
-  async getPatient(@CurrentUser() user: User, @Param('id') id: string) {
+  async getPatient(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     const patient = await this.auth.getOwnedPatient(user.id, id);
     if (!patient) {
       throw new NotFoundException('Patient not found');
@@ -263,7 +264,7 @@ export class DoctorController {
   @Post('patients/:patientId/prescriptions')
   async addPrescription(
     @CurrentUser() user: User,
-    @Param('patientId') patientId: string,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body() body: AddPrescriptionDto,
   ) {
     if (!body?.moduleId || !isTherapyModuleId(body.moduleId)) {
@@ -279,7 +280,7 @@ export class DoctorController {
   @Delete('patients/:patientId/prescriptions/:moduleId')
   async removePrescription(
     @CurrentUser() user: User,
-    @Param('patientId') patientId: string,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
     @Param('moduleId') moduleId: string,
   ) {
     const patient = await this.auth.removePrescription(user.id, patientId, moduleId);

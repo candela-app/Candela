@@ -1,8 +1,10 @@
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -46,6 +48,7 @@ import { DoctorOrganizationMembership } from '../entities/doctor-organization-me
 import { PatientAssignmentHistoryService } from '../historical-records/patient-assignment-history.service';
 import { OrganizationAuditService } from '../historical-records/organization-audit.service';
 import { PlatformAuditService } from '../platform-audit/platform-audit.service';
+import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { decideDoctorPatientOrgAccess } from '../memberships/patient-organization';
 import { MembershipsService } from '../memberships/memberships.service';
 import { computeTrialEnd, toPatientTrialStatus } from '@candela/shared';
@@ -75,6 +78,8 @@ export type PatientInvitationIssueResult = {
   emailSent: boolean;
   expiresAt: string;
 };
+
+const loginAttempts = new LoginAttemptLimiter();
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -124,8 +129,18 @@ export class AuthService implements OnModuleInit {
     return this.issueSession(user, res);
   }
 
-  async login(dto: LoginDto, res: Response) {
+  async login(dto: LoginDto, res: Response, address = '') {
     const email = dto.email.trim().toLowerCase();
+    // Counted for unknown emails too, so the limit does not reveal which accounts exist.
+    const waitSeconds = loginAttempts.begin(email, address);
+    if (waitSeconds !== null) {
+      res.setHeader('Retry-After', String(waitSeconds));
+      const minutes = Math.ceil(waitSeconds / 60);
+      throw new HttpException(
+        `Too many failed sign-in attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const user = await this.users.findOne({ where: { email } });
     // L4: identical external response for missing / unactivated / Google-only / wrong password.
     if (!user?.passwordHash) {
@@ -135,6 +150,7 @@ export class AuthService implements OnModuleInit {
     if (!ok) {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
+    loginAttempts.succeed(email, address);
     return this.issueSession(user, res);
   }
 
@@ -1349,14 +1365,17 @@ export class AuthService implements OnModuleInit {
   }
 
   private async createTokens(manager: EntityManager, user: User) {
+    // The access token names its refresh token, so signing out ends both at once.
+    const sessionId = randomUUID();
     const accessToken = await this.jwtService.signAsync(
-      { sub: user.id, role: user.role, email: user.email, sv: user.sessionVersion },
+      { sub: user.id, role: user.role, email: user.email, sv: user.sessionVersion, sid: sessionId },
       { expiresIn: ACCESS_MAX_AGE_SEC },
     );
     const refreshToken = randomBytes(32).toString('hex');
     const refreshTokens = manager.getRepository(RefreshToken);
     await refreshTokens.save(
       refreshTokens.create({
+        id: sessionId,
         userId: user.id,
         tokenHash: hashToken(refreshToken),
         expiresAt: new Date(Date.now() + REFRESH_MAX_AGE_SEC * 1000),
@@ -1537,6 +1556,7 @@ export class AuthService implements OnModuleInit {
       prescribedModuleIds: patient.prescriptions?.map((p) => p.moduleId) ?? [],
       prescribedLevels,
       previousReferralCodes: [] as string[],
+      accountActivated: patient.accountActivatedAt != null,
     };
   }
 

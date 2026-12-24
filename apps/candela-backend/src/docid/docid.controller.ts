@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { EmergencyAuditService } from '../audit/emergency-audit.service';
 import { CurrentUser } from '../common/current-user.decorator';
@@ -114,12 +114,12 @@ export class DocIdController {
   }
 
   @Post('requests/:id/accept')
-  acceptMine(@CurrentUser() user: User, @Param('id') id: string) {
+  acceptMine(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.docid.settleAsRecipient(user, id, true);
   }
 
   @Post('requests/:id/reject')
-  rejectMine(@CurrentUser() user: User, @Param('id') id: string) {
+  rejectMine(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.docid.settleAsRecipient(user, id, false);
   }
 }

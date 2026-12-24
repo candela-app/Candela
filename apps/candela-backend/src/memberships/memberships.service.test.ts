@@ -140,11 +140,26 @@ describe('MembershipsService + org header', () => {
 
   it('assertAdminManagesDoctor denies doctors outside admin organisation membership', async () => {
     const service = serviceFor({
-      findOne: async () => null,
+      find: async () => [],
     });
     await expect(service.assertAdminManagesDoctor(admin('org-a'), 'doctor-other')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  it('lets patients move away from a suspended doctor but not to one', async () => {
+    const service = serviceFor({ find: async () => [membership({ membershipStatus: 'suspended' })] });
+    await expect(
+      service.assertAdminManagesDoctor(admin('org-a'), 'doctor-1', { allowSuspended: true }),
+    ).resolves.toBeUndefined();
+    await expect(service.assertAdminManagesDoctor(admin('org-a'), 'doctor-1')).rejects.toThrow('is suspended');
+  });
+
+  it('says when the membership has ended, even for moving patients away', async () => {
+    const service = serviceFor({ find: async () => [membership({ membershipStatus: 'ended' })] });
+    await expect(
+      service.assertAdminManagesDoctor(admin('org-a'), 'doctor-1', { allowSuspended: true }),
+    ).rejects.toThrow('has ended');
   });
 
   it('blocks ending membership while assigned organization patients remain', async () => {
@@ -171,16 +186,15 @@ describe('MembershipsService + org header', () => {
     expect(row.membershipStatus).toBe('active');
   });
 
-  it('blocks suspending membership while assigned patients remain', async () => {
+  it('suspends a membership at once even while assigned patients remain', async () => {
     const row = membership({});
     const service = serviceFor(
-      { find: async () => [row] },
+      { find: async () => [row], findOne: async () => row, save: async () => row, update: async () => undefined } as never,
       { find: async () => [{ userId: 'patient-1', organizationId: 'org-a' } as PatientProfile] },
     );
-    await expect(service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', {
-      status: 'suspended',
-    })).rejects.toBeInstanceOf(ConflictException);
-    expect(row.membershipStatus).toBe('active');
+    await service.updateMembershipStatus(admin('org-a'), 'org-a', 'doctor-1', { status: 'suspended' });
+    expect(row.membershipStatus).toBe('suspended');
+    expect(row.isPrimary).toBe(false);
   });
 
   it('does not reactivate an ended membership through status update', async () => {
