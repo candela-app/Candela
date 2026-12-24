@@ -3,9 +3,10 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Request } from 'express';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { ACCESS_COOKIE } from './cookies';
 import { IS_PUBLIC_KEY } from './decorators';
+import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 
 @Injectable()
@@ -32,10 +33,14 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync<{ sub: string; sv?: number }>(token);
+      const payload = await this.jwtService.verifyAsync<{ sub: string; sv?: number; sid?: string }>(token);
       const user = await this.users.findOne({ where: { id: payload.sub } });
       // Tokens issued before the claim existed belong to version 0.
       if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
+        throw new UnauthorizedException('Not signed in');
+      }
+      // Tokens issued before the claim existed stay valid until they expire.
+      if (payload.sid && !(await this.isSessionOpen(payload.sid))) {
         throw new UnauthorizedException('Not signed in');
       }
       (request as Request & { user: User }).user = user;
@@ -43,6 +48,13 @@ export class JwtAuthGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException('Session expired');
     }
+  }
+
+  /** False once the session's refresh token was revoked by signing out or replaced by a refresh. */
+  private isSessionOpen(sessionId: string): Promise<boolean> {
+    return this.users.manager.getRepository(RefreshToken).exists({
+      where: { id: sessionId, revokedAt: IsNull() },
+    });
   }
 
   private readAccessToken(request: Request): string | null {

@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Patch, Post, Req } from '@nestjs/common';
+import { Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { Body } from '@nestjs/common';
 import { Request } from 'express';
 import { CurrentUser } from '../common/current-user.decorator';
@@ -46,13 +46,13 @@ export class OrganizationMembershipsController {
   /** Own organisation only. Super Admin is denied by policy; an emergency reason does not unlock it. */
   @Get(':id/memberships')
   @Roles('admin')
-  list(@CurrentUser() user: User, @Param('id') id: string) {
+  list(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.memberships.listOrganizationMemberships(user, id);
   }
 
   @Post(':id/memberships/invitations')
   @Roles('super_admin', 'admin')
-  invite(@CurrentUser() user: User, @Param('id') id: string, @Body() dto: InviteDoctorDto) {
+  invite(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() dto: InviteDoctorDto) {
     return this.memberships.inviteDoctor(user, id, dto);
   }
 
@@ -60,8 +60,8 @@ export class OrganizationMembershipsController {
   @Roles('super_admin', 'admin')
   updateStatus(
     @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Param('doctorId') doctorId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('doctorId', ParseUUIDPipe) doctorId: string,
     @Body() dto: UpdateMembershipStatusDto,
   ) {
     return this.memberships.updateMembershipStatus(user, id, doctorId, dto);

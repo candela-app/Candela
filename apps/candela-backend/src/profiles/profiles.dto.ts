@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { Trim } from '../common/trim.decorator';
 import {
   ArrayMaxSize,
   IsArray,
@@ -167,6 +168,7 @@ export class PatchMeProfileDto {
 
 export class PatchOrganizationProfileDto {
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(255)
