@@ -1,70 +1,48 @@
-# Admin Portal Operational Guide
+# Admin Panel Guide
 
-## Overview
+The admin panel (`/admin`) is where a hospital or clinic manages its doctors, patients and organisation profile. Hospital admins see only their own organisation.
 
-The **Admin Portal** (`/admin`) provides executive-level administration across all doctors, clinics, and patients on the Candela platform.
+## Sections
 
----
+| Section | What it is for |
+|---|---|
+| Overview | Counts of doctors and patients, and quick actions |
+| Doctors | Search and filter doctors, add a doctor, open a doctor to manage their membership |
+| Patients | Everyone enrolled in the organisation; resend invitations that have not been accepted |
+| Transfers | Move a patient to another doctor in the organisation |
+| Organisation profile | Contact details, address and logo |
 
-## 1. Features & Workflows
+## Adding a doctor
 
-```mermaid
-graph TD
-    Admin[Admin Panel /admin]
-    Admin --> CreateDoctor["Create Doctor Form"]
-    Admin --> DoctorCards["Doctor Cards List"]
-    Admin --> PatientOverview["Patient Groupings"]
+1. Open **Doctors → Add doctor**.
+2. Enter a name, phone number with country code (for example `+919876543210`), email and a password of at least 8 characters.
+3. Share the password with the doctor yourself. Their 6-character DocID is created automatically.
 
-    DoctorCards --> EditModal["Edit Doctor Modal\n(Name, Phone, Email, Password)"]
-    DoctorCards --> DeleteModal["Delete Confirmation Modal\n(Safety check, unlinks patients)"]
+Doctors change their own name, phone, email and password. Admins cannot.
 
-    PatientOverview --> ByDoctor["Doctor-Managed Patients"]
-    PatientOverview --> SelfSignup["Self-Signup Patients"]
-    Admin --> Transfer["Internal DocID Transfer\n(email to patient)"]
-    PatientOverview --> DocIdFilter["Filter by current or previous DocID"]
-```
+## Suspend or end a membership
 
----
+| | Suspend | End membership |
+|---|---|---|
+| Use it when | The doctor is away or under review | The doctor has left the organisation |
+| Can be undone | Yes, with **Reactivate** | No. **Invite back** emails an invitation that starts a new membership |
+| Doctor still has patients | Allowed. Patients stay listed under the doctor | Blocked until every patient is transferred |
+| Access to patients here | Stops immediately | Stops immediately |
+| Doctor's login and DocID | Keep working | Keep working |
+| Other organisations | Not affected | Not affected |
 
-## 2. Managing Doctors
+While a doctor is suspended, nobody can follow their patients in Candela until the doctor is reactivated or the patients are transferred.
 
-### Creating a Doctor
-1. Fill out **Name**, **Phone**, **Email**, and **Password** (min 8 characters).
-2. Click **Create Doctor**.
-3. The system generates an encrypted password hash and a unique 6-character **DocID**.
-4. An instant success toast confirms doctor creation.
+## Transferring a patient
 
-### Editing Doctor Details
-1. Click the **Edit (pencil)** icon on any Doctor card.
-2. The modal pre-fills existing **Name**, **Phone**, and **Email**.
-3. To update password, type a new password (min 8 chars) or leave blank to keep the current password.
-4. Click **Save Changes**. Changes take effect immediately without database intervention.
+1. Open **Transfers**, choose the patient and enter the new doctor's DocID.
+2. The patient confirms by email, or in their dashboard if they already have an account.
+3. The patient moves only after confirming. The old DocID stays in their history.
 
-### Deleting a Doctor (Safeguarded)
-1. Click the **Delete (trash)** icon on any Doctor card.
-2. A confirmation modal appears, displaying the doctor's name, email, and DocID.
-3. Confirming deletion executes a clean cascade:
-   - Revokes active refresh tokens.
-   - Unlinks managed patients (sets `doctorId = null`).
-   - Deletes `DoctorProfile` and `User` records.
-4. An info toast confirms removal.
-
----
-
-## 3. Reviewing Patients
-
-The Admin dashboard categorizes all patients on the platform:
-- **Patients managed by doctors**: Grouped by supervising clinician and DocID.
-- **Self-signup patients**: Independent users who registered directly on the website.
-
----
-
-## 4. Internal DocID Transfer
-
-1. Choose a patient and the **target DocID**.
-2. Click **Request transfer**.
-3. The **patient** receives a confirmation email (only Internal goes to the patient).
-4. On Yes, the current DocID is replaced and the old code is stored in history.
-5. Filter the patient lists by current or previous DocID.
+The new doctor must have an active membership. The current doctor may be active or suspended.
 
 See [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md).
+
+## Signing in
+
+After 10 failed sign-ins for one account within 15 minutes, sign-in is blocked until the 15 minutes pass.

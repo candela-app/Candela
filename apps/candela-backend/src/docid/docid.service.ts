@@ -138,7 +138,7 @@ export class DocIdService {
         'You can only transfer patients currently assigned to a doctor in your organisation',
       );
     }
-    await this.memberships.assertAdminManagesDoctor(admin, patient.doctorId);
+    await this.memberships.assertAdminManagesDoctor(admin, patient.doctorId, { allowSuspended: true });
     const doctor = await this.requireDoctorByCode(rawCode);
     await this.memberships.assertAdminManagesDoctor(admin, doctor.userId);
     if (patient.doctorId === doctor.userId) {
@@ -677,11 +677,11 @@ export class DocIdService {
         activeOrganizationIds,
       );
       if (adminOrganizationId) {
-        const sourceActive = lockedMemberships.some((row) =>
-          row.doctorId === currentPatient.doctorId && row.organizationId === adminOrganizationId && row.membershipStatus === 'active');
+        const sourceManaged = lockedMemberships.some((row) =>
+          row.doctorId === currentPatient.doctorId && row.organizationId === adminOrganizationId && row.membershipStatus !== 'ended');
         const targetActive = lockedMemberships.some((row) =>
           row.doctorId === toDoctorId && row.organizationId === adminOrganizationId && row.membershipStatus === 'active');
-        if (!sourceActive || !targetActive) {
+        if (!sourceManaged || !targetActive) {
           throw new ForbiddenException('You cannot manage doctors outside your organisation');
         }
       }

@@ -135,8 +135,11 @@ export async function api<T>(path: string, init: RequestInit = {}, retries: bool
     }
   }
 
+  // Too many failed sign-ins: the message says how long to wait, so retrying only delays it.
+  const signInBlocked = res.status === 429 && path === '/api/auth/login' && res.headers.has('Retry-After');
+
   // Gracefully retry on 429 / 502 / 503 / 504 (gives sleeping container time to finish booting)
-  if (isRetryableStatus(res.status) && retriesLeft > 0) {
+  if (isRetryableStatus(res.status) && retriesLeft > 0 && !signInBlocked) {
     const delay = retriesLeft === 2 ? 2500 : 3500;
     await new Promise((resolve) => setTimeout(resolve, delay));
     return api<T>(path, init, retriesLeft - 1);

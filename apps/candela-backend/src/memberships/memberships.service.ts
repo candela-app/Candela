@@ -203,22 +203,30 @@ export class MembershipsService {
   /**
    * Hospital admin may manage a doctor only when that doctor has an active membership
    * in the admin's organisation. Super admin unrestricted.
+   * `allowSuspended` is for moving patients away from a suspended doctor.
    */
-  async assertAdminManagesDoctor(actor: User, doctorUserId: string): Promise<void> {
+  async assertAdminManagesDoctor(
+    actor: User,
+    doctorUserId: string,
+    { allowSuspended = false }: { allowSuspended?: boolean } = {},
+  ): Promise<void> {
     if (actor.role === 'super_admin') return;
     if (actor.role !== 'admin' || !actor.organizationId) {
       throw new ForbiddenException('Administrator access required');
     }
-    const membership = await this.memberships.findOne({
-      where: {
-        doctorId: doctorUserId,
-        organizationId: actor.organizationId,
-        membershipStatus: 'active',
-      },
+    const rows = await this.memberships.find({
+      where: { doctorId: doctorUserId, organizationId: actor.organizationId },
     });
-    if (!membership) {
+    if (rows.length === 0) {
       throw new ForbiddenException('You cannot manage doctors outside your organisation');
     }
+    const statuses = rows.map((row) => row.membershipStatus);
+    if (statuses.includes('active')) return;
+    const suspended = statuses.includes('suspended');
+    if (suspended && allowSuspended) return;
+    throw new ForbiddenException(
+      `This doctor's membership in your organisation ${suspended ? 'is suspended' : 'has ended'}`,
+    );
   }
 
   async listMyOrganizations(doctorUserId: string): Promise<DoctorOrganizationMembershipView[]> {
@@ -693,7 +701,9 @@ export class MembershipsService {
         throw new ConflictException('Only an active membership can be suspended');
       }
 
-      if (dto.status === 'ended' || dto.status === 'suspended') {
+      // Suspending cuts access at once and keeps the patients listed under the doctor, so they
+      // can be transferred or the doctor reactivated. Only ending needs them moved first.
+      if (dto.status === 'ended') {
         const discoveredAssignments = await patientRepo.find({
           where: [
             { doctorId, organizationId },
@@ -709,7 +719,7 @@ export class MembershipsService {
         }
         if (assignments.some((patient) => patient.organizationId === organizationId)) {
           throw new ConflictException(
-            'Reassign all patients in this organization before suspending or ending this membership',
+            'Transfer all of this doctor\'s patients in this organisation before ending the membership',
           );
         }
       }

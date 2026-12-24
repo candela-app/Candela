@@ -121,16 +121,17 @@ export async function seedAdminUsers(
       );
     }
 
-    // Seed testHospital@candela.com Org Admin
+    // The account is created once. After that its password, role and organization are left alone,
+    // so a password changed in the app survives a restart.
     const hospitalAdminEmail = 'testhospital@candela.com';
-    const defaultOrgPassword = process.env.ORG_ADMIN_PASSWORD || 'admin123$';
-    const passwordHash = await bcrypt.hash(defaultOrgPassword, BCRYPT_ROUNDS);
+    const password = process.env.ORG_ADMIN_PASSWORD ?? '';
+    const passwordUsable = password.length >= MIN_PASSWORD_LENGTH;
     const existingHospitalAdmin = await users.findOne({ where: { email: hospitalAdminEmail } });
-    if (!existingHospitalAdmin) {
+    if (!existingHospitalAdmin && passwordUsable) {
       await users.save(
         users.create({
           email: hospitalAdminEmail,
-          passwordHash,
+          passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
           name: 'Test Hospital Admin',
           phone: '1234567890',
           role: 'admin',
@@ -138,20 +139,15 @@ export async function seedAdminUsers(
         }),
       );
       result.created += 1;
-    } else {
-      existingHospitalAdmin.passwordHash = passwordHash;
-      existingHospitalAdmin.organizationId = testOrg.id;
-      existingHospitalAdmin.role = 'admin';
+    } else if (existingHospitalAdmin && overwrite && passwordUsable) {
+      existingHospitalAdmin.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
       await users.save(existingHospitalAdmin);
       result.updated += 1;
-    }
-
-    // Assign any unassigned doctors to Test Hospital
-    const unassignedDoctors = await users.find({ where: { role: 'doctor' } });
-    for (const doc of unassignedDoctors) {
-      if (!doc.organizationId) {
-        await users.update({ id: doc.id }, { organizationId: testOrg.id });
+    } else {
+      if (!existingHospitalAdmin) {
+        console.warn('Test hospital admin not seeded: ORG_ADMIN_PASSWORD is missing or too short');
       }
+      result.skipped += 1;
     }
   }
 

@@ -259,4 +259,13 @@ describe('PostgreSQL session version', () => {
     await service({ googleId, email: user.email }).loginWithGoogle({ idToken: 'placeholder' }, response());
     expect(await db.getRepository(User).findOneByOrFail({ id: user.id })).toEqual({ ...user, googleId });
   });
+
+  it('signing out ends that access token but not other devices', async () => {
+    const user = await createDoctor();
+    const phone = await login(user);
+    const laptop = await login(user);
+    await service().logout(phone.refreshToken, response());
+    await expect(authenticate(phone.accessToken)).rejects.toThrow();
+    expect((await authenticate(laptop.accessToken)).id).toBe(user.id);
+  });
 });

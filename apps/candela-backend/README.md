@@ -60,6 +60,7 @@ See `.env.example`. Do not commit `.env`.
 | `JWT_ACCESS_SECRET` | yes | Signs access JWTs |
 | `JWT_REFRESH_SECRET` | unused | Reserved; refresh tokens are opaque hashes today |
 | `ADMIN_1_EMAIL` / `ADMIN_1_PASSWORD` / `ADMIN_1_NAME` | seed | First admin; extra admins use `ADMIN_2_*` … `ADMIN_9_*` |
+| `ORG_ADMIN_PASSWORD` | no | Creates the Test Hospital admin if missing; an existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | no | `true` updates passwords for emails that already exist; leave `false` after rotating |
 | `MAIL_TRANSPORT` | no | `smtp` to send, `log` to print confirm links locally |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | for smtp | Placeholders only in `.env.example`. Real values in local `.env` / Render |

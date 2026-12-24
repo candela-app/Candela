@@ -124,6 +124,8 @@ export interface PatientSummary extends PublicUser {
   prescribedModuleIds: string[];
   prescribedLevels: Record<string, string[]>;
   previousReferralCodes: string[];
+  /** False while a doctor-created patient still has to accept their invitation. */
+  accountActivated?: boolean;
   /** Owning organisation (patients.organization_id), not the user's legacy field alone. */
   organizationId?: string | null;
   organizationName?: string | null;
