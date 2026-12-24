@@ -23,7 +23,7 @@ Start here. Each file covers one concern; session scoring lives in [SESSION_METR
 |---|---|
 | [PATIENT_AND_GAMES_FLOW.md](./PATIENT_AND_GAMES_FLOW.md) | Patient journey, module catalog, settings |
 | [DOCTOR_GUIDE.md](./DOCTOR_GUIDE.md) | Onboarding, prescriptions, reading patient analytics |
-| [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Doctors, transfers, patient groupings |
+| [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end a membership, transfers, organisation profile |
 | [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md) | Attach / change / transfer DocID and confirmation mail |
 | [SESSION_METRICS_AND_ANALYTICS.md](./SESSION_METRICS_AND_ANALYTICS.md) | Wrong taps vs misses, formulas, what is saved, session vs visit IDs, charts |
 

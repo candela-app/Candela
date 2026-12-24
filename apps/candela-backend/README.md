@@ -41,11 +41,13 @@ Startup also seeds from those env vars if the accounts are missing. Confirm with
 
 | Script | What it does |
 |--------|----------------|
-| `npm run start:dev` / `dev` | Nest watch mode |
+| `npm run start:dev` / `dev` | Watch mode with `ts-node-dev` (`tsx` skips DTO validation, so do not switch back) |
 | `npm run build` | Compile to `dist/` |
 | `npm start` | `node dist/main.js` (Render) |
 | `npm run migration:run` | Run pending TypeORM migrations |
 | `npm run seed:admins` | Idempotent insert of seeded admins |
+| `npm test` | Unit tests, no database needed |
+| `npm run test:integration` | PostgreSQL tests, see below |
 
 ## Environment
 
@@ -63,10 +65,16 @@ See `.env.example`. Do not commit `.env`.
 | `ORG_ADMIN_PASSWORD` | no | Creates the Test Hospital admin if missing; an existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | no | `true` updates passwords for emails that already exist; leave `false` after rotating |
 | `MAIL_TRANSPORT` | no | `smtp` to send, `log` to print confirm links locally |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | for smtp | Placeholders only in `.env.example`. Real values in local `.env` / Render |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | for smtp | Brevo on port `2525`; Render's free plan blocks 25, 465 and 587. Real values only in local `.env` / Render |
 | `SUPABASE_URL` | Familiar Faces | Project URL |
 | `SUPABASE_SECRET_KEY` | Familiar Faces | Server-only secret key — never put this on the website |
 | `SUPABASE_STORAGE_BUCKET` | no | Default `familiar-faces` |
+
+With `MAIL_TRANSPORT=smtp`, a local backend sends real email. Use `log` when testing with addresses that are not yours.
+
+## Login limit
+
+Failed logins are counted over 15 minutes: 10 per account and address, 50 per account, 200 per address. After that, login returns 429 with `Retry-After`. Counters live in memory, so they reset on restart and are not shared between instances.
 
 DocID attach/change/transfer: [docs/DOCID_AND_MAIL.md](../../docs/DOCID_AND_MAIL.md).
 
@@ -92,4 +100,4 @@ createdb -U postgres -O candela_test candela_concurrency_test
 TEST_DATABASE_URL='postgresql://candela_test:replace-with-local-test-password@127.0.0.1:5432/candela_concurrency_test' npm run test:integration --workspace=@candela/backend
 ```
 
-On PowerShell, set `$env:TEST_DATABASE_URL` to the same local URL before running the npm command. The integration suite fails clearly when the variable is absent. GitHub Actions runs it against a per-job `postgres:16.6-alpine` service with CI-only credentials; the service is discarded when the job ends.
+On PowerShell, set `$env:TEST_DATABASE_URL` to the same local URL before running the npm command. The integration suite fails clearly when the variable is absent. GitHub Actions runs it on every pull request into `develop` or `main`, against a per-job `postgres:16.6-alpine` service with CI-only credentials; the service is discarded when the job ends.

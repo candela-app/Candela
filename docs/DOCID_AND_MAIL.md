@@ -26,11 +26,11 @@ Successful Change and Internal writes store the **previous** DocID on `patient_d
 
 | `MAIL_TRANSPORT` | Behavior |
 |---|---|
-| `smtp` | Nodemailer SMTP (Gmail app password is fine while `$0`) |
+| `smtp` | Nodemailer SMTP, currently Brevo on port 2525 |
 | `log` | Do not send. Print confirm/reject URLs in the backend console for local testing |
 | `sendgrid` | Not wired yet. Keep `smtp` until you have a domain |
 
-From-address on free SMTP is the mailbox, so messages may land in **spam**. That is expected until a paid provider + your own domain (SPF/DKIM). Swap later by changing env, not the attach/change/transfer code.
+Without our own domain, Brevo sends from a `brevosend.com` address, so messages may land in **spam**. Adding a domain (DKIM/DMARC) is an env change, not a code change. Setup: [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md#3-email-delivery-status).
 
 Confirm links:
 
