@@ -37,6 +37,8 @@ Confirm links:
 - `{FRONTEND_URL}/docid/confirm?token=…`
 - `{FRONTEND_URL}/docid/reject?token=…`
 
+`MAIL_LINK_BASE_URL` replaces `FRONTEND_URL` in these links when set. Every email uses the shared layout in `src/mail/mail-template.ts`.
+
 Tokens are random, stored as SHA-256, single-use, default TTL **48 hours** (`DOC_ID_REQUEST_TTL_HOURS`).
 
 If SMTP fails, the pending row is still saved. The recipient can Confirm/Reject in the app (doctor dashboard for Self and Change, patient dashboard for Internal).

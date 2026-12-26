@@ -63,7 +63,6 @@ Credentials come from environment variables (`ADMIN_1_EMAIL` / `ADMIN_1_PASSWORD
 
 ### Explicit non-goals (this pass)
 
-- No password-reset email
 - No doctor self-registration
 - No daily **visit** grouping yet (`sessionNumber` is still per finished play, not per calendar day)
 
@@ -105,11 +104,12 @@ Everyone else needs a valid access cookie/JWT. `@Roles(...)` additionally requir
 | Method | Path | Body | Result |
 |--------|------|------|--------|
 | POST | `/api/auth/signup` | name, phone, email, password | Self-signup patient + cookies + session JSON |
-| POST | `/api/auth/login` | email, password | Cookies + session JSON |
+| POST | `/api/auth/login` | email, password | Cookies + session JSON; 429 after repeated wrong passwords |
 | POST | `/api/auth/forgot-password` | email | Always `{ ok: true }`; mail only if the account has a password |
-| POST | `/api/auth/reset-password` | token, password | New bcrypt hash; refresh tokens revoked |
+| POST | `/api/auth/reset-password` | token, password | New bcrypt hash; every session closed |
+| POST | `/api/auth/change-password` | currentPassword, newPassword | Doctor only. Closes every older session, returns a new one |
 | POST | `/api/auth/refresh` | (refresh cookie) | Rotated cookies + session JSON |
-| POST | `/api/auth/logout` | (refresh cookie) | Clears cookies |
+| POST | `/api/auth/logout` | (refresh cookie) | Clears cookies and closes this session on the server |
 | GET | `/api/auth/me` | — | Session JSON |
 | GET | `/api/me` | — | Same session JSON |
 | GET | `/api/me/modules` | — | `{ allowedModuleIds }` |
@@ -128,6 +128,14 @@ Session JSON shape: `{ user, doctor, patient, allowedModuleIds }`.
 | GET | `/api/admin/patients` | — |
 
 Creating a doctor generates `referral_code` and a `doctors` row.
+
+| Method | Path | Body |
+|--------|------|------|
+| GET | `/api/organizations/:id/memberships` | — |
+| PATCH | `/api/organizations/:id/memberships/:doctorId` | `{ status }`: `active`, `suspended` or `ended` |
+| POST | `/api/organizations/:id/memberships/invitations` | `{ doctorId }`, also used to invite a former doctor back |
+
+Suspending works while the doctor still has patients. Ending returns 409 until they are transferred. An admin cannot edit a doctor's account.
 
 ### Doctor (`role = doctor`)
 

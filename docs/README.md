@@ -14,7 +14,7 @@ Start here. Each file covers one concern; session scoring lives in [SESSION_METR
 |---|---|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Canonical architecture: roles, ownership, profiles, trial, transfers, emergency audit, Mermaid diagrams |
 | [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md) | Auth matrix, sessions, patient/org invitations, Google Option C, scoping, token purpose isolation |
-| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological decisions (Option C, profiles/trial, hardening, docs consolidation) |
+| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological decisions (Option C, profiles/trial, hardening, docs consolidation, hospital admin and account security) |
 | [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status, outstanding external QA |
 
 ## Clinical product

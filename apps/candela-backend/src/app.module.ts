@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { ContactModule } from './contact/contact.module';
+import { DeviceRecordsModule } from './device-records/device-records.module';
 import { DocIdModule } from './docid/docid.module';
 import { FamiliarFacesModule } from './familiar-faces/familiar-faces.module';
 import { GameSessionsModule } from './game-sessions/game-sessions.module';
@@ -37,6 +39,7 @@ loadBackendEnv();
       }),
     }),
     AuthModule,
+    ContactModule,
     ProfilesModule,
     MembershipsModule,
     SuperAdminModule,
@@ -44,6 +47,7 @@ loadBackendEnv();
     DocIdModule,
     FamiliarFacesModule,
     GameSessionsModule,
+    DeviceRecordsModule,
     OperationsModule,
     HistoricalRecordsModule,
   ],

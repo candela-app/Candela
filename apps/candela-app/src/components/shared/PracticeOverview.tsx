@@ -7,6 +7,7 @@ import {
   analyticsQueryRange,
   buildPatientOverview,
   formatDoctorDetail,
+  peripheralBlinkSpots,
   formatPatientSummary,
   formatReportSeconds,
   formatSessionReport,
@@ -26,6 +27,7 @@ import {
   type PracticePeriod,
   type TherapyFamilyId,
 } from '@candela/shared';
+import { PeripheralBlinkMap } from '../peripheralViewModule/PeripheralBlinkMap';
 import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 import { Skeleton } from '@/components/common/Skeleton';
 import {
@@ -539,6 +541,7 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
                         {line.label}: {line.value}
                       </p>
                     ))}
+                    <PeripheralBlinkMap spots={peripheralBlinkSpots(row.detail)} tone="light" />
                   </div>
                 ) : null}
               </li>

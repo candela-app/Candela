@@ -19,6 +19,8 @@ import { DoctorPatientPrescribe } from '@/components/doctor/DoctorPatientPrescri
 import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
 import { DoctorPatientSessions } from '@/components/doctor/DoctorPatientSessions';
 import { DoctorPatientAssignments } from '@/components/doctor/DoctorPatientAssignments';
+import { PatientRecords } from '@/components/records/PatientRecords';
+import recordStyles from '@/components/records/records.module.css';
 import { DoctorPatientIdentityPanel } from '@/components/profile/DoctorPatientIdentityPanel';
 import {
   AnalyticsIcon,
@@ -402,7 +404,7 @@ function DoctorPatientProfile() {
           </section>
         )}
 
-        {patient && (
+        {patient && patient.id === patientId && (
           <PatientWorkspace
             patient={patient}
             workspace={workspace}
@@ -502,7 +504,7 @@ function PatientWorkspace({
             id: 'devices' as const,
             label: 'Devices',
             icon: MonitorIcon,
-            title: 'Other device games',
+            title: 'Results from hospital devices',
           },
         ] as const
       ).map((item) => {
@@ -713,11 +715,8 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'devices' ? (
-          <div className={`rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
-            <h2 className="text-[21px] font-semibold text-gray-900">Other device games</h2>
-            <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">
-              Cross-device game assignment is coming soon.
-            </p>
+          <div className={recordStyles.standalone}>
+            <PatientRecords key={patient.id} patientId={patient.id} patientName={patient.name} />
           </div>
         ) : null}
       </section>

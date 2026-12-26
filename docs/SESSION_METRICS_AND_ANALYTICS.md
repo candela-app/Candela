@@ -89,7 +89,8 @@ Same taxonomy in every game. A module with no empty-tap path does not invent mis
 | **Sorting** | Wrong bubble in sequence | Background tap | — |
 | **Crowded Search** | Tapped a letter | Empty field | Timer expired with digits left |
 | **Hold the Code** | Near-miss / wrong code | Empty field | Timer expired with matches left |
-| **Peripheral View** | Trial outcome `wrong` | Trial outcome `miss` | Trial outcome `timeout` |
+| **Peripheral View** (blink) | Tapped a different place | Tapped with no blink | Blink not answered |
+| **Peripheral View** (letters, phone app) | Trial outcome `wrong` | Trial outcome `miss` | Trial outcome `timeout` |
 | **Geoboard** | Wrong-dot / wrong-shape | Incomplete shape (not timed out) | Pattern time limit |
 | **Bee tracing** | — | Path deviations (by design) | — |
 | **Location Memory, Direction Sense, Familiar Faces** | Wrong choice / wrong cell | No empty-field miss | Timer where the protocol has one |

@@ -1,5 +1,5 @@
 import { reactionStatsFromMs, validReactionSamples } from './game-logic';
-import { GAME_CATALOG, MODULE_LEVELS, PEDIATRIC_GAME_FAMILIES, isTherapyModuleId } from './game-registry';
+import { GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId, pediatricOnlyModuleIds } from './game-registry';
 import { efficiencyIndex, round1, sessionAccuracy, sessionErrorRate } from './session-metrics';
 import type { AnalyticsMetricId } from './session-analytics-copy';
 import { extractSessionDetail, type SessionDetail } from './session-detail';
@@ -1003,7 +1003,7 @@ export function buildGameSessionAnalytics(
   const daily = selectDailyWindow(dailyAll, options?.maxDates);
   const playedDates = daily.filter((point) => point.sessionCount > 0).length;
   const attemptWeighted = sorted.length === 0 ? null : pooledChartAccuracy(sorted);
-  const pediatricIds = new Set<string>(PEDIATRIC_GAME_FAMILIES.flatMap((family) => family.moduleIds));
+  const pediatricIds = pediatricOnlyModuleIds();
   const normalGames = new Set<string>();
   const pediatricGames = new Set<string>();
   let correct = 0;

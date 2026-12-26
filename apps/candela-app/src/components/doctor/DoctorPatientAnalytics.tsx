@@ -12,6 +12,7 @@ import {
   buildGameSessionAnalytics,
   buildLevelAnalytics,
   isTherapyModuleId,
+  latestPeripheralStyleOnly,
   levelsForTherapyModule,
   plotPointsForScale,
   resolveStrictLocalPeriod,
@@ -224,7 +225,7 @@ export function DoctorPatientAnalytics({
   }, [patientId, gameId, levelId, period.startInclusive, period.endExclusive, chartRequestKey]);
 
   const storedChartRows = useMemo(
-    () => (gameId ? chartRows.map(toStored) : []),
+    () => (gameId ? latestPeripheralStyleOnly(chartRows.map(toStored)) : []),
     [chartRows, gameId],
   );
   const analytics = useMemo(

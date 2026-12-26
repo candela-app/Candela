@@ -1,4 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Blog | Kandela',
+  description: 'Stories and updates from Kandela.',
+};
 
 export default function BlogPage() {
   return (

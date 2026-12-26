@@ -154,6 +154,29 @@ export const playSuccessTone = playCorrectSoundAndHaptic;
 export const playErrorTone = playWrongSoundAndHaptic;
 
 /**
+ * Soft tone for each blink in Peripheral View. It is the same for every blink and
+ * is not panned, so it says when a blink happens and never where. No vibration.
+ */
+export function playBlinkTone(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.12);
+  } catch (_) {}
+}
+
+/**
  * Soft flip / open tap for Location Memory cells (peek or reveal a closed box).
  * Short filtered click + light haptic — distinct from the correct/wrong whoosh.
  */

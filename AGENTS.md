@@ -8,7 +8,8 @@ Converting an existing vanilla HTML/CSS/JS game prototype (rotating wheel bubble
 Candela/
 ├── .github/
 ├── apps/
-│   ├── candela-app/      ← Next.js website frontend
+│   ├── candela-web/      ← Next.js public website (home, blog, contact, privacy, terms)
+│   ├── candela-app/      ← Next.js application (sign-in, dashboards, games)
 │   ├── candela-backend/  ← NestJS backend (shared by website, mobile, TV)
 │   ├── candela-mobile/   ← React Native Expo (not in scope for this pass)
 │   └── candela-tv/       ← TV app (not in scope for this pass, platform TBD)
@@ -18,7 +19,8 @@ Candela/
 ├── AGENTS.md
 └── README.md
 ```
-- Website frontend work goes in `apps/candela-app`.
+- Application work (anything behind sign-in, and sign-in itself) goes in `apps/candela-app`.
+- Public pages go in `apps/candela-web`. It has no sign-in state.
 - Backend work goes in `apps/candela-backend` (shared across all frontends — not nested under the website app).
 - Anything reusable across more than one game, device, or module (game logic, types, constants, utils) goes in `packages/shared` — not duplicated inside apps.
 - Do not touch `apps/candela-mobile` / `apps/candela-tv` for this task.

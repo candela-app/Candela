@@ -4,6 +4,7 @@ import { EmergencyAuditService } from './emergency-audit.service';
 import type { EmergencyAuditLog } from '../entities/emergency-audit-log.entity';
 import type { User } from '../entities/user.entity';
 import type { MailService } from '../mail/mail.service';
+import type { ConfigService } from '@nestjs/config';
 
 function sa(): User {
   return {
@@ -14,6 +15,8 @@ function sa(): User {
     organizationId: null,
   } as User;
 }
+
+const config = { get: () => undefined } as unknown as ConfigService;
 
 describe('EmergencyAuditService', () => {
   it('persists append-only audit rows with actor attribution', async () => {
@@ -30,7 +33,7 @@ describe('EmergencyAuditService', () => {
       find: async () => [{ id: 'admin-1', email: 'a@h.com', name: 'Admin', role: 'admin' }],
     } as unknown as Repository<User>;
     const send = vi.fn(async () => true);
-    const service = new EmergencyAuditService(logs, users, { send } as unknown as MailService);
+    const service = new EmergencyAuditService(logs, users, { send } as unknown as MailService, config);
 
     const row = await service.record({
       actor: sa(),
@@ -61,6 +64,7 @@ describe('EmergencyAuditService', () => {
       } as unknown as Repository<EmergencyAuditLog>,
       { find: async () => [] } as unknown as Repository<User>,
       { send } as unknown as MailService,
+      config,
     );
 
     await service.record({

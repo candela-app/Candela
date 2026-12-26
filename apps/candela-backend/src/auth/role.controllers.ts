@@ -113,6 +113,17 @@ export class AdminController {
     );
   }
 
+  @Post('doctors/:id/invitations/resend')
+  resendDoctorInvitation(@CurrentUser() user: User, @Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    const organizationId = adminOrganizationScope(user);
+    return this.withSaEmergency(
+      user,
+      req,
+      { action: 'resend_doctor_invitation', resourceType: 'doctor', resourceId: id },
+      () => this.auth.resendDoctorInvitation(user, id, organizationId),
+    );
+  }
+
   /** Always refused. Kept so installed clients get a clear message and Super Admin attempts are logged. */
   @Patch('doctors/:id')
   updateDoctor(

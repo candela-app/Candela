@@ -36,7 +36,7 @@ function AcceptInvitationForm() {
       return;
     }
     if (!token) {
-      setError('This invitation link is missing or incomplete. Ask your clinic to send a new invitation.');
+      setError('This invitation link is missing or incomplete. Ask your clinic or hospital to send a new invitation.');
       return;
     }
     setSubmitting(true);
@@ -60,7 +60,7 @@ function AcceptInvitationForm() {
     return (
       <AuthShell title="Activate account" subtitle="This invitation link is missing or incomplete.">
         <p className="text-sm text-gray-500 text-center">
-          Ask your clinic to resend the invitation, or{' '}
+          Ask your clinic or hospital to resend the invitation, or{' '}
           <Link href="/login" className="text-shell-blue font-semibold hover:underline">
             sign in
           </Link>{' '}
@@ -73,7 +73,7 @@ function AcceptInvitationForm() {
   return (
     <AuthShell
       title="Activate your Kandela account"
-      subtitle="Set a password to finish activating the account your clinician created for you."
+      subtitle="Set a password to finish activating your account."
     >
       {done ? (
         <p className="text-sm text-shell-muted text-center">

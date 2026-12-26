@@ -104,11 +104,25 @@ function HowToPlayVisual({ moduleId }: { moduleId: TherapyModuleId }) {
     case 'peripheral_view':
       return (
         <VisualFrame>
-          <div className="w-[90%] h-[110px] flex items-center justify-between">
-            <div className="w-9 h-9 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center">A</div>
-            <div className="w-4 h-4 rounded-full border-[3px] border-sky-400" />
-            <div className="w-9 h-9 rounded-lg bg-sky-400 text-slate-950 font-black flex items-center justify-center">B</div>
-          </div>
+          <svg width="280" height="120" viewBox="0 0 280 120" aria-hidden>
+            {[14, 192].flatMap((left) =>
+              [0, 1, 2].map((i) => {
+                const x = left + i * 20;
+                const up = i % 2 === 0;
+                return (
+                  <polygon
+                    key={`${left}-${i}`}
+                    points={up ? `${x},78 ${x + 34},78 ${x + 17},48` : `${x},48 ${x + 34},48 ${x + 17},78`}
+                    fill={left === 192 && i === 2 ? '#FFFFFF' : 'none'}
+                    stroke="#475569"
+                    strokeWidth="1.5"
+                  />
+                );
+              }),
+            )}
+            <circle cx="140" cy="63" r="12" fill="none" stroke="#38BDF8" strokeWidth="3" />
+            <circle cx="140" cy="63" r="3.5" fill="#38BDF8" />
+          </svg>
         </VisualFrame>
       );
     case 'number_search':

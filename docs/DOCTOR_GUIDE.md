@@ -27,10 +27,19 @@ graph TD
 
 ## 2. Onboarding Patients
 
-1. Enter patient **Name**, **Phone**, **Email**, and initial **Password**.
-2. Click **Create patient**.
+1. Enter patient **Name**, **Phone** and **Email**. The password is optional.
+2. Click **Create patient**. Without a password, the patient gets an email to set their own.
 3. The patient is automatically linked to the clinician's **DocID** (`origin: doctor_created`).
 4. A success toast confirms patient creation and auto-selects the patient for immediate prescription setup.
+
+---
+
+## 2a. If your hospital changes your membership
+
+- **Suspended:** you cannot open that hospital's patients until the hospital reactivates you.
+- **Ended:** you have left that hospital. To return, accept its new invitation.
+
+Your login, DocID and other hospitals keep working either way.
 
 ---
 
