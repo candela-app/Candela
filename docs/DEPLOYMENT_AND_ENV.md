@@ -171,6 +171,17 @@ npm run seed:admins -w @candela/backend
 
 ---
 
+### Demo hospital
+
+Adds a made-up hospital, Demo Eye Hospital. Its administrator, two doctors and one patient can sign in (`demo.admin`, `demo.doctor`, `demo.doctor2` and `demo.patient`, all `@example.com`), and 14 more patients fill the lists and graphs. Set `DEMO_PASSWORD` in your terminal, never in a file. For a database that is not on your computer, also set `DEMO_ALLOW_REMOTE=yes`.
+
+```bash
+npm run seed:demo -w @candela/backend
+npm run seed:demo -w @candela/backend -- --remove
+```
+
+On the live database, the demo people are counted in the Super Admin reports and graphs until they are removed. The ended doctor memberships and the activity log of the demo hospital are kept, like for any deleted doctor.
+
 ## 8. Outstanding external / environment QA
 
 | Item | Status in docs |
