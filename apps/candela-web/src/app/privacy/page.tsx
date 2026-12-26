@@ -65,7 +65,7 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Security records:</strong> sign-in sessions and a history of important changes made by administrators,
           which doctor opened a patient’s record and when, and the date you agreed to this policy (with the name of the
-          parent or guardian who agreed for a patient).
+          parent or guardian who agreed for a patient). If we call you, we keep the date and a short note.
         </li>
       </ul>
     ),
@@ -91,6 +91,7 @@ const SECTIONS: LegalSection[] = [
           <li>To show you and your care team your progress.</li>
           <li>To send emails you need, such as invitations, password resets and requests to change doctor.</li>
           <li>To answer messages you send us.</li>
+          <li>To call you about using the app, unless you turn calls off.</li>
           <li>To fix problems, prevent misuse and meet legal duties.</li>
         </ul>
         <p>
@@ -110,8 +111,8 @@ const SECTIONS: LegalSection[] = [
             <strong>You</strong> can see your own profile, results and assigned activities.
           </li>
           <li>
-            <strong>Your doctor</strong> can see your profile and results while you are assigned to them. Your profile page
-            lists which doctors opened your record, and when.
+            <strong>Your doctor</strong> can see your profile and results while you are assigned to them. The Privacy
+            page in your account lists which doctors opened your record, and when.
           </li>
           <li>
             <strong>Your hospital’s administrators</strong> can see its patient list, contact details and which doctor
@@ -119,7 +120,9 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong>Kandela administrators</strong> may need access to support the service. Emergency actions they take
-            for a hospital need a written reason and are recorded.
+            for a hospital need a written reason and are recorded. They can see your contact details, your hospital and
+            doctor, your trial dates and when you last practised, so that they can call you about using the app. For a
+            child, they call the parent or guardian. You can turn calls off on the Privacy page in your account.
           </li>
         </ul>
         <p>

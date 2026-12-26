@@ -1,6 +1,8 @@
 'use client';
 
-import type { PatientSummary } from '@candela/shared';
+import { sortByName, type PatientSummary, type TableColumn } from '@candela/shared';
+import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
+import { ColumnHead, FilterNote, NoRows, useTable } from '@/components/common/TableFilter';
 import { CopyButton } from '@/components/ui/CopyButton';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { doctorDisplayName } from './admin-types';
@@ -13,6 +15,14 @@ interface AdminPatientTableProps {
   onResend: (patient: PatientSummary) => void;
 }
 
+const COLUMNS: TableColumn<PatientSummary>[] = [
+  { key: 'name', label: 'Patient', value: (row) => row.name },
+  { key: 'phone', label: 'Phone', value: (row) => row.phone || 'No phone' },
+  { key: 'doctor', label: 'Doctor', value: (row) => (row.doctorId ? doctorDisplayName(row.doctorName ?? '') : 'No doctor') },
+  { key: 'docid', label: 'DocID', value: (row) => row.referralCode || 'No DocID' },
+  { key: 'invitation', label: 'Invitation', value: (row) => (row.accountActivated ? 'Accepted' : 'Not accepted') },
+];
+
 export function AdminPatientTable({
   patients,
   showDoctor = false,
@@ -20,6 +30,7 @@ export function AdminPatientTable({
   resendBusyId,
   onResend,
 }: AdminPatientTableProps) {
+  const table = useTable(sortByName(patients), showDoctor ? COLUMNS : COLUMNS.filter(({ key }) => key !== 'doctor'));
   if (patients.length === 0) {
     return (
       <div className={`${styles.card} p-10 text-center text-[13px] text-[var(--doc-muted)]`}>{emptyMessage}</div>
@@ -27,21 +38,25 @@ export function AdminPatientTable({
   }
 
   return (
+    <>
+    <FilterNote table={table} />
+    <AlphabetList names={table.rows.map(({ name }) => name)} enabled={!table.sort || table.sort.key === 'name'}>
     <div className={`${styles.card} overflow-hidden`}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[13px]">
           <thead className="border-b border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[12px] text-[var(--doc-muted)]">
             <tr>
-              <th scope="col" className="px-5 py-3 font-semibold">Patient</th>
-              <th scope="col" className="hidden px-5 py-3 font-semibold md:table-cell">Phone</th>
-              {showDoctor && <th scope="col" className="hidden px-5 py-3 font-semibold md:table-cell">Doctor</th>}
-              <th scope="col" className="hidden px-5 py-3 font-semibold sm:table-cell">DocID</th>
-              <th scope="col" className="px-5 py-3 text-right font-semibold">Invitation</th>
+              <ColumnHead table={table} column="name" className="px-5 py-3 font-semibold" />
+              <ColumnHead table={table} column="phone" className="hidden px-5 py-3 font-semibold md:table-cell" />
+              {showDoctor && <ColumnHead table={table} column="doctor" className="hidden px-5 py-3 font-semibold md:table-cell" />}
+              <ColumnHead table={table} column="docid" className="hidden px-5 py-3 font-semibold sm:table-cell" />
+              <ColumnHead table={table} column="invitation" className="px-5 py-3 text-right font-semibold" />
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--doc-border)]">
-            {patients.map((p) => (
-              <tr key={p.id} className="transition-colors hover:bg-[var(--doc-surface-subtle)]">
+            <NoRows table={table} />
+            {table.rows.map((p) => (
+              <tr key={p.id} {...letterRow(p.name)} className="transition-colors hover:bg-[var(--doc-surface-subtle)]">
                 <td className="px-5 py-3.5">
                   <p className="font-semibold">{p.name}</p>
                   <p className="break-all text-[12px] text-[var(--doc-muted)]">{p.email}</p>
@@ -100,5 +115,7 @@ export function AdminPatientTable({
         </table>
       </div>
     </div>
+    </AlphabetList>
+    </>
   );
 }

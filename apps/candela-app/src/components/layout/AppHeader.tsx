@@ -49,7 +49,7 @@ export function AppHeader({ extra, leading, onBack, backHref }: AppHeaderProps) 
       if (typeof window !== 'undefined' && window.history.length > 1) {
         router.back();
       } else {
-        router.push('/dashboard?page=settings');
+        router.push('/dashboard?page=doctor');
       }
     }
   };
@@ -59,14 +59,14 @@ export function AppHeader({ extra, leading, onBack, backHref }: AppHeaderProps) 
       <AnnouncementBanners banners={topBanners} onDismiss={dismissBanner} />
 
       <div className="px-[13px] pt-[13px]">
-        <header className="header-glass sticky top-[13px] z-40 mb-[13px] flex h-[55px] flex-row items-center justify-between gap-[8px] rounded-[13px] px-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]">
+        <header className="header-glass sticky top-[13px] z-40 mb-[13px] flex h-[55px] flex-row items-center justify-between gap-[8px] rounded-[13px] px-[21px]">
           <div className="flex min-w-0 flex-1 items-center gap-[8px] overflow-visible">
             {leading}
             {showBack ? (
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-shell-text hover:bg-gray-100 cursor-pointer"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-shell-text hover:bg-shell-hover cursor-pointer"
                 title="Go back"
                 aria-label="Back"
               >
@@ -118,7 +118,7 @@ export function AppHeader({ extra, leading, onBack, backHref }: AppHeaderProps) 
             ) : (
               <Link
                 href="/login"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm active:scale-95"
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-all shadow-sm active:scale-95"
               >
                 Sign in
               </Link>

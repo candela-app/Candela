@@ -62,14 +62,14 @@ const PANEL_BODY_CLASS = 'h-[108px]';
 const WRAP =
   'mx-auto flex w-full max-w-[377px] flex-col gap-[10px]';
 const CARD =
-  'overflow-hidden rounded-[21px] border border-gray-100 bg-slate-900 shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
+  'overflow-hidden rounded-[21px] border border-shell-border bg-slate-900 shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
 
 function SkeletonBar({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-[8px] bg-slate-200/90 ${className}`} />;
 }
 
 const SKELETON_CARD =
-  'overflow-hidden rounded-[21px] border border-gray-100 bg-white shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
+  'overflow-hidden rounded-[21px] border border-shell-border bg-white shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
 
 export function DoctorAccountCardSkeleton() {
   return (

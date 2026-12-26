@@ -15,6 +15,7 @@ import type {
   DoctorOrganizationMembershipView,
 } from '@candela/shared';
 import { DataSource, IsNull, type EntityManager, Repository } from 'typeorm';
+import { HOSPITAL_PAUSED_MESSAGE } from '../common/hospital-pause';
 import { assertSameOrganization } from '../common/org-scope';
 import { lockDoctorOrganizationAnchors, lockDoctorOrganizationMemberships, lockPatientRows } from '../common/doctor-organization-lock';
 import { DoctorOrganizationInvitation } from '../entities/doctor-organization-invitation.entity';
@@ -73,7 +74,10 @@ export class MembershipsService {
         organizationId: patient.organizationId,
         membershipStatus: 'active',
       },
+      relations: ['organization'],
     });
+    // A doctor who also works elsewhere stays signed in, but loses this hospital's records.
+    if (membership?.organization?.pausedAt) throw new ForbiddenException(HOSPITAL_PAUSED_MESSAGE);
     const decision = decideDoctorPatientOrgAccess({
       patientDoctorId: patient.doctorId,
       patientOrganizationId: patient.organizationId,

@@ -106,7 +106,7 @@ export function NotificationBellControl({
         onClick={() => setShowNotifications((prev) => !prev)}
         className={
           buttonClassName ||
-          'relative p-2 rounded-xl border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 transition-all shadow-xs cursor-pointer text-gray-700'
+          'relative p-2 rounded-xl border border-shell-border hover:border-shell-strong bg-white hover:bg-shell-subtle transition-all shadow-xs cursor-pointer text-shell-muted'
         }
         aria-expanded={showNotifications}
         aria-label="Notifications"
@@ -121,13 +121,13 @@ export function NotificationBellControl({
       </button>
 
       {showNotifications && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-gray-200 shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 divide-y divide-gray-100">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-shell-border shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 divide-y divide-shell-border">
           <div className="px-4 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MegaphoneIcon className="w-4 h-4 text-indigo-600" />
-              <span className="text-sm font-bold text-gray-900">Announcements</span>
+              <MegaphoneIcon className="w-4 h-4 text-brand" />
+              <span className="text-sm font-bold text-shell-text">Announcements</span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-soft text-brand">
                   {unreadCount} New
                 </span>
               )}
@@ -136,7 +136,7 @@ export function NotificationBellControl({
               <button
                 type="button"
                 onClick={onMarkAllRead}
-                className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-brand hover:text-brand-hover flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheckIcon className="w-3.5 h-3.5" />
                 Mark all as read
@@ -144,7 +144,7 @@ export function NotificationBellControl({
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
+          <div className="max-h-80 overflow-y-auto divide-y divide-shell-border">
             {announcements.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-gray-400">
                 No active announcements.
@@ -154,8 +154,8 @@ export function NotificationBellControl({
                 <div
                   key={item.id}
                   onClick={() => onMarkRead(item.id)}
-                  className={`p-3.5 hover:bg-gray-50 transition-colors cursor-pointer flex gap-3 ${
-                    !item.isRead ? 'bg-indigo-50/40' : ''
+                  className={`p-3.5 hover:bg-shell-subtle transition-colors cursor-pointer flex gap-3 ${
+                    !item.isRead ? 'bg-brand-soft' : ''
                   }`}
                 >
                   <div className="flex-shrink-0 mt-0.5">
@@ -168,19 +168,19 @@ export function NotificationBellControl({
                         <AlertCircleIcon className="w-3.5 h-3.5" />
                       </span>
                     ) : (
-                      <span className="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                      <span className="w-6 h-6 rounded-lg bg-brand-soft text-brand flex items-center justify-center">
                         <MegaphoneIcon className="w-3.5 h-3.5" />
                       </span>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="text-xs font-bold text-gray-900 truncate">{item.title}</p>
+                      <p className="text-xs font-bold text-shell-text truncate">{item.title}</p>
                       {!item.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-indigo-600 flex-shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-brand flex-shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-gray-600 line-clamp-3 mt-1 whitespace-pre-line">
+                    <p className="text-xs text-shell-muted line-clamp-3 mt-1 whitespace-pre-line">
                       {item.content}
                     </p>
                     <span className="text-[10px] text-gray-400 block mt-1.5">
@@ -249,7 +249,7 @@ export function AccountAvatarControl({
         onClick={() => setShowDropdown((prev) => !prev)}
         className={
           buttonClassName ||
-          'flex items-center gap-1.5 p-1 sm:px-2 sm:py-1 rounded-xl border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 transition-all shadow-xs cursor-pointer active:scale-95'
+          'flex items-center gap-1.5 p-1 sm:px-2 sm:py-1 rounded-xl border border-shell-border hover:border-shell-strong bg-white hover:bg-shell-subtle transition-all shadow-xs cursor-pointer active:scale-95'
         }
         aria-expanded={showDropdown}
         aria-label="Account menu"
@@ -257,7 +257,7 @@ export function AccountAvatarControl({
         <div
           className={
             avatarClassName ||
-            'w-7 h-7 rounded-lg bg-shell-blue text-white font-bold text-xs flex items-center justify-center uppercase select-none'
+            'w-7 h-7 rounded-lg bg-brand text-white font-bold text-xs flex items-center justify-center uppercase select-none'
           }
         >
           {initialLetter || <UserIcon className="w-3.5 h-3.5" />}
@@ -268,14 +268,14 @@ export function AccountAvatarControl({
           </span>
         )}
         <ChevronDownIcon
-          className={`w-3.5 h-3.5 text-gray-500 transition-transform ${
+          className={`w-3.5 h-3.5 text-shell-muted transition-transform ${
             showDropdown ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {showDropdown && (
-        <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-shell-border shadow-xl py-2 z-50 animate-fade-in divide-y divide-gray-100">
+        <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-shell-border shadow-xl py-2 z-50 animate-fade-in divide-y divide-shell-border">
           <div className="px-4 py-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <span
@@ -291,7 +291,7 @@ export function AccountAvatarControl({
                     setShowDropdown(false);
                     onEditPatientName();
                   }}
-                  className="p-1 rounded-lg text-slate-400 hover:text-shell-blue hover:bg-blue-50 transition-colors cursor-pointer flex-shrink-0"
+                  className="p-1 rounded-lg text-slate-400 hover:text-brand hover:bg-brand-soft transition-colors cursor-pointer flex-shrink-0"
                   title="Change patient name"
                   aria-label="Change patient name"
                 >
@@ -299,10 +299,10 @@ export function AccountAvatarControl({
                 </button>
               )}
             </div>
-            <p className="text-xs text-gray-500 truncate" title={session.user.email}>
+            <p className="text-xs text-shell-muted truncate" title={session.user.email}>
               {session.user.email}
             </p>
-            <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+            <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-shell-hover text-[10px] font-bold uppercase tracking-wider text-shell-muted">
               {session.user.role}
             </span>
           </div>
@@ -312,9 +312,9 @@ export function AccountAvatarControl({
               <Link
                 href={profileHref}
                 onClick={() => setShowDropdown(false)}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-shell-muted hover:bg-shell-subtle transition-colors text-left"
               >
-                <UserIcon className="w-4 h-4 text-gray-500" />
+                <UserIcon className="w-4 h-4 text-shell-muted" />
                 My Profile
               </Link>
             </div>

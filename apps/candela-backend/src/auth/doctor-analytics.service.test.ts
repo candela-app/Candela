@@ -73,6 +73,9 @@ function buildService(input: {
       const entry: RecordedQuery = { wheres: [], params: {} };
       sessionQueries.push(entry);
       const qb = {
+        innerJoin() {
+          return qb;
+        },
         select() {
           return qb;
         },
@@ -214,9 +217,12 @@ describe('DoctorAnalyticsService.getCaseload', () => {
 });
 
 describe('DoctorAnalyticsService.getPatientAssignments', () => {
-  it('enforces doctor access and returns current and historical revisions without querying GameSession', async () => {
-    const { service, sessionQueries, wasSessionFindCalled } = buildService({
+  it('enforces doctor access and returns each revision with the practice saved while it was in use', async () => {
+    const { service, sessionQueries } = buildService({
       accessAllowed: true,
+      sessionStats: [
+        { revisionId: 'rev-1', sessionCount: 3, lastSessionAt: new Date('2026-10-20T00:00:00.000Z') },
+      ] as never,
       prescriptions: [{ moduleId: 'rotatory', levels: ['uppercase'] } as Prescription],
       revisions: [
         {
@@ -235,8 +241,8 @@ describe('DoctorAnalyticsService.getPatientAssignments', () => {
     expect(out.current).toEqual([{ moduleId: 'rotatory', levels: ['uppercase'] }]);
     expect(out.revisions).toHaveLength(1);
     expect(out.revisions[0]?.actorLabel).toBe('Asha');
-    expect(sessionQueries).toHaveLength(0);
-    expect(wasSessionFindCalled()).toBe(false);
+    expect(out.revisions[0]).toMatchObject({ sessionCount: 3, lastSessionAt: '2026-10-20T00:00:00.000Z' });
+    expect(sessionQueries[0]?.params).toEqual({ patientId: 'p1' });
   });
 
   it('rejects unauthorized doctor access', async () => {
@@ -244,5 +250,33 @@ describe('DoctorAnalyticsService.getPatientAssignments', () => {
     await expect(service.getPatientAssignments('other-doctor', 'p1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+});
+
+describe('DoctorAnalyticsService.getOwnPlanChanges', () => {
+  it('gives the newest change first, without saying who made it', async () => {
+    const revision = (id: string, from: string, moduleIds: string[]) =>
+      ({
+        id,
+        patientId: 'p1',
+        actorDoctorId: 'doctor-1',
+        effectiveFrom: new Date(from),
+        effectiveTo: null,
+        assignments: moduleIds.map((moduleId) => ({ moduleId, levels: ['numbers'] })),
+      }) as unknown as PrescriptionRevision;
+    const { service } = buildService({
+      accessAllowed: true,
+      revisions: [
+        revision('rev-1', '2026-10-01T00:00:00.000Z', ['sorting']),
+        revision('rev-2', '2026-11-01T00:00:00.000Z', ['sorting', 'rotatory']),
+      ],
+    });
+
+    const out = await service.getOwnPlanChanges('p1');
+    expect(out.map(({ changedAt, isFirst, changes }) => [changedAt, isFirst, changes.map((c) => `${c.kind} ${c.moduleId}`)])).toEqual([
+      ['2026-11-01T00:00:00.000Z', false, ['added rotatory']],
+      ['2026-10-01T00:00:00.000Z', true, ['added sorting']],
+    ]);
+    expect(JSON.stringify(out)).not.toContain('doctor-1');
   });
 });

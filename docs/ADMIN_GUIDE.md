@@ -9,14 +9,32 @@ The admin panel (`/admin`) is where a hospital or clinic manages its doctors, pa
 | Overview | Counts of doctors and patients, and quick actions |
 | Doctors | Search and filter doctors, add a doctor, open a doctor to manage their membership |
 | Patients | Everyone enrolled in the organisation; resend invitations that have not been accepted |
+| Invitations | Doctors and patients who have not opened their account yet; send the invitation again |
 | Transfers | Move a patient to another doctor in the organisation |
+| Insights | The hospital as graphs: practice each day, patients of each doctor, who has stopped, new patients |
+| Patient activity | Who is practising and who has stopped. Dates only; results stay between the patient and their doctor |
+| Reports | Monthly totals with a download for Excel. Counts the patients the organisation has now |
+| Device records | Records from other devices |
+| Announcements | Messages from Kandela |
 | Organisation profile | Contact details, address and logo |
+| Administrators | Add or remove the people who manage this organisation |
+| Activity log | Who changed doctors, administrators and patients' doctors, and when |
+| Help | Short answers to common questions |
+
+Lists of doctors and patients are in alphabetical order. The letters at the side jump to a name.
+
+## Administrators
+
+- Any administrator can add another. The new person gets an email to set their own password.
+- An administrator sees every doctor and patient of the organisation, so add only people you trust.
+- Removing an administrator signs them out at once. Nothing they did is deleted, and they can be added again. You cannot remove yourself.
+- If an organisation has no administrator, the Super Admin can add the first one from the hospital's page.
 
 ## Adding a doctor
 
 1. Open **Doctors → Add doctor**.
-2. Enter a name, phone number with country code (for example `+919876543210`), email and a password of at least 8 characters.
-3. Share the password with the doctor yourself. Their 6-character DocID is created automatically.
+2. Enter a name, phone number with country code (for example `+919876543210`) and email.
+3. The doctor gets an email with a link to set their own password. Their 6-character DocID is created automatically.
 
 Doctors change their own name, phone, email and password. Admins cannot.
 

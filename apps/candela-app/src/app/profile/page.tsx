@@ -7,7 +7,6 @@ import {
   PatientProfileForm,
   PatientProfileFormSkeleton,
 } from '@/components/profile/PatientProfileForm';
-import { RecordAccessList } from '@/components/profile/RecordAccessList';
 import { useAuth } from '@/lib/auth-context';
 import patientShellStyles from '../dashboard/PatientShell.module.css';
 
@@ -46,13 +45,12 @@ export default function PatientProfilePage() {
       />
       <main className="mx-auto max-w-[930px] space-y-[21px] px-[21px] py-[34px]">
         <div>
-          <h1 className="text-[21px] font-semibold text-gray-900">Your identity profile</h1>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">
+          <h1 className="text-[21px] font-semibold text-shell-text">Your identity profile</h1>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
             Complete your details anytime. Games stay available while this is incomplete.
           </p>
         </div>
         {showAuthSkeleton ? <PatientProfileFormSkeleton /> : <PatientProfileForm />}
-        {showAuthSkeleton ? null : <RecordAccessList />}
       </main>
     </div>
   );

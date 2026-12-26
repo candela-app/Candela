@@ -6,7 +6,7 @@
   grid-template-areas:
     "header"
     "main";
-  background-color: var(--bg-main, #F4F7FC);
+  background-color: var(--bg-main, #F5F0E1);
 }
 
 .headerContainer {

@@ -34,8 +34,8 @@ flowchart TB
 | Patient (self-signup) | `/dashboard` | All catalog modules until linked; soft profile prompt; may have null org |
 | Patient (doctor-created / linked) | `/dashboard` | Prescribed modules; soft profile prompt |
 | Doctor | `/doctor` | Patients in active org scopes, prescribe, analytics, profile, org invitations |
-| Hospital Admin | `/admin` | Doctors (add, suspend, end, invite back), org profile, internal transfers, org patients. Cannot edit a doctor's account |
-| Super Admin | `/super-admin` | Organisations, metrics, announcements; sensitive ops need emergency reason |
+| Hospital Admin | `/admin` | Doctors (add, suspend, end, invite back), org profile, internal transfers, org patients, invitations, practice dates (never scores), monthly report, other administrators, activity log. Cannot edit a doctor's account |
+| Super Admin | `/super-admin` | Organisations, patient calls, account recovery, trials, games, platform activity, announcements, audit log, settings status; sensitive ops need a reason. Never sees who works at or attends an organisation, except the organisation name in patient calls |
 
 Mobile mirrors supported workflows (`login`, `dashboard`, `doctor`, `admin`, `super-admin`, profile screens, invitation screens).
 
@@ -165,7 +165,7 @@ Pending invitees **cannot** obtain a normal session via Google alone. Challenge 
 
 ```mermaid
 sequenceDiagram
-  actor Admin as Hospital / Super Admin
+  actor Admin as Hospital Admin
   actor Doc as Invited doctor
   participant API as NestJS
   participant DB as PostgreSQL
@@ -195,6 +195,8 @@ sequenceDiagram
 |---|---|---|
 | `password_reset` | `password_reset_tokens` | Forgot / reset password |
 | `patient_invitation` | same table, different purpose | Patient activation |
+| `doctor_invitation` | same table, different purpose | Doctor sets a first password |
+| `admin_invitation` | same table, different purpose | New hospital's administrator sets a first password |
 | Doctor org invite | `doctor_organization_invitations` | Separate entity |
 
 Password-reset cannot activate an unactivated invitee. Invitation accept rejects `password_reset` tokens. Resend patient invitation invalidates outstanding **patient_invitation** tokens only.
@@ -209,7 +211,7 @@ A signed-in doctor can also change their password with their current one (`POST 
 |---|---|
 | Doctor | `X-Organization-Id` must match an **active** membership for writes such as patient create |
 | Hospital Admin | `users.organization_id` for admin org boundary; patients filtered by `patients.organization_id` |
-| Super Admin | Platform-wide for listed platform routes; sensitive routes need `X-Emergency-Reason` |
+| Super Admin | Platform totals and basic organisation details; no organisation-level doctors, patients or activity. Sensitive routes need `X-Emergency-Reason` |
 
 Doctor–patient clinical access uses membership in **`patients.organization_id`**, never doctor primary alone.
 
@@ -259,6 +261,22 @@ Details and diagram: [ARCHITECTURE.md](./ARCHITECTURE.md) §9.
 | POST | `/api/auth/invitations/accept-google` | Google activate + session |
 | GET/POST | `/api/doctor-organization-invitations/:token/*` | Preview public; accept/decline doctor-auth |
 | GET/PATCH/POST | `/api/me/profile*` | Identity profile |
+| GET | `/api/doctors/me/caseload` | Doctor: own patients' practice, plan and review facts, without scores |
+| GET | `/api/doctors/me/insights` | Doctor: own patients' totals for graphs, without scores |
+| GET | `/api/doctors/me/recent-practice?days=7` | Doctor: one row for each own patient who practised in the last 1, 7 or 30 days, without scores |
+| GET | `/api/doctors/me/recent-practice/:patientId?days=7` | Doctor: that patient's finished games in the same period, up to 15, without scores |
+| PUT | `/api/doctors/me/patients/:id/games-per-day` | Doctor: games suggested each day (1–10) |
+| GET | `/api/me/plan-changes` | Patient: what their doctor changed in their plan |
+| GET | `/api/admin/invitations` | Hospital Admin: accounts not opened yet |
+| GET | `/api/admin/insights` | Hospital Admin: totals for graphs, without games, times of day or scores |
+| GET | `/api/admin/patient-activity` | Hospital Admin: practice dates, without scores |
+| GET | `/api/admin/monthly-report` | Hospital Admin: totals for each month |
+| GET | `/api/admin/activity-log` | Hospital Admin: changes in their organisation |
+| GET/POST | `/api/admin/administrators` | Hospital Admin: list or add administrators |
+| POST | `/api/admin/administrators/:id/invitations/resend` | Hospital Admin: send the invitation again |
+| DELETE | `/api/admin/administrators/:id` | Hospital Admin: remove another administrator |
+| POST | `/api/super-admin/organizations/:id/administrators` | Super Admin: add the first administrator only |
+| GET | `/api/super-admin/insights` | Super Admin: platform totals, never per organisation |
 | POST | `/api/docid/requests` | Patient DocID |
 | POST | `/api/docid/transfers` | Hospital Admin internal |
 | POST | `/api/docid/cross-organization-transfers` | Super Admin + emergency reason |

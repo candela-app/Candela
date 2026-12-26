@@ -12,8 +12,9 @@ import {
 import { CurrentUser } from '../common/current-user.decorator';
 import { Public, Roles } from '../common/decorators';
 import { User } from '../entities/user.entity';
+import { EmergencyAuditService } from '../audit/emergency-audit.service';
 import { AnnouncementsService } from './announcements.service';
-import type { CreateAnnouncementDto } from '@candela/shared';
+import type { AnnouncementItem, CreateAnnouncementDto } from '@candela/shared';
 
 @Controller('api/super-admin/announcements')
 @Roles('super_admin')
@@ -21,7 +22,21 @@ export class SuperAdminAnnouncementsController {
   constructor(
     @Inject(AnnouncementsService)
     private readonly announcementsService: AnnouncementsService,
+    @Inject(EmergencyAuditService) private readonly audit: EmergencyAuditService,
   ) {}
+
+  /** Routine, so it is recorded without asking for a reason. */
+  private async record(actor: User, action: string, item: Pick<AnnouncementItem, 'id' | 'title'>): Promise<void> {
+    await this.audit.record({
+      actor,
+      action,
+      resourceType: 'announcement',
+      resourceId: item.id,
+      reason: null,
+      outcome: 'success',
+      after: { title: item.title },
+    });
+  }
 
   @Get()
   listAll() {
@@ -29,26 +44,35 @@ export class SuperAdminAnnouncementsController {
   }
 
   @Post()
-  create(@CurrentUser() user: User, @Body() dto: CreateAnnouncementDto) {
-    return this.announcementsService.createAnnouncement(dto, user.id);
+  async create(@CurrentUser() user: User, @Body() dto: CreateAnnouncementDto) {
+    const item = await this.announcementsService.createAnnouncement(dto, user.id);
+    await this.record(user, 'create_announcement', item);
+    return item;
   }
 
   @Patch(':id/toggle-active')
-  toggleActive(@Param('id') id: string) {
-    return this.announcementsService.toggleActive(id);
+  async toggleActive(@CurrentUser() user: User, @Param('id') id: string) {
+    const item = await this.announcementsService.toggleActive(id);
+    await this.record(user, 'update_announcement', item);
+    return item;
   }
 
   @Patch(':id')
-  update(
+  async update(
+    @CurrentUser() user: User,
     @Param('id') id: string,
     @Body() dto: Partial<CreateAnnouncementDto>,
   ) {
-    return this.announcementsService.updateAnnouncement(id, dto);
+    const item = await this.announcementsService.updateAnnouncement(id, dto);
+    await this.record(user, 'update_announcement', item);
+    return item;
   }
 
   @Delete(':id')
-  delete(@Param('id') id: string) {
-    return this.announcementsService.deleteAnnouncement(id);
+  async delete(@CurrentUser() user: User, @Param('id') id: string) {
+    const { title } = await this.announcementsService.deleteAnnouncement(id);
+    await this.record(user, 'delete_announcement', { id, title });
+    return { success: true };
   }
 }
 

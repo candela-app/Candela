@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import {
   ORGANIZATION_TYPE_OPTIONS,
+  describeMissingFields,
   type MeProfileResponse,
   type OrganizationIdentityProfile,
 } from '@candela/shared/rn';
@@ -123,7 +124,7 @@ export default function OrganizationProfileScreen() {
         <Text style={{ color: '#6B7280', marginBottom: 8 }}>
           {profile?.completion.profileComplete
             ? 'Complete'
-            : `Missing: ${profile?.completion.missingFields.join(', ') || '…'}`}
+            : `Missing: ${describeMissingFields(profile?.completion.missingFields ?? []) || '…'}`}
         </Text>
         {(
           [

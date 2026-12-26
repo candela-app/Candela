@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { PROFILE_LANGUAGE_OPTIONS, type DoctorIdentityProfile, type MeProfileResponse } from '@candela/shared/rn';
+import { PROFILE_LANGUAGE_OPTIONS, describeMissingFields, type DoctorIdentityProfile, type MeProfileResponse } from '@candela/shared/rn';
 import { AppHeader } from '../src/components/AppHeader';
 import { ProfileCompletionBanner } from '../src/components/ProfileCompletionBanner';
 import { ApiError, api, uploadProfilePhoto } from '../src/lib/api';
@@ -100,7 +100,7 @@ export default function DoctorProfileScreen() {
         <Text style={{ color: '#6B7280', marginBottom: 8 }}>
           {profile?.completion.profileComplete
             ? 'Complete'
-            : `Missing: ${profile?.completion.missingFields.join(', ') || '…'}`}
+            : `Missing: ${describeMissingFields(profile?.completion.missingFields ?? []) || '…'}`}
         </Text>
         {(
           [

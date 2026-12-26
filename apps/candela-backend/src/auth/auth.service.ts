@@ -27,6 +27,7 @@ import {
   lockUserAnchors,
 } from '../common/doctor-organization-lock';
 import { PATIENT_ADVISORY_LOCK_NS, PATIENT_ADVISORY_LOCK_SQL } from '../common/patient-lock';
+import { disabledGameIds } from '../common/disabled-games';
 import { ALL_MODULE_IDS } from '../common/catalog';
 import { ACCESS_MAX_AGE_SEC, clearAuthCookies, REFRESH_COOKIE, REFRESH_MAX_AGE_SEC, setAuthCookies } from '../common/cookies';
 import { generateReferralCode } from '../common/referral-code';
@@ -38,6 +39,7 @@ import { GoogleInvitationChallenge } from '../entities/google-invitation-challen
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { Prescription } from '../entities/prescription.entity';
 import { PrescriptionRevision } from '../entities/prescription-revision.entity';
+import { HOSPITAL_PAUSED_MESSAGE, isStaffOfPausedHospital } from '../common/hospital-pause';
 import { commitPrescriptionRevision, type LivePrescriptionChange, type PrescriptionRevisionStore } from '../prescriptions/commit-prescription-revision';
 import { revisionRecord } from '../prescriptions/revision-record';
 import { RefreshToken } from '../entities/refresh-token.entity';
@@ -73,6 +75,8 @@ const DEFAULT_INVITATION_TTL_HOURS = 72;
 const DEFAULT_GOOGLE_ACCEPT_TTL_MINUTES = 15;
 const FORGOT_PASSWORD_OK = { ok: true as const };
 /** Opaque password-login failure — do not reveal activation / registration state (L4). */
+/** The role each invitation activates. */
+const INVITED_ROLE = { patient_invitation: 'patient', doctor_invitation: 'doctor', admin_invitation: 'admin' } as const;
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
 export type PatientInvitationIssueResult = {
@@ -163,6 +167,15 @@ export class AuthService implements OnModuleInit {
       return FORGOT_PASSWORD_OK;
     }
 
+    await this.sendPasswordReset(user);
+    return FORGOT_PASSWORD_OK;
+  }
+
+  /** For an account that already has a password. Earlier links stop working. */
+  async sendPasswordReset(user: User): Promise<{ emailSent: boolean }> {
+    if (!user.passwordHash) {
+      throw new ConflictException('This account has no password to reset.');
+    }
     await this.passwordResets.update(
       { userId: user.id, purpose: 'password_reset', usedAt: IsNull() },
       { usedAt: new Date() },
@@ -207,7 +220,7 @@ export class AuthService implements OnModuleInit {
       console.log(resetUrl);
     }
 
-    return FORGOT_PASSWORD_OK;
+    return { emailSent };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -582,7 +595,7 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * Public invitation acceptance — sets the first password for an invited patient or doctor.
+   * Public invitation acceptance — sets the first password for an invited patient, doctor or hospital admin.
    * Strictly invitation purposes; never accepts password_reset tokens.
    */
   async acceptPatientInvitation(dto: AcceptPatientInvitationDto): Promise<{ ok: true }> {
@@ -599,7 +612,7 @@ export class AuthService implements OnModuleInit {
       });
       if (
         !row ||
-        (row.purpose !== 'patient_invitation' && row.purpose !== 'doctor_invitation') ||
+        row.purpose === 'password_reset' ||
         row.usedAt != null ||
         row.expiresAt.getTime() < Date.now()
       ) {
@@ -612,20 +625,20 @@ export class AuthService implements OnModuleInit {
         where: { id: row.userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!user || user.role !== (row.purpose === 'doctor_invitation' ? 'doctor' : 'patient')) {
+      if (!user || user.role !== INVITED_ROLE[row.purpose]) {
         throw new BadRequestException(
           'This invitation link is invalid or has expired. Ask your clinic to send a new invitation.',
         );
       }
 
-      if (row.purpose === 'doctor_invitation') {
+      if (row.purpose !== 'patient_invitation') {
         if (user.passwordHash) {
           throw new ConflictException('This account is already activated. Sign in with your password.');
         }
         user.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
         await userRepo.save(user);
         await tokenRepo.update(
-          { userId: user.id, purpose: 'doctor_invitation', usedAt: IsNull() },
+          { userId: user.id, purpose: row.purpose, usedAt: IsNull() },
           { usedAt: new Date() },
         );
         return;
@@ -1123,7 +1136,16 @@ export class AuthService implements OnModuleInit {
   }
 
   async addPrescription(doctorUserId: string, patientId: string, moduleId: string, levels: string[] = []) {
+    if ((await disabledGameIds(this.dataSource.manager)).includes(moduleId)) {
+      throw new ConflictException('Kandela has turned this game off for now, so it cannot be prescribed.');
+    }
     return this.changePrescription(doctorUserId, patientId, { moduleId, levels: levels.slice() });
+  }
+
+  async setGamesPerDay(doctorUserId: string, patientId: string, gamesPerDay: number) {
+    if (!(await this.memberships.doctorCanAccessPatient(doctorUserId, patientId))) return null;
+    await this.patients.update({ userId: patientId, doctorId: doctorUserId }, { gamesPerDay });
+    return this.getOwnedPatient(doctorUserId, patientId);
   }
 
   async removePrescription(doctorUserId: string, patientId: string, moduleId: string) {
@@ -1326,9 +1348,36 @@ export class AuthService implements OnModuleInit {
   }
 
   /** Invalidates earlier links, stores a new one, then emails it. */
-  private async issueDoctorInvitation(user: User, organizationName: string | null): Promise<PatientInvitationIssueResult> {
+  private issueDoctorInvitation(user: User, organizationName: string | null): Promise<PatientInvitationIssueResult> {
+    return this.issueStaffInvitation(user, 'doctor_invitation', organizationName, {
+      subject: 'Activate your Kandela doctor account',
+      kind: 'doctor',
+      intro: `${organizationName ?? 'Your hospital'} has created a Kandela doctor account for you. Set a password to activate it and sign in.`,
+      unexpected: 'If you were not expecting this invitation, contact your hospital and ignore this email.',
+    });
+  }
+
+  /** Lets a hospital's administrator set their own password. */
+  issueAdminInvitation(user: User, organizationName: string): Promise<PatientInvitationIssueResult> {
+    if (user.passwordHash || user.googleId) {
+      throw new ConflictException('This administrator has already activated their account.');
+    }
+    return this.issueStaffInvitation(user, 'admin_invitation', organizationName, {
+      subject: `Set up ${organizationName} on Kandela`,
+      kind: 'administrator',
+      intro: `${organizationName} now has a Kandela account, and you are its administrator. Set a password to activate it and add your doctors.`,
+      unexpected: 'If you were not expecting this invitation, ignore this email.',
+    });
+  }
+
+  private async issueStaffInvitation(
+    user: User,
+    purpose: 'doctor_invitation' | 'admin_invitation',
+    organizationName: string | null,
+    copy: { subject: string; kind: string; intro: string; unexpected: string },
+  ): Promise<PatientInvitationIssueResult> {
     await this.passwordResets.update(
-      { userId: user.id, purpose: 'doctor_invitation', usedAt: IsNull() },
+      { userId: user.id, purpose, usedAt: IsNull() },
       { usedAt: new Date() },
     );
     const rawToken = randomBytes(32).toString('hex');
@@ -1338,7 +1387,7 @@ export class AuthService implements OnModuleInit {
       this.passwordResets.create({
         userId: user.id,
         tokenHash: hashToken(rawToken),
-        purpose: 'doctor_invitation',
+        purpose,
         expiresAt,
         usedAt: null,
       }),
@@ -1348,14 +1397,12 @@ export class AuthService implements OnModuleInit {
     try {
       emailSent = await this.mail.send({
         to: user.email,
-        subject: 'Activate your Kandela doctor account',
+        subject: copy.subject,
         ...renderMail(this.config, {
-          preview: 'Set a password to activate your doctor account.',
-          heading: 'Activate your doctor account',
+          preview: `Set a password to activate your ${copy.kind} account.`,
+          heading: `Activate your ${copy.kind} account`,
           greeting: `Hello ${user.name},`,
-          paragraphs: [
-            `${organizationName ?? 'Your hospital'} has created a Kandela doctor account for you. Set a password to activate it and sign in.`,
-          ],
+          paragraphs: [copy.intro],
           details: [
             ...(organizationName ? [{ label: 'Hospital', value: organizationName }] : []),
             { label: 'Sign-in email', value: user.email },
@@ -1363,7 +1410,7 @@ export class AuthService implements OnModuleInit {
           action: { label: 'Activate account', url: mailLink(this.config, '/accept-invitation', rawToken) },
           notes: [
             `This link works once and expires in ${hoursLabel(ttlHours)}. Do not share it.`,
-            'If you were not expecting this invitation, contact your hospital and ignore this email.',
+            copy.unexpected,
           ],
         }),
       });
@@ -1373,7 +1420,7 @@ export class AuthService implements OnModuleInit {
     return { emailSent, expiresAt: expiresAt.toISOString() };
   }
 
-  private resetTtlHours(): number {
+  resetTtlHours(): number {
     const raw = Number(this.config.get<string>('PASSWORD_RESET_TTL_HOURS'));
     if (!Number.isFinite(raw) || raw <= 0) {
       return DEFAULT_RESET_TTL_HOURS;
@@ -1381,7 +1428,7 @@ export class AuthService implements OnModuleInit {
     return raw;
   }
 
-  private invitationTtlHours(): number {
+  invitationTtlHours(): number {
     const raw = Number(this.config.get<string>('PATIENT_INVITATION_TTL_HOURS'));
     if (!Number.isFinite(raw) || raw <= 0) {
       return DEFAULT_INVITATION_TTL_HOURS;
@@ -1398,6 +1445,15 @@ export class AuthService implements OnModuleInit {
       }
     }
     throw new ConflictException('Could not allocate a unique referral code');
+  }
+
+  /** Signs the person out on every device. Their password stays the same. */
+  async signOutEverywhere(userId: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await lockUserAnchors(manager, [userId]);
+      await manager.query('UPDATE users SET session_version = session_version + 1 WHERE id = $1', [userId]);
+      await manager.getRepository(RefreshToken).update({ userId, revokedAt: IsNull() }, { revokedAt: new Date() });
+    });
   }
 
   /**
@@ -1442,6 +1498,9 @@ export class AuthService implements OnModuleInit {
         current.sessionVersion !== user.sessionVersion
       ) {
         throw new UnauthorizedException('Please sign in again');
+      }
+      if (await isStaffOfPausedHospital(manager, current)) {
+        throw new ForbiddenException(HOSPITAL_PAUSED_MESSAGE);
       }
       await beforeTokens?.(manager, current);
       return this.createTokens(manager, current);
@@ -1514,6 +1573,7 @@ export class AuthService implements OnModuleInit {
           : null,
         patient: null,
         allowedModuleIds: [] as string[],
+        disabledModuleIds: await disabledGameIds(this.dataSource.manager),
       };
     }
     if (target.role === 'patient') {
@@ -1530,7 +1590,10 @@ export class AuthService implements OnModuleInit {
           acc[p.moduleId] = p.levels || [];
           return acc;
         }, {} as Record<string, string[]>) ?? {};
-      const allowedModuleIds = !patient?.doctorId ? [...ALL_MODULE_IDS] : prescribed;
+      const disabledModuleIds = await disabledGameIds(this.dataSource.manager);
+      const allowedModuleIds = (!patient?.doctorId ? [...ALL_MODULE_IDS] : prescribed).filter(
+        (id) => !disabledModuleIds.includes(id),
+      );
       const pendingDocIdRequest = patient
         ? await this.docid.getPendingForPatient(patient.userId)
         : null;
@@ -1549,12 +1612,14 @@ export class AuthService implements OnModuleInit {
               referralCode: patient.doctor?.referralCode ?? null,
               prescribedModuleIds: prescribed,
               prescribedLevels,
+              gamesPerDay: patient.doctorId ? patient.gamesPerDay : null,
               pendingDocIdRequest,
               previousReferralCodes,
               trial: toPatientTrialStatus(patient.trialStartedAt, patient.trialEndsAt),
             }
           : null,
         allowedModuleIds,
+        disabledModuleIds,
       };
     }
     return {
@@ -1645,6 +1710,7 @@ export class AuthService implements OnModuleInit {
       referralCode: patient.doctor?.referralCode ?? null,
       prescribedModuleIds: patient.prescriptions?.map((p) => p.moduleId) ?? [],
       prescribedLevels,
+      gamesPerDay: patient.gamesPerDay ?? null,
       previousReferralCodes: [] as string[],
       accountActivated: patient.accountActivatedAt != null,
     };

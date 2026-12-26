@@ -46,8 +46,8 @@ export function DoctorPeriodControls({
   const [draftTo, setDraftTo] = useState(period.to);
   const [customError, setCustomError] = useState('');
   const primaryButtonClass = tone === 'patient'
-    ? 'border-blue-600 bg-blue-600'
-    : 'border-[var(--doc-primary,#4f46e5)] bg-[var(--doc-primary,#4f46e5)]';
+    ? 'border-brand bg-brand'
+    : 'border-[var(--doc-primary,#2c3e5c)] bg-[var(--doc-primary,#2c3e5c)]';
 
   function handlePreset(preset: InsightPreset) {
     setCustomOpen(false);
@@ -96,7 +96,7 @@ export function DoctorPeriodControls({
             else handlePreset(value as InsightPreset);
           }}
           aria-label="Date range"
-          className="max-w-[132px] rounded-[11px] border border-gray-200 bg-white px-2.5 py-2 text-[12px] font-semibold text-gray-800 sm:hidden"
+          className="max-w-[132px] rounded-[11px] border border-shell-border bg-white px-2.5 py-2 text-[12px] font-semibold text-shell-text sm:hidden"
         >
           {PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           <option value="custom">Custom</option>
@@ -112,7 +112,7 @@ export function DoctorPeriodControls({
                 className={`cursor-pointer rounded-[11px] border px-3 py-1.5 text-[13px] font-semibold transition ${
                   active
                     ? `${primaryButtonClass} text-white`
-                    : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-50'
+                    : 'border-shell-border bg-white text-shell-text hover:bg-shell-subtle'
                 }`}
               >
                 {item.label}
@@ -126,7 +126,7 @@ export function DoctorPeriodControls({
             className={`cursor-pointer rounded-[11px] border px-3 py-1.5 text-[13px] font-semibold transition ${
               choice === 'custom' || customOpen
                 ? `${primaryButtonClass} text-white`
-                : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-50'
+                : 'border-shell-border bg-white text-shell-text hover:bg-shell-subtle'
             }`}
           >
             Custom
@@ -135,30 +135,30 @@ export function DoctorPeriodControls({
       </div>
 
       {customOpen ? (
-        <div className="flex flex-wrap items-end justify-end gap-3 rounded-[11px] border border-gray-200 bg-gray-50/70 p-3">
-          <label className="flex flex-col gap-1 text-[12px] font-semibold text-gray-600">
+        <div className="flex flex-wrap items-end justify-end gap-3 rounded-[11px] border border-shell-border bg-gray-50/70 p-3">
+          <label className="flex flex-col gap-1 text-[12px] font-semibold text-shell-muted">
             From
             <input
               type="date"
               value={draftFrom}
               onChange={(e) => setDraftFrom(e.target.value)}
-              className="rounded-[10px] border border-gray-200 bg-white px-3 py-1.5 text-[13px] text-gray-900"
+              className="rounded-[10px] border border-shell-border bg-white px-3 py-1.5 text-[13px] text-shell-text"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[12px] font-semibold text-gray-600">
+          <label className="flex flex-col gap-1 text-[12px] font-semibold text-shell-muted">
             To
             <input
               type="date"
               value={draftTo}
               onChange={(e) => setDraftTo(e.target.value)}
-              className="rounded-[10px] border border-gray-200 bg-white px-3 py-1.5 text-[13px] text-gray-900"
+              className="rounded-[10px] border border-shell-border bg-white px-3 py-1.5 text-[13px] text-shell-text"
             />
           </label>
           <button
             type="button"
             onClick={handleApplyCustom}
             disabled={!draftFrom || !draftTo}
-            className={`cursor-pointer rounded-[10px] ${tone === 'patient' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[var(--doc-primary,#4f46e5)] hover:opacity-95'} px-3.5 py-2 text-[13px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
+            className={`cursor-pointer rounded-[10px] ${tone === 'patient' ? 'bg-brand hover:bg-brand-hover' : 'bg-[var(--doc-primary,#2c3e5c)] hover:opacity-95'} px-3.5 py-2 text-[13px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Apply
           </button>

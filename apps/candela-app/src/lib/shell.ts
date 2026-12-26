@@ -1,16 +1,3 @@
-/** Website shell tokens — mirrored from mobile theme / dashboard MODULE_CARDS. */
-
-export const shellColors = {
-  page: '#F4F7FC',
-  white: '#FFFFFF',
-  ink: '#1A1A1A',
-  text: '#111827',
-  muted: '#6B7280',
-  border: '#E5E7EB',
-  blue: '#2563EB',
-  red: '#DC2626',
-} as const;
-
 export type ModuleCard = {
   uiId: string;
   title: string;

@@ -63,9 +63,9 @@ function DecisionBody({ decision }: { decision: Decision }) {
   return (
     <AuthShell title={title} subtitle={detail}>
       {status === 'working' ? (
-        <p className="text-sm text-gray-500">Working…</p>
+        <p className="text-sm text-shell-muted">Working…</p>
       ) : (
-        <Link href="/login" className="text-sm font-semibold text-blue-600 hover:underline">
+        <Link href="/login" className="text-sm font-semibold text-brand hover:underline">
           Continue to sign in
         </Link>
       )}

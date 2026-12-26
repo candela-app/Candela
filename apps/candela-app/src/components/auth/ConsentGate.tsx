@@ -2,6 +2,10 @@
 
 import {
   GUARDIAN_RELATIONSHIP_OPTIONS,
+  PHONE_ERROR_MESSAGE,
+  birthDateProblem,
+  isE164Phone,
+  normalizePhoneInput,
   type ConsentGivenBy,
   type ConsentStatus,
   type GiveConsentRequest,
@@ -12,7 +16,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { WEBSITE_URL } from '@/lib/website-url';
 
-const LINK = 'font-semibold text-shell-blue underline underline-offset-2';
+const LINK = 'font-semibold text-brand underline underline-offset-2';
 
 function PolicyLinks() {
   return (
@@ -46,17 +50,21 @@ function Choice({
         name={type === 'radio' ? 'consent-given-by' : undefined}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-1 size-4 shrink-0 accent-blue-600"
+        className="mt-1 size-4 shrink-0 accent-brand"
       />
       <span>{children}</span>
     </label>
   );
 }
 
-/** Asks each signed-in person once per wording version, however their account was created. */
+/**
+ * Asks each signed-in person once per wording version, however their account was created.
+ * A patient first gives a missing date of birth, which decides who may agree, and then a missing phone number.
+ */
 export function ConsentGate({ children }: { children: ReactNode }) {
   const { session } = useAuth();
-  const [pending, setPending] = useState<{ userId: string; version: string } | null>(null);
+  const [pending, setPending] = useState<{ userId: string; status: ConsentStatus } | null>(null);
+  const [changingBirthDate, setChangingBirthDate] = useState(false);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
@@ -65,7 +73,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
     // A failed check lets the person continue; they are asked on their next visit.
     api<ConsentStatus>('/api/me/consent').then(
       (status) => {
-        if (!cancelled) setPending(status.required ? { userId, version: status.version } : null);
+        if (!cancelled) setPending({ userId, status });
       },
       () => undefined,
     );
@@ -74,19 +82,157 @@ export function ConsentGate({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  if (!session || pending?.userId !== userId) return <>{children}</>;
+  if (!session || !userId || pending?.userId !== userId) return <>{children}</>;
+  const { status } = pending;
+  const update = (next: ConsentStatus) => setPending({ userId, status: next });
+  if (status.birthDateRequired || changingBirthDate) {
+    return (
+      <BirthDateForm
+        onDone={(next) => {
+          setChangingBirthDate(false);
+          update(next);
+        }}
+      />
+    );
+  }
+  if (status.required) {
+    return (
+      <ConsentForm
+        isPatient={session.user.role === 'patient'}
+        version={status.version}
+        guardianRequired={status.guardianRequired}
+        onChangeBirthDate={() => setChangingBirthDate(true)}
+        onDone={update}
+      />
+    );
+  }
+  if (status.phoneRequired) return <PhoneForm onDone={() => setPending(null)} />;
+  return <>{children}</>;
+}
+
+function BirthDateForm({ onDone }: { onDone: (status: ConsentStatus) => void }) {
+  const { logout } = useAuth();
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    const problem = birthDateProblem(value);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await api('/api/me/profile', { method: 'PATCH', body: JSON.stringify({ dateOfBirth: value }) });
+      onDone(await api<ConsentStatus>('/api/me/consent'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'We could not save the date of birth. Please try again.');
+      setSaving(false);
+    }
+  };
+
   return (
-    <ConsentForm
-      isPatient={session.user.role === 'patient'}
-      version={pending.version}
-      onDone={() => setPending(null)}
-    />
+    <AuthShell title="Patient’s date of birth" subtitle="We need this for every patient. For a child, enter the child’s date of birth, not yours.">
+      <form onSubmit={submit} noValidate>
+        <label className="mb-4 block text-sm font-semibold text-shell-text">
+          Date of birth
+          <input
+            type="date"
+            value={value}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(event) => setValue(event.target.value)}
+            autoComplete="bday"
+            required
+            className="mt-2 min-h-[52px] w-full rounded-xl border border-shell-border bg-white px-3 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+        </label>
+        {error ? (
+          <p role="alert" className="mb-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
+        ) : null}
+        <PrimaryButton disabled={!value || saving}>{saving ? 'Saving…' : 'Save and continue'}</PrimaryButton>
+      </form>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        className="mt-3 w-full py-2 text-sm font-semibold text-shell-muted hover:text-shell-text"
+      >
+        Sign out
+      </button>
+    </AuthShell>
   );
 }
 
-function ConsentForm({ isPatient, version, onDone }: { isPatient: boolean; version: string; onDone: () => void }) {
+function PhoneForm({ onDone }: { onDone: () => void }) {
   const { logout } = useAuth();
-  const [givenBy, setGivenBy] = useState<ConsentGivenBy | null>(isPatient ? null : 'staff');
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    const phone = normalizePhoneInput(value);
+    if (!isE164Phone(phone)) {
+      setError(PHONE_ERROR_MESSAGE);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await api('/api/me/profile', { method: 'PATCH', body: JSON.stringify({ phone }) });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'We could not save your number. Please try again.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Add your phone number" subtitle="We need a number for every account. For a child, enter the parent’s or guardian’s number.">
+      <form onSubmit={submit} noValidate>
+        <Field label="Phone" type="tel" value={value} onChange={setValue} autoComplete="tel" />
+        <p className="mb-4 text-xs leading-5 text-shell-muted">
+          Kandela may call you about using the app. You can turn this off on the Privacy page.
+        </p>
+        {error ? (
+          <p role="alert" className="mb-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
+        ) : null}
+        <PrimaryButton disabled={!value.trim() || saving}>{saving ? 'Saving…' : 'Save and continue'}</PrimaryButton>
+      </form>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        className="mt-3 w-full py-2 text-sm font-semibold text-shell-muted hover:text-shell-text"
+      >
+        Sign out
+      </button>
+    </AuthShell>
+  );
+}
+
+function ConsentForm({
+  isPatient,
+  version,
+  guardianRequired,
+  onChangeBirthDate,
+  onDone,
+}: {
+  isPatient: boolean;
+  version: string;
+  guardianRequired: boolean;
+  onChangeBirthDate: () => void;
+  onDone: (status: ConsentStatus) => void;
+}) {
+  const { logout } = useAuth();
+  const [givenBy, setGivenBy] = useState<ConsentGivenBy | null>(isPatient ? (guardianRequired ? 'guardian' : null) : 'staff');
   const [guardianName, setGuardianName] = useState('');
   const [guardianRelationship, setGuardianRelationship] = useState('');
   const [agreesTerms, setAgreesTerms] = useState(false);
@@ -112,8 +258,7 @@ function ConsentForm({ isPatient, version, onDone }: { isPatient: boolean; versi
       ...(byGuardian ? { guardianName: guardianName.trim(), guardianRelationship } : {}),
     };
     try {
-      await api<ConsentStatus>('/api/me/consent', { method: 'POST', body: JSON.stringify(body) });
-      onDone();
+      onDone(await api<ConsentStatus>('/api/me/consent', { method: 'POST', body: JSON.stringify(body) }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'We could not save your answer. Please try again.');
       setSaving(false);
@@ -123,7 +268,14 @@ function ConsentForm({ isPatient, version, onDone }: { isPatient: boolean; versi
   return (
     <AuthShell title="Before you continue" subtitle="Please read this and tell us if you agree.">
       <form onSubmit={submit}>
-        {isPatient ? (
+        {guardianRequired ? (
+          <p className="mb-4 text-sm leading-6 text-shell-text">
+            The patient is under 18, so a parent or legal guardian must agree.{' '}
+            <button type="button" onClick={onChangeBirthDate} className={LINK}>
+              Change the date of birth
+            </button>
+          </p>
+        ) : isPatient ? (
           <fieldset className="mb-4">
             <legend className="mb-1 text-sm font-bold text-shell-text">Who is agreeing?</legend>
             <Choice type="radio" checked={givenBy === 'self'} onChange={() => setGivenBy('self')}>
@@ -143,7 +295,7 @@ function ConsentForm({ isPatient, version, onDone }: { isPatient: boolean; versi
               <select
                 value={guardianRelationship}
                 onChange={(event) => setGuardianRelationship(event.target.value)}
-                className="mt-2 min-h-[52px] w-full rounded-xl border border-shell-border bg-white px-3 text-sm outline-none focus:border-shell-blue focus:ring-2 focus:ring-shell-blue/20"
+                className="mt-2 min-h-[52px] w-full rounded-xl border border-shell-border bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
               >
                 <option value="">Choose one</option>
                 {GUARDIAN_RELATIONSHIP_OPTIONS.map((option) => (
@@ -166,6 +318,12 @@ function ConsentForm({ isPatient, version, onDone }: { isPatient: boolean; versi
               : 'I will open only the patient records I need for my work, and I will make sure consent is given before a patient is added.'}
           </Choice>
         </div>
+
+        {isPatient ? (
+          <p className="mb-4 text-sm leading-6 text-shell-text">
+            Kandela may call you about using the app. You can turn this off on the Privacy page.
+          </p>
+        ) : null}
 
         {isPatient ? (
           <p className="mb-4 text-xs leading-5 text-shell-muted">

@@ -1,28 +1,33 @@
 .doctorShell {
-  --doc-bg: #f6f5fc;
+  --doc-bg: #f5f0e1;
   --doc-surface: #ffffff;
-  --doc-surface-subtle: #faf9fe;
-  --doc-surface-hover: #f2f0fb;
-  --doc-primary: #4f46e5;
-  --doc-primary-hover: #4338ca;
-  --doc-primary-soft: #eef2ff;
-  --doc-primary-border: #c7d2fe;
-  --doc-border: #e6e3f3;
-  --doc-border-strong: #d5d0ea;
-  --doc-text: #141937;
-  --doc-muted: #5c647d;
-  --doc-muted-soft: #858ca4;
+  --doc-surface-subtle: #faf8f1;
+  --doc-surface-hover: #f3eee0;
+  --doc-primary: #2c3e5c;
+  --doc-accent: #2c3e5c;
+  --doc-accent-hover: #1f2d45;
+  --doc-on-accent: #ffffff;
+  /* Too light for text or charts on white. Only for small highlights, with navy on it or beside navy. */
+  --doc-highlight: #e0a93a;
+  --doc-primary-hover: #1f2d45;
+  --doc-primary-soft: #edf0f5;
+  --doc-primary-border: #c3ccda;
+  --doc-border: #e4dcc6;
+  --doc-border-strong: #cfc5a9;
+  --doc-text: #1c2738;
+  --doc-muted: #5f6470;
+  --doc-muted-soft: #666b77;
   --doc-success-bg: #ecfdf5;
   --doc-success-text: #047857;
   --doc-success-border: #a7f3d0;
-  --doc-warning-bg: #fffbeb;
-  --doc-warning-text: #b45309;
-  --doc-warning-border: #fde68a;
-  --doc-error-bg: #fef2f2;
-  --doc-error-text: #b91c1c;
-  --doc-error-border: #fecaca;
+  --doc-warning-bg: #ffedd5;
+  --doc-warning-text: #9a3412;
+  --doc-warning-border: #fdba74;
+  --doc-error-bg: #fef3f2;
+  --doc-error-text: #b42318;
+  --doc-error-border: #fecdca;
   --doc-shadow-card: 0 12px 32px -14px rgba(15, 23, 42, 0.24);
-  --doc-shadow-hover: 0 14px 34px -14px rgba(79, 70, 229, 0.24);
+  --doc-shadow-hover: 0 14px 34px -14px rgba(44, 62, 92, 0.24);
 
   min-height: 100dvh;
   background-color: var(--doc-bg);
@@ -36,6 +41,11 @@
 
 .doctorShell :where(button, input, select, textarea) {
   font-family: inherit;
+}
+
+/* Keeps every page in the same place, with or without a scrollbar. Not for patient pages, which scroll inside. */
+html:has(.steadyPage) {
+  scrollbar-gutter: stable;
 }
 
 .layoutFrame {
@@ -165,13 +175,84 @@
 }
 
 .navItemActive {
-  background: var(--doc-primary);
-  color: #ffffff;
+  background: var(--doc-accent);
+  color: var(--doc-on-accent);
 }
 
 .navItemActive:hover {
-  background: var(--doc-primary-hover);
-  color: #ffffff;
+  background: var(--doc-accent-hover);
+  color: var(--doc-on-accent);
+}
+
+.rowLink {
+  border-radius: 10px;
+  transition: background-color 150ms ease;
+}
+
+.rowLink:hover {
+  background: var(--doc-surface-subtle);
+}
+
+.rowLink:focus-visible {
+  outline: 2px solid var(--doc-primary);
+}
+
+/* A long menu scrolls inside itself, so Sign out stays in view. */
+.navScroll {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.navScroll::-webkit-scrollbar {
+  display: none;
+}
+
+.navFade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 56px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.navFadeOn {
+  opacity: 1;
+}
+
+.navFadeTop {
+  top: 0;
+  height: 32px;
+  background: linear-gradient(to bottom, var(--doc-surface), transparent);
+}
+
+.navFadeBottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--doc-surface) 25%, transparent);
+}
+
+.navMore {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  transform: translateX(-50%);
+  border: 1px solid var(--doc-border-strong);
+  border-radius: 999px;
+  background: var(--doc-surface);
+  color: var(--doc-primary);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+}
+
+.navMore:hover {
+  background: var(--doc-primary-soft);
 }
 
 /* Tooltip shown on hover/focus when desktop sidebar is collapsed */
@@ -185,7 +266,7 @@
   left: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
-  background: #141937;
+  background: var(--doc-text);
   color: #ffffff;
   font-family: var(--font-poppins), 'Poppins', var(--font-main), system-ui, sans-serif;
   font-size: 12px;
@@ -213,8 +294,8 @@
   justify-content: center;
   gap: 8px;
   border-radius: 10px;
-  background: var(--doc-primary);
-  color: #ffffff;
+  background: var(--doc-accent);
+  color: var(--doc-on-accent);
   font-size: 13px;
   font-weight: 600;
   padding: 9px 15px;
@@ -223,7 +304,7 @@
 }
 
 .primaryBtn:hover:not(:disabled) {
-  background: var(--doc-primary-hover);
+  background: var(--doc-accent-hover);
 }
 
 .primaryBtn:disabled {

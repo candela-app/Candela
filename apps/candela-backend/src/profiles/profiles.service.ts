@@ -7,12 +7,12 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  birthDateProblem,
   emptyToNull,
   isDisallowedClientStoragePath,
+  PHONE_ERROR_MESSAGE,
   isE164Phone,
-  isFutureIsoDate,
   isHttpsUrl,
-  isIsoDateString,
   missingDoctorIdentityFields,
   missingOrganizationIdentityFields,
   missingPatientIdentityFields,
@@ -153,13 +153,19 @@ export class ProfilesService {
     const user = patient.user;
 
     if (dto.name !== undefined) user.name = dto.name.trim();
-    if (dto.phone !== undefined) user.phone = this.requireE164OrNull(dto.phone, 'phone');
+    if (dto.phone !== undefined) {
+      const phone = this.requireE164OrNull(dto.phone);
+      if (!phone && user.phone) throw new BadRequestException('A phone number is required. You can change it, but not remove it.');
+      user.phone = phone;
+    }
 
     if (dto.dateOfBirth !== undefined) {
       const dob = emptyToNull(dto.dateOfBirth);
-      if (dob && (!isIsoDateString(dob) || isFutureIsoDate(dob))) {
-        throw new BadRequestException('dateOfBirth must be a real past calendar date (YYYY-MM-DD)');
+      if (!dob && patient.dateOfBirth) {
+        throw new BadRequestException('A date of birth is required. You can change it, but not remove it.');
       }
+      const problem = dob && birthDateProblem(dob);
+      if (problem) throw new BadRequestException(problem);
       patient.dateOfBirth = dob;
     }
     if (dto.gender !== undefined) patient.gender = emptyToNull(dto.gender);
@@ -172,7 +178,7 @@ export class ProfilesService {
     }
     if (dto.guardianName !== undefined) patient.guardianName = emptyToNull(dto.guardianName);
     if (dto.guardianPhone !== undefined) {
-      patient.guardianPhone = this.requireE164OrNull(dto.guardianPhone, 'guardianPhone');
+      patient.guardianPhone = this.requireE164OrNull(dto.guardianPhone);
     }
     if (dto.guardianRelationship !== undefined) {
       patient.guardianRelationship = emptyToNull(dto.guardianRelationship);
@@ -202,7 +208,7 @@ export class ProfilesService {
     const user = doctor.user;
 
     if (dto.name !== undefined) user.name = dto.name.trim();
-    if (dto.phone !== undefined) user.phone = this.requireE164OrNull(dto.phone, 'phone');
+    if (dto.phone !== undefined) user.phone = this.requireE164OrNull(dto.phone);
     if (dto.professionalTitle !== undefined) doctor.professionalTitle = emptyToNull(dto.professionalTitle);
     if (dto.specialization !== undefined) doctor.specialization = emptyToNull(dto.specialization);
     if (dto.preferredLanguage !== undefined) doctor.preferredLanguage = emptyToNull(dto.preferredLanguage);
@@ -248,7 +254,7 @@ export class ProfilesService {
       org.contactEmail = email ? email.toLowerCase() : null;
     }
     if (dto.organizationType !== undefined) org.organizationType = emptyToNull(dto.organizationType);
-    if (dto.contactPhone !== undefined) org.contactPhone = this.requireE164OrNull(dto.contactPhone, 'contactPhone');
+    if (dto.contactPhone !== undefined) org.contactPhone = this.requireE164OrNull(dto.contactPhone);
     if (dto.addressLine1 !== undefined) org.addressLine1 = emptyToNull(dto.addressLine1);
     if (dto.addressLine2 !== undefined) org.addressLine2 = emptyToNull(dto.addressLine2);
     if (dto.city !== undefined) org.city = emptyToNull(dto.city);
@@ -445,11 +451,11 @@ export class ProfilesService {
     }
   }
 
-  private requireE164OrNull(value: string | null, field: string): string | null {
+  private requireE164OrNull(value: string | null): string | null {
     const normalized = normalizePhoneInput(value);
     if (normalized == null) return null;
     if (!isE164Phone(normalized)) {
-      throw new BadRequestException(`${field} must be an E.164 number (e.g. +919876543210)`);
+      throw new BadRequestException(PHONE_ERROR_MESSAGE);
     }
     return normalized;
   }

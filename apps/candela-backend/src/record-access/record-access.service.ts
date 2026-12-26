@@ -5,8 +5,8 @@ import { In, Repository } from 'typeorm';
 import { RecordAccessLog } from '../entities/record-access-log.entity';
 import { User } from '../entities/user.entity';
 
-/** One page makes several requests. Repeats inside this window count as the same visit. */
-export const SAME_VISIT_MS = 30 * 60 * 1000;
+/** One page makes several requests at once. Repeats inside this window count as the same opening. */
+export const SAME_VISIT_MS = 60 * 1000;
 const LIST_LIMIT = 50;
 
 @Injectable()

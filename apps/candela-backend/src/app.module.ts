@@ -10,6 +10,7 @@ import { ErrorsModule } from './errors/errors.module';
 import { FamiliarFacesModule } from './familiar-faces/familiar-faces.module';
 import { GameSessionsModule } from './game-sessions/game-sessions.module';
 import { OperationsModule } from './operations/operations.module';
+import { HospitalAdminModule } from './hospital-admin/hospital-admin.module';
 import { HistoricalRecordsModule } from './entities/historical-records.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -46,6 +47,7 @@ loadBackendEnv();
     ProfilesModule,
     MembershipsModule,
     SuperAdminModule,
+    HospitalAdminModule,
     AnnouncementsModule,
     DocIdModule,
     FamiliarFacesModule,

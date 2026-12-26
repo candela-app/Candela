@@ -10,30 +10,33 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from '../auth/auth.service';
 import { CaseloadAnalyticsQueryDto, DoctorAnalyticsService } from '../auth/doctor-analytics.service';
+import { DoctorCaseloadService } from '../auth/doctor-caseload.service';
 import { DoctorDashboardService } from '../auth/doctor-dashboard.service';
 import { EmergencyAuditService } from '../audit/emergency-audit.service';
 import { PrescriptionAnalyticsService, PrescriptionPeriodQueryDto } from '../prescriptions/prescription-analytics.service';
-import { CreateAccountDto, CreatePatientDto, AddPrescriptionDto, UpdateDoctorDto } from '../auth/dto';
+import { CreateAccountDto, CreatePatientDto, AddPrescriptionDto, GamesPerDayDto, UpdateDoctorDto } from '../auth/dto';
 import { isTherapyModuleId } from '../common/catalog';
 import { CurrentUser } from '../common/current-user.decorator';
 import { Roles } from '../common/decorators';
 import { readEmergencyReason, requireEmergencyReason } from '../common/emergency-access';
 import { User } from '../entities/user.entity';
-import { adminOrganizationScope } from '../common/org-scope';
+import { hospitalOf } from '../common/org-scope';
 import { RepairPatientOrganizationDto } from '../docid/docid.dto';
 import { MembershipsService } from '../memberships/memberships.service';
 import { requireOrganizationScopeHeader } from '../memberships/organization-scope';
 import { LogsRecordAccess } from '../record-access/record-access.interceptor';
 import { ProfilesService } from '../profiles/profiles.service';
 
+/** Hospital administrators only. Super Admin must not see who works at or attends a hospital. */
 @Controller('api/admin')
-@Roles('super_admin', 'admin')
+@Roles('admin')
 export class AdminController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
@@ -41,165 +44,63 @@ export class AdminController {
     @Inject(EmergencyAuditService) private readonly emergencyAudit: EmergencyAuditService,
   ) {}
 
-  private async withSaEmergency<T>(
-    user: User,
-    req: Request,
-    meta: {
-      action: string;
-      resourceType: string;
-      resourceId?: string | null;
-      organizationId?: string | null;
-      notify?: boolean;
-    },
-    run: () => Promise<T>,
-  ): Promise<T> {
-    if (user.role !== 'super_admin') {
-      return run();
-    }
-    const reason = requireEmergencyReason(user, readEmergencyReason(req));
-    try {
-      const result = await run();
-      await this.emergencyAudit.record({
-        actor: user,
-        organizationId: meta.organizationId,
-        resourceType: meta.resourceType,
-        resourceId: meta.resourceId,
-        action: meta.action,
-        reason,
-        outcome: 'success',
-        notifyHospitalAdmins: Boolean(meta.notify && meta.organizationId),
-      });
-      return result;
-    } catch (err) {
-      await this.emergencyAudit.record({
-        actor: user,
-        organizationId: meta.organizationId,
-        resourceType: meta.resourceType,
-        resourceId: meta.resourceId,
-        action: meta.action,
-        reason,
-        outcome: 'failure',
-        errorMessage: err instanceof Error ? err.message : 'failed',
-      });
-      throw err;
-    }
-  }
-
   @Post('doctors')
-  createDoctor(@CurrentUser() user: User, @Req() req: Request, @Body() dto: CreateAccountDto) {
-    const organizationId = user.role === 'super_admin'
-      ? user.organizationId
-      : adminOrganizationScope(user);
-    return this.withSaEmergency(
-      user,
-      req,
-      {
-        action: 'create_doctor',
-        resourceType: 'doctor',
-        organizationId,
-        notify: true,
-      },
-      () => this.auth.createDoctor(dto, user.id, organizationId),
-    );
+  createDoctor(@CurrentUser() user: User, @Body() dto: CreateAccountDto) {
+    return this.auth.createDoctor(dto, user.id, hospitalOf(user));
   }
 
   @Get('doctors')
-  listDoctors(@CurrentUser() user: User, @Req() req: Request) {
-    const organizationId = adminOrganizationScope(user);
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'list_doctors', resourceType: 'doctor' },
-      () => this.auth.listDoctors(organizationId),
-    );
+  listDoctors(@CurrentUser() user: User) {
+    return this.auth.listDoctors(hospitalOf(user));
   }
 
   @Post('doctors/:id/invitations/resend')
-  resendDoctorInvitation(@CurrentUser() user: User, @Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const organizationId = adminOrganizationScope(user);
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'resend_doctor_invitation', resourceType: 'doctor', resourceId: id },
-      () => this.auth.resendDoctorInvitation(user, id, organizationId),
-    );
+  resendDoctorInvitation(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.resendDoctorInvitation(user, id, hospitalOf(user));
   }
 
-  /** Always refused. Kept so installed clients get a clear message and Super Admin attempts are logged. */
+  /** Always refused. Kept so installed clients get a clear message. */
   @Patch('doctors/:id')
-  updateDoctor(
-    @CurrentUser() user: User,
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Body() _dto: UpdateDoctorDto,
-  ) {
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'update_doctor', resourceType: 'doctor', resourceId: id, notify: true },
-      () => this.auth.updateDoctor(),
-    );
+  updateDoctor(@Param('id') _id: string, @Body() _dto: UpdateDoctorDto) {
+    return this.auth.updateDoctor();
   }
 
+  /** The one Super Admin route here: a doctor's account belongs to no single hospital. */
   @Delete('doctors/:id')
   @Roles('super_admin')
   deleteDoctor(@CurrentUser() user: User, @Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'delete_doctor', resourceType: 'doctor', resourceId: id, notify: true },
+    return this.emergencyAudit.run(
+      {
+        actor: user,
+        resourceType: 'doctor',
+        resourceId: id,
+        action: 'delete_doctor',
+        reason: requireEmergencyReason(user, readEmergencyReason(req)),
+      },
       () => this.auth.deleteDoctor(user, id),
     );
   }
 
   @Get('patients')
-  listPatients(@CurrentUser() user: User, @Req() req: Request) {
-    const organizationId = adminOrganizationScope(user);
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'list_patients', resourceType: 'patient' },
-      () => this.auth.listAllPatients(organizationId),
-    );
+  listPatients(@CurrentUser() user: User) {
+    return this.auth.listAllPatients(hospitalOf(user));
   }
 
   /** Ownership repair — admin may only set their own organisation; no primary fallback. */
   @Post('patients/:patientId/organization')
   repairPatientOrganization(
     @CurrentUser() user: User,
-    @Req() req: Request,
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body() dto: RepairPatientOrganizationDto,
   ) {
-    return this.withSaEmergency(
-      user,
-      req,
-      {
-        action: 'repair_patient_organization',
-        resourceType: 'patient',
-        resourceId: patientId,
-        organizationId: dto.organizationId,
-        notify: true,
-      },
-      () => this.memberships.repairPatientOrganization(user, patientId, dto.organizationId),
-    );
+    return this.memberships.repairPatientOrganization(user, patientId, dto.organizationId);
   }
 
   @Post('patients/:patientId/invitations/resend')
-  resendPatientInvitation(
-    @CurrentUser() user: User,
-    @Req() req: Request,
-    @Param('patientId', ParseUUIDPipe) patientId: string,
-  ) {
-    return this.withSaEmergency(
-      user,
-      req,
-      { action: 'resend_patient_invitation', resourceType: 'patient', resourceId: patientId },
-      () => this.auth.resendPatientInvitation(user, patientId),
-    );
+  resendPatientInvitation(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
+    return this.auth.resendPatientInvitation(user, patientId);
   }
 }
-
 
 @Controller('api/doctors/me')
 @Roles('doctor')
@@ -208,6 +109,7 @@ export class DoctorController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(DoctorAnalyticsService) private readonly doctorAnalytics: DoctorAnalyticsService,
     @Inject(DoctorDashboardService) private readonly dashboard: DoctorDashboardService,
+    @Inject(DoctorCaseloadService) private readonly caseloads: DoctorCaseloadService,
     @Inject(PrescriptionAnalyticsService) private readonly prescriptionAnalytics: PrescriptionAnalyticsService,
     @Inject(ProfilesService) private readonly profiles: ProfilesService,
   ) {}
@@ -218,6 +120,31 @@ export class DoctorController {
     @Query() query: CaseloadAnalyticsQueryDto,
   ) {
     return this.doctorAnalytics.getCaseload(user.id, query);
+  }
+
+  @Get('caseload')
+  caseload(@CurrentUser() user: User, @Query('timeZone') timeZone?: string) {
+    return this.caseloads.caseload(user.id, timeZone);
+  }
+
+  @Get('insights')
+  insights(@CurrentUser() user: User, @Query('timeZone') timeZone?: string) {
+    return this.caseloads.insights(user.id, timeZone);
+  }
+
+  @Get('recent-practice')
+  recentPractice(@CurrentUser() user: User, @Query('days') days?: string, @Query('timeZone') timeZone?: string) {
+    return this.caseloads.recentPractice(user.id, days, timeZone);
+  }
+
+  @Get('recent-practice/:patientId')
+  patientPractice(
+    @CurrentUser() user: User,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Query('days') days?: string,
+    @Query('timeZone') timeZone?: string,
+  ) {
+    return this.caseloads.patientPractice(user.id, patientId, days, timeZone);
   }
 
   @Get('dashboard-summary')
@@ -293,6 +220,19 @@ export class DoctorController {
     return patient;
   }
 
+  @Put('patients/:patientId/games-per-day')
+  async setGamesPerDay(
+    @CurrentUser() user: User,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Body() body: GamesPerDayDto,
+  ) {
+    const patient = await this.auth.setGamesPerDay(user.id, patientId, body.gamesPerDay);
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+    return patient;
+  }
+
   @Delete('patients/:patientId/prescriptions/:moduleId')
   async removePrescription(
     @CurrentUser() user: User,
@@ -312,6 +252,7 @@ export class MeController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(PrescriptionAnalyticsService) private readonly prescriptionAnalytics: PrescriptionAnalyticsService,
+    @Inject(DoctorAnalyticsService) private readonly analytics: DoctorAnalyticsService,
   ) {}
 
   @Get()
@@ -322,6 +263,12 @@ export class MeController {
   @Get('prescription-practice')
   prescriptionPractice(@CurrentUser() user: User, @Query() query: PrescriptionPeriodQueryDto) {
     return this.prescriptionAnalytics.forPatient(user, query);
+  }
+
+  @Get('plan-changes')
+  @Roles('patient')
+  planChanges(@CurrentUser() user: User) {
+    return this.analytics.getOwnPlanChanges(user.id);
   }
 
   @Get('modules')

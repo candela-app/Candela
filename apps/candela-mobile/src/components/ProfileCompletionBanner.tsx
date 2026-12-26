@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { MeProfileResponse, ProfileCompletionStatus } from '@candela/shared/rn';
+import { describeMissingFields, type MeProfileResponse, type ProfileCompletionStatus } from '@candela/shared/rn';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
 import { dismissProfilePrompt, isProfilePromptDismissed } from '../lib/profile-prompt';
@@ -56,7 +56,7 @@ export function ProfileCompletionBanner() {
     <View style={{ backgroundColor: '#FFFBEB', borderBottomWidth: 1, borderBottomColor: '#FDE68A', padding: 12 }}>
       <Text style={{ fontWeight: '700', color: '#78350F', marginBottom: 4 }}>Complete your profile</Text>
       <Text style={{ color: '#92400E', fontSize: 13, marginBottom: 8 }}>
-        Missing: {completion.missingFields.slice(0, 3).join(', ') || 'required fields'}. Games stay available.
+        Missing: {describeMissingFields(completion.missingFields, 3) || 'required fields'}. Games stay available.
       </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable

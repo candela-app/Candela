@@ -2,24 +2,45 @@
 
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
-import { ApiError, api, withEmergencyReason } from '@/lib/api';
-import type { DoctorMembershipStatus, DocIdRequestResult, PatientSummary } from '@candela/shared';
+import { ApiError, api } from '@/lib/api';
+import {
+  compareNames,
+  sortByName,
+  type DocIdRequestResult,
+  type DoctorMembershipStatus,
+  type PatientSummary,
+} from '@candela/shared';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
+import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { SearchInput } from '@/components/common/SearchInput';
+import { FloatingLabelSelect } from '@/components/ui/FloatingLabelSelect';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { OrganizationProfileForm } from '@/components/profile/OrganizationProfileForm';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { AdminOverview, type DoctorFilter, type PatientFilter } from '@/components/admin/AdminOverview';
+import { AdminActivityLog } from '@/components/admin/AdminActivityLog';
+import { AdminAdministrators } from '@/components/admin/AdminAdministrators';
+import { AdminInsights } from '@/components/admin/AdminInsights';
+import { AdminInvitations } from '@/components/admin/AdminInvitations';
+import { AdminPatientActivity } from '@/components/admin/AdminPatientActivity';
+import { AdminReports } from '@/components/admin/AdminReports';
+import { ADMIN_HELP } from '@/components/admin/admin-help';
+import { HelpPage } from '@/components/patient/HelpPage';
+import { PatientAnnouncementsPage } from '@/components/patient/PatientAnnouncementsPage';
+import { useAnnouncements } from '@/lib/use-announcements';
 import { AdminPatientTable } from '@/components/admin/AdminPatientTable';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { DANGER_BTN, FilterTabs, PageHeading } from '@/components/admin/AdminUi';
+import { useSidebarExpanded } from '@/components/admin/DashboardSidebar';
 import { LibraryManager } from '@/components/records/LibraryManager';
 import {
   ADMIN_SECTIONS,
   doctorDisplayName,
   formatDate,
   initials,
+  withoutTitle,
   type AdminDoctorSummary,
   type AdminSection,
 } from '@/components/admin/admin-types';
@@ -28,8 +49,6 @@ import { ArrowLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 
-const NAV_EXPANDED_KEY = 'candela.admin.navExpanded';
-const DANGER_BTN = `${styles.secondaryBtn} !border-[var(--doc-error-border)] !text-[var(--doc-error-text)] hover:!bg-[var(--doc-error-bg)]`;
 
 function readSection(value: string | null): AdminSection {
   return (ADMIN_SECTIONS as readonly string[]).includes(value ?? '') ? (value as AdminSection) : 'overview';
@@ -49,54 +68,6 @@ function StatusBadge({ doctor }: { doctor: AdminDoctorSummary }) {
     <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}>
       {doctor.organizationMembershipNeedsReview ? 'Needs review' : notActivated ? 'Not activated' : status}
     </span>
-  );
-}
-
-function FilterTabs<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Array<{ value: T; label: string; count: number }>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex max-w-full overflow-x-auto rounded-xl border border-[var(--doc-border)] bg-white p-1"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)] ${
-            value === option.value
-              ? 'bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]'
-              : 'text-[var(--doc-muted)] hover:text-[var(--doc-text)]'
-          }`}
-        >
-          {option.label} <span className="font-medium tabular-nums">{option.count}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function PageHeading({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-balance text-[21px] font-semibold">{title}</h1>
-        <p className="mt-0.5 text-pretty text-[13px] text-[var(--doc-muted)]">{description}</p>
-      </div>
-      {action}
-    </div>
   );
 }
 
@@ -124,6 +95,7 @@ function AdminDashboard() {
   const searchParams = useSearchParams();
   const { session, loading, logout } = useAuth();
   const toast = useToast();
+  const announcements = useAnnouncements();
   const [doctors, setDoctors] = useState<AdminDoctorSummary[]>([]);
   const [patients, setPatients] = useState<PatientSummary[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -138,7 +110,7 @@ function AdminDashboard() {
 
   const section = readSection(searchParams.get('section'));
   const selectedDoctorId = section === 'doctors' ? searchParams.get('doctor') : null;
-  const [navExpanded, setNavExpanded] = useState(true);
+  const [navExpanded, toggleNavExpanded] = useSidebarExpanded();
   const [navOpen, setNavOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -148,10 +120,6 @@ function AdminDashboard() {
   const [patientFilter, setPatientFilter] = useState<PatientFilter>('all');
   const [doctorPatientFilter, setDoctorPatientFilter] = useState('');
 
-  // Delete Confirmation Modal State
-  const [deleteDoctor, setDeleteDoctor] = useState<AdminDoctorSummary | null>(null);
-  const [deleteSaving, setDeleteSaving] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const [membershipAction, setMembershipAction] = useState<{
     doctor: AdminDoctorSummary;
     status: DoctorMembershipStatus;
@@ -183,30 +151,12 @@ function AdminDashboard() {
     if (loading) {
       return;
     }
-    if (!session || (session.user.role !== 'admin' && session.user.role !== 'super_admin')) {
-      router.replace('/');
+    if (session?.user.role !== 'admin') {
+      router.replace(session?.user.role === 'super_admin' ? '/super-admin' : '/');
       return;
     }
     load().catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Failed to load'));
   }, [loading, session, router, load]);
-
-  useEffect(() => {
-    try {
-      setNavExpanded(window.localStorage.getItem(NAV_EXPANDED_KEY) !== '0');
-    } catch {
-      /* storage unavailable: keep the default */
-    }
-  }, []);
-
-  function toggleNavExpanded() {
-    const next = !navExpanded;
-    setNavExpanded(next);
-    try {
-      window.localStorage.setItem(NAV_EXPANDED_KEY, next ? '1' : '0');
-    } catch {
-      /* storage unavailable: the choice lasts for this visit only */
-    }
-  }
 
   function openSection(next: AdminSection) {
     router.push(next === 'overview' ? '/admin' : `/admin?section=${next}`);
@@ -246,7 +196,7 @@ function AdminDashboard() {
 
   const filteredDoctors = useMemo(() => {
     const q = doctorSearch.trim().toLowerCase();
-    return doctors.filter(
+    const found = doctors.filter(
       (d) =>
         (doctorFilter === 'all' || d.organizationMembershipStatus === doctorFilter) &&
         (!q ||
@@ -255,6 +205,7 @@ function AdminDashboard() {
           d.referralCode.toLowerCase().includes(q) ||
           Boolean(d.phone?.toLowerCase().includes(q))),
     );
+    return found.sort((a, b) => compareNames(withoutTitle(a.name), withoutTitle(b.name)));
   }, [doctors, doctorFilter, doctorSearch]);
 
   const filteredPatients = useMemo(() => {
@@ -317,38 +268,6 @@ function AdminDashboard() {
 
   function closeCreate() {
     setShowCreate(false);
-  }
-
-  function openDeleteModal(doctor: AdminDoctorSummary) {
-    setDeleteDoctor(doctor);
-    setDeleteError('');
-  }
-
-  function closeDeleteModal() {
-    setDeleteDoctor(null);
-    setDeleteError('');
-  }
-
-  async function onConfirmDeleteDoctor() {
-    if (!deleteDoctor) return;
-    const deletedName = deleteDoctor.name;
-    setDeleteError('');
-    setDeleteSaving(true);
-    try {
-      await api(`/api/admin/doctors/${deleteDoctor.id}`, {
-        method: 'DELETE',
-      });
-      closeDeleteModal();
-      if (selectedDoctorId) router.replace('/admin?section=doctors');
-      toast.info(`Deleted doctor account for ${doctorDisplayName(deletedName)}.`);
-      await load().catch(() => setLoadError('Doctor deleted, but the list could not refresh.'));
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not delete doctor';
-      setDeleteError(msg);
-      toast.error(msg);
-    } finally {
-      setDeleteSaving(false);
-    }
   }
 
   function openMembershipAction(doctor: AdminDoctorSummary, status: DoctorMembershipStatus) {
@@ -438,22 +357,10 @@ function AdminDashboard() {
   async function onResendInvitation(patient: PatientSummary) {
     setResendBusyId(patient.id);
     try {
-      const isSa = session?.user.role === 'super_admin';
-      let init: RequestInit = { method: 'POST' };
-      if (isSa) {
-        const reason = window.prompt(
-          'Emergency intervention reason (required for Super Admin resend):',
-        );
-        if (!reason || reason.trim().length < 3) {
-          toast.error('An emergency reason is required');
-          return;
-        }
-        init = withEmergencyReason(reason, init);
-      }
-      const path = isSa
-        ? `/api/super-admin/patients/${patient.id}/invitations/resend`
-        : `/api/admin/patients/${patient.id}/invitations/resend`;
-      const result = await api<{ emailSent: boolean; expiresAt: string }>(path, init);
+      const result = await api<{ emailSent: boolean; expiresAt: string }>(
+        `/api/admin/patients/${patient.id}/invitations/resend`,
+        { method: 'POST' },
+      );
       if (result.emailSent) {
         toast.success(
           `Invitation resent to ${patient.email} (expires ${new Date(result.expiresAt).toLocaleString('en-GB')}).`,
@@ -498,11 +405,10 @@ function AdminDashboard() {
     }
   }
 
-  if (loading || dataLoading || !session || (session.user.role !== 'admin' && session.user.role !== 'super_admin')) {
+  if (loading || dataLoading || !session || session.user.role !== 'admin') {
     return <DoctorDashboardSkeleton />;
   }
 
-  const isSuperAdmin = session.user.role === 'super_admin';
   const orgName = session.organization?.name ?? 'this organisation';
   const statusCount = (status: DoctorMembershipStatus) =>
     doctors.filter((d) => d.organizationMembershipStatus === status).length;
@@ -510,7 +416,7 @@ function AdminDashboard() {
 
   const membershipButtons = (doctor: AdminDoctorSummary) => {
     const status = doctor.organizationMembershipStatus;
-    if (isSuperAdmin || !status) return null;
+    if (!status) return null;
     if (status === 'ended') {
       return (
         <button
@@ -557,13 +463,13 @@ function AdminDashboard() {
   };
 
   return (
-    <div className={styles.doctorShell}>
+    <div className={`${styles.doctorShell} ${styles.steadyPage}`}>
       <div className={styles.layoutFrame}>
         <AdminSidebar
           activeSection={section}
           adminName={session.user.name}
-          subtitle={isSuperAdmin ? 'All organisations' : organizationLabel ?? 'No organisation assigned'}
-          isSuperAdmin={isSuperAdmin}
+          subtitle={organizationLabel ?? 'No organisation assigned'}
+          unreadAnnouncements={announcements.unreadCount}
           onSelectSection={openSection}
           onSignOut={() => void onSignOut()}
           expanded={navExpanded}
@@ -573,10 +479,18 @@ function AdminDashboard() {
         />
 
         <div className={styles.mainColumn}>
-          <AdminHeader navOpen={navOpen} onOpenNav={() => setNavOpen(true)} />
+          <AdminHeader announcements={announcements} navOpen={navOpen} onOpenNav={() => setNavOpen(true)} />
 
+          {section === 'announcements' ? (
+            <PatientAnnouncementsPage feed={announcements} />
+          ) : section === 'help' ? (
+            <HelpPage
+              questions={ADMIN_HELP}
+              contactNote="Send us a message about your hospital’s account. Do not include patients’ medical details."
+            />
+          ) : (
           <main className={styles.mainContainer}>
-            {!isSuperAdmin && !organizationLabel && (
+            {!organizationLabel && (
               <p
                 role="alert"
                 className="rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] px-4 py-3 text-[13px] text-[var(--doc-warning-text)]"
@@ -605,18 +519,13 @@ function AdminDashboard() {
             {section === 'overview' && (
               <>
                 <PageHeading
-                  title={isSuperAdmin ? 'Admin overview' : session.organization?.name ?? 'Admin overview'}
-                  description={
-                    isSuperAdmin
-                      ? 'Doctors and patients across Candela organisations.'
-                      : 'Doctors and patients in your organisation.'
-                  }
+                  title={session.organization?.name ?? 'Admin overview'}
+                  description="Doctors and patients in your organisation."
                 />
                 <AdminOverview
                   doctors={doctors}
                   patients={patients}
                   patientCounts={doctorPatientCountMap}
-                  isSuperAdmin={isSuperAdmin}
                   onOpenDoctors={(filter) => {
                     setDoctorFilter(filter);
                     openSection('doctors');
@@ -636,11 +545,7 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title="Doctors"
-                  description={
-                    isSuperAdmin
-                      ? 'Open a doctor to see their patients or delete the account.'
-                      : 'Open a doctor to see their patients or change their membership.'
-                  }
+                  description="Open a doctor to see their patients or change their membership."
                   action={
                     <button type="button" onClick={openCreate} className={styles.primaryBtn}>
                       <Plus className="size-4" />
@@ -656,31 +561,31 @@ function AdminDashboard() {
                     className="w-full sm:w-80"
                     aria-label="Search doctors"
                   />
-                  {!isSuperAdmin && (
-                    <FilterTabs
-                      label="Filter doctors by membership"
-                      value={doctorFilter}
-                      onChange={setDoctorFilter}
-                      options={[
-                        { value: 'all', label: 'All', count: doctors.length },
-                        { value: 'active', label: 'Active', count: statusCount('active') },
-                        { value: 'suspended', label: 'Suspended', count: statusCount('suspended') },
-                        { value: 'ended', label: 'Ended', count: statusCount('ended') },
-                      ]}
-                    />
-                  )}
+                  <FilterTabs
+                    label="Filter doctors by membership"
+                    value={doctorFilter}
+                    onChange={setDoctorFilter}
+                    options={[
+                      { value: 'all', label: 'All', count: doctors.length },
+                      { value: 'active', label: 'Active', count: statusCount('active') },
+                      { value: 'suspended', label: 'Suspended', count: statusCount('suspended') },
+                      { value: 'ended', label: 'Ended', count: statusCount('ended') },
+                    ]}
+                  />
                 </div>
                 {filteredDoctors.length === 0 ? (
                   <div className={`${styles.card} p-10 text-center text-[13px] text-[var(--doc-muted)]`}>
                     {doctors.length === 0 ? 'No doctors yet. Add one to get started.' : 'No doctors match your search or filter.'}
                   </div>
                 ) : (
+                  <AlphabetList names={filteredDoctors.map((doctor) => withoutTitle(doctor.name))}>
                   <ul className={`${styles.card} divide-y divide-[var(--doc-border)] overflow-hidden`}>
                     {filteredDoctors.map((doctor) => {
                       const count = doctorPatientCountMap.get(doctor.id) ?? 0;
                       return (
                         <li
                           key={`${doctor.id}-${doctor.organizationMembershipStatus ?? 'platform'}`}
+                          {...letterRow(withoutTitle(doctor.name))}
                           className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[var(--doc-surface-subtle)] sm:gap-5 sm:px-5"
                         >
                           <button
@@ -722,6 +627,7 @@ function AdminDashboard() {
                       );
                     })}
                   </ul>
+                  </AlphabetList>
                 )}
               </>
             )}
@@ -748,7 +654,7 @@ function AdminDashboard() {
                       <div className="flex min-w-0 items-center gap-4">
                         <span
                           aria-hidden
-                          className="flex size-12 shrink-0 items-center justify-center rounded-[13px] bg-[var(--doc-primary)] text-[15px] font-bold text-white"
+                          className="flex size-12 shrink-0 items-center justify-center rounded-[13px] bg-[var(--doc-accent)] text-[15px] font-bold text-[var(--doc-on-accent)]"
                         >
                           {initials(selectedDoctor.name)}
                         </span>
@@ -771,11 +677,6 @@ function AdminDashboard() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {membershipButtons(selectedDoctor)}
-                        {isSuperAdmin && (
-                          <button type="button" onClick={() => openDeleteModal(selectedDoctor)} className={DANGER_BTN}>
-                            Delete doctor
-                          </button>
-                        )}
                       </div>
                     </section>
                     {selectedDoctor.organizationMembershipStatus === 'suspended' &&
@@ -822,9 +723,7 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title="Patients"
-                  description={
-                    isSuperAdmin ? 'All patients across Candela organisations.' : 'Everyone enrolled in your organisation.'
-                  }
+                  description="Everyone enrolled in your organisation."
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <SearchInput
@@ -861,41 +760,37 @@ function AdminDashboard() {
                   title="Transfers"
                   description="Move a patient to another doctor using that doctor's DocID."
                 />
-                <section className={`${styles.card} max-w-[620px] p-5 sm:p-6`}>
+                <section className={`${styles.card} p-5 sm:p-6`}>
                   <h2 className="text-[16px] font-semibold">Request a transfer</h2>
                   <p className="mt-1 text-pretty text-[13px] text-[var(--doc-muted)]">
                     We email the patient to confirm. Nothing changes until they do, and their current DocID stays in
                     their history.
                   </p>
                   <form onSubmit={onTransfer} className="mt-5 space-y-5">
-                    <label className="block text-[13px] font-semibold">
-                      Patient
-                      <select
-                        className="mt-2 w-full rounded-[13px] border border-[var(--doc-border)] bg-white px-[13px] py-[13px] text-[13px] font-normal focus:border-[var(--doc-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                    <div className="grid gap-5 md:grid-cols-2">
+                      <FloatingLabelSelect
+                        label="Patient"
                         value={transferPatientId}
-                        onChange={(e) => setTransferPatientId(e.target.value)}
-                        required
-                      >
-                        <option value="">Select patient</option>
-                        {patients
+                        onChange={setTransferPatientId}
+                        options={sortByName(patients)
                           .filter((patient) => patient.doctorId)
-                          .map((patient) => (
-                            <option key={patient.id} value={patient.id}>
-                              {patient.name} ({patient.referralCode || 'DocID'})
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <FloatingLabelInput
-                      label="New doctor's DocID"
-                      value={transferCode}
-                      onChange={(v) => setTransferCode(v.toUpperCase())}
-                      minLength={6}
-                      maxLength={6}
-                      required
-                      scale="golden"
-                      className="[&_input]:font-semibold [&_input]:uppercase [&_input]:tracking-widest"
-                    />
+                          .map((patient) => ({
+                            value: patient.id,
+                            label: `${patient.name} (${patient.referralCode || 'DocID'})`,
+                          }))}
+                        required
+                      />
+                      <FloatingLabelInput
+                        label="New doctor's DocID"
+                        value={transferCode}
+                        onChange={(v) => setTransferCode(v.toUpperCase())}
+                        minLength={6}
+                        maxLength={6}
+                        required
+                        scale="golden"
+                        className="[&_input]:font-semibold [&_input]:uppercase [&_input]:tracking-widest"
+                      />
+                    </div>
                     {transferError && (
                       <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
                         {transferError}
@@ -913,7 +808,7 @@ function AdminDashboard() {
               </>
             )}
 
-            {section === 'devices' && !isSuperAdmin && (
+            {section === 'devices' && (
               <>
                 <PageHeading
                   title="Device records"
@@ -929,7 +824,15 @@ function AdminDashboard() {
                 <OrganizationProfileForm />
               </>
             )}
+
+            {section === 'invitations' && <AdminInvitations />}
+            {section === 'insights' && <AdminInsights onOpenSection={openSection} onOpenDoctor={openDoctor} />}
+            {section === 'activity' && <AdminPatientActivity />}
+            {section === 'reports' && <AdminReports />}
+            {section === 'administrators' && <AdminAdministrators />}
+            {section === 'log' && <AdminActivityLog />}
           </main>
+          )}
         </div>
       </div>
 
@@ -942,7 +845,7 @@ function AdminDashboard() {
         >
           <form onSubmit={onCreateDoctor} className="space-y-5">
             <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
-            <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required scale="golden" />
+            <FloatingLabelInput label="Phone" type="tel" value={phone} onChange={setPhone} required scale="golden" />
             <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
             {createError && (
               <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
@@ -958,34 +861,6 @@ function AdminDashboard() {
               </button>
             </div>
           </form>
-        </AdminDialog>
-      )}
-
-      {deleteDoctor && (
-        <AdminDialog
-          title={`Delete ${doctorDisplayName(deleteDoctor.name)}?`}
-          description={
-            <>
-              This deletes the account for {deleteDoctor.email}, removes DocID{' '}
-              <strong>{deleteDoctor.referralCode}</strong> and unlinks any patients this doctor manages.
-            </>
-          }
-          busy={deleteSaving}
-          onClose={closeDeleteModal}
-        >
-          {deleteError && (
-            <p role="alert" className="mb-4 text-[13px] font-medium text-[var(--doc-error-text)]">
-              {deleteError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={closeDeleteModal} disabled={deleteSaving} className={styles.secondaryBtn}>
-              Cancel
-            </button>
-            <button type="button" onClick={onConfirmDeleteDoctor} disabled={deleteSaving} className={DANGER_BTN}>
-              {deleteSaving ? 'Deleting…' : 'Delete doctor'}
-            </button>
-          </div>
         </AdminDialog>
       )}
 

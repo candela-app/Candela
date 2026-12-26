@@ -25,14 +25,14 @@ export function SessionTimeline({ rows, timeZone }: { rows: StoredGameSession[];
 
         return (
           <li key={row.id} className="grid grid-cols-[48px_14px_minmax(0,1fr)] gap-2 sm:grid-cols-[64px_20px_minmax(0,1fr)] sm:gap-3">
-            <time dateTime={row.recordedAt} className="pt-2.5 text-right text-[11px] font-medium tabular-nums text-gray-500 sm:text-[12px]">
+            <time dateTime={row.recordedAt} className="pt-2.5 text-right text-[11px] font-medium tabular-nums text-shell-muted sm:text-[12px]">
               {timeLabel}
             </time>
             <div className="relative flex justify-center">
-              {index < rows.length - 1 ? <span aria-hidden className="absolute bottom-0 top-3 w-px bg-slate-200" /> : null}
-              <span aria-hidden className="relative mt-3 size-2.5 rounded-full border-2 border-blue-500 bg-white" />
+              {index < rows.length - 1 ? <span aria-hidden className="absolute bottom-0 top-3 w-px bg-shell-hover" /> : null}
+              <span aria-hidden className="relative mt-3 size-2.5 rounded-full border-2 border-brand bg-white" />
             </div>
-            <div className={`min-w-0 ${index < rows.length - 1 ? 'border-b border-gray-100' : ''} pb-3`}>
+            <div className={`min-w-0 ${index < rows.length - 1 ? 'border-b border-shell-border' : ''} pb-3`}>
               <button
                 type="button"
                 aria-expanded={expanded}
@@ -40,18 +40,18 @@ export function SessionTimeline({ rows, timeZone }: { rows: StoredGameSession[];
                 className="flex w-full cursor-pointer items-start justify-between gap-2 py-2 text-left"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-semibold text-gray-900">{summary.moduleName}</span>
-                  <span className="mt-0.5 block truncate text-[12px] text-gray-500">{summary.levelName}</span>
-                  <span className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-gray-600 sm:text-[12px]">
+                  <span className="block truncate text-[13px] font-semibold text-shell-text">{summary.moduleName}</span>
+                  <span className="mt-0.5 block truncate text-[12px] text-shell-muted">{summary.levelName}</span>
+                  <span className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-shell-muted sm:text-[12px]">
                     {summary.scoreText ? <span>{summary.scoreText}</span> : null}
                     {summary.timeText ? <span>{summary.timeText}</span> : null}
                     {summary.durationText ? <span>{summary.durationText}</span> : null}
                   </span>
                 </span>
-                <ChevronDownIcon className={`mt-1 size-4 shrink-0 text-gray-500 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                <ChevronDownIcon className={`mt-1 size-4 shrink-0 text-shell-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
               </button>
               {expanded ? (
-                <div className="space-y-1 border-t border-gray-100 pt-2.5 text-[11px] leading-5 text-gray-600 sm:text-[12px]">
+                <div className="space-y-1 border-t border-shell-border pt-2.5 text-[11px] leading-5 text-shell-muted sm:text-[12px]">
                   {report.counts.map((line) => (
                     <p key={line.label}>{line.label}: {line.count}{line.rate == null ? '' : ` (${line.rate}%)`}</p>
                   ))}

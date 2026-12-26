@@ -86,6 +86,9 @@ export interface PatientAssignmentRevision {
   actorDoctorId: string | null;
   actorLabel: string;
   assignments: PatientAssignmentItem[];
+  /** Sessions of the prescribed games saved while this revision was in use. */
+  sessionCount: number;
+  lastSessionAt: string | null;
 }
 
 export interface PatientAssignmentsHistory {
@@ -123,6 +126,8 @@ export interface PatientSummary extends PublicUser {
   referralCode: string | null;
   prescribedModuleIds: string[];
   prescribedLevels: Record<string, string[]>;
+  /** Chosen by the doctor. Null = the usual number. Absent on older servers. */
+  gamesPerDay?: number | null;
   previousReferralCodes: string[];
   /** False while a doctor-created patient still has to accept their invitation. */
   accountActivated?: boolean;
@@ -143,72 +148,6 @@ export interface CreateDoctorPatientResponse {
   invitation: PatientInvitationDelivery | null;
   /** True when the doctor supplied a password and the patient can log in immediately. */
   activated: boolean;
-}
-
-export interface OrganizationSummary {
-  id: string;
-  name: string;
-  code: string;
-  contactEmail: string | null;
-  adminName: string | null;
-  adminEmail: string | null;
-  doctorCount: number;
-  patientCount: number;
-  createdAt: string;
-}
-
-export interface OrganizationDoctorSummary {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  referralCode: string;
-  patientCount: number;
-  createdAt: string;
-}
-
-export interface OrganizationPatientSummary {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  doctorId: string | null;
-  doctorName: string | null;
-  doctorReferralCode: string | null;
-  sessionCount: number;
-  createdAt: string;
-}
-
-export interface OrganizationDetail {
-  id: string;
-  name: string;
-  code: string;
-  contactEmail: string | null;
-  adminName: string | null;
-  adminEmail: string | null;
-  adminPhone: string | null;
-  doctorCount: number;
-  patientCount: number;
-  sessionCount: number;
-  createdAt: string;
-  doctors: OrganizationDoctorSummary[];
-  patients: OrganizationPatientSummary[];
-}
-
-export interface SelfUserSummary {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  createdAt: string;
-  sessionCount: number;
-}
-
-export interface SuperAdminMetrics {
-  totalOrganizations: number;
-  totalDoctors: number;
-  totalOrgPatients: number;
-  totalSelfPatients: number;
 }
 
 export type AnnouncementPriority = 'info' | 'warning' | 'critical';
@@ -284,11 +223,15 @@ export interface SessionUser {
     referralCode: string | null;
     prescribedModuleIds: string[];
     prescribedLevels: Record<string, string[]>;
+  /** Chosen by the doctor. Null = the usual number. Absent on older servers. */
+  gamesPerDay?: number | null;
     pendingDocIdRequest: PendingDocIdRequest | null;
     previousReferralCodes: string[];
     trial: PatientTrialStatus;
   } | null;
   allowedModuleIds: string[];
+  /** Games Kandela has turned off for everyone. Absent from servers that cannot turn games off. */
+  disabledModuleIds?: string[];
   accessToken?: string;
   refreshToken?: string;
   isNewUser?: boolean;
@@ -360,14 +303,16 @@ export const CATALOG_TO_UI_MODULE: Record<string, string> = {
 export function resolveAllowedModuleIds(session: {
   user: { role: string };
   allowedModuleIds?: string[];
+  disabledModuleIds?: string[];
   patient?: { origin?: string; doctorId?: string | null } | null;
 } | null | undefined): string[] {
   const fromApi = session?.allowedModuleIds ?? [];
+  const disabled = new Set(session?.disabledModuleIds ?? []);
   if (!session || session.user.role !== 'patient') {
     return fromApi;
   }
   if (session.patient?.origin === 'self_signup' || !session.patient?.doctorId) {
-    return Array.from(new Set([...fromApi, ...ALL_MODULE_IDS]));
+    return Array.from(new Set([...fromApi, ...ALL_MODULE_IDS])).filter((id) => !disabled.has(id));
   }
-  return fromApi;
+  return fromApi.filter((id) => !disabled.has(id));
 }

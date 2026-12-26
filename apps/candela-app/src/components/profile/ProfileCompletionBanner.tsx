@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { MeProfileResponse, ProfileCompletionStatus } from '@candela/shared';
+import { describeMissingFields, type MeProfileResponse, type ProfileCompletionStatus } from '@candela/shared';
+import { UserIcon } from '@/components/icons/VectorIcons';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { dismissProfilePrompt, isProfilePromptDismissed } from '@/lib/profile-prompt';
@@ -16,7 +17,7 @@ function profileHref(role: string): string {
 function labelFor(role: string): string {
   if (role === 'doctor') return 'professional profile';
   if (role === 'admin') return 'organisation profile';
-  return 'identity profile';
+  return 'profile';
 }
 
 export function ProfileCompletionBanner() {
@@ -75,38 +76,41 @@ export function ProfileCompletionBanner() {
   }
 
   const role = session.user.role;
-  const missing = completion.missingFields.slice(0, 4).join(', ');
-  const more = completion.missingFields.length > 4 ? ` +${completion.missingFields.length - 4} more` : '';
 
   return (
-    <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-sm leading-5">
-          <p className="font-semibold">Complete your {labelFor(role)}</p>
-          <p className="mt-0.5 text-amber-900/80">
-            Still needed: {missing || 'required fields'}
-            {more}. You can keep using Kandela meanwhile.
+    <section
+      aria-label="Finish your profile"
+      className="mx-[13px] mb-[8px] mt-[5px] flex flex-col gap-[13px] rounded-[13px] border border-brand-border bg-white px-[21px] py-[13px] shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-[13px]">
+        <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+          <UserIcon className="size-[18px]" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[14px] font-semibold leading-[21px] text-shell-text">Finish your {labelFor(role)}</p>
+          <p className="text-[13px] leading-[21px] text-shell-muted">
+            Still to add: {describeMissingFields(completion.missingFields, 3) || 'a few details'}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={profileHref(role)}
-            className="rounded-xl bg-amber-900 px-3 py-2 text-sm font-semibold text-white"
-          >
-            Complete profile
-          </Link>
-          <button
-            type="button"
-            className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-950"
-            onClick={() => {
-              dismissProfilePrompt(session.user.id);
-              setVisible(false);
-            }}
-          >
-            Remind me later
-          </button>
-        </div>
       </div>
-    </div>
+      <div className="flex shrink-0 items-center gap-[8px]">
+        <Link
+          href={profileHref(role)}
+          className="rounded-[10px] bg-brand px-[16px] py-[9px] text-[13px] font-semibold text-white transition hover:bg-brand-hover"
+        >
+          Complete profile
+        </Link>
+        <button
+          type="button"
+          className="rounded-[10px] px-[13px] py-[9px] text-[13px] font-semibold text-shell-muted transition hover:bg-shell-hover hover:text-shell-text"
+          onClick={() => {
+            dismissProfilePrompt(session.user.id);
+            setVisible(false);
+          }}
+        >
+          Remind me later
+        </button>
+      </div>
+    </section>
   );
 }

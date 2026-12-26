@@ -10,6 +10,12 @@ export type ConsentGivenBy = 'self' | 'guardian' | 'staff';
 export interface ConsentStatus {
   required: boolean;
   version: string;
+  /** A patient without a phone number must add one before continuing. */
+  phoneRequired: boolean;
+  /** A patient without a date of birth must add one first: it decides who may agree. */
+  birthDateRequired: boolean;
+  /** The patient is under 18, so only a parent or guardian can agree. */
+  guardianRequired: boolean;
 }
 
 export interface GiveConsentRequest {
@@ -17,4 +23,8 @@ export interface GiveConsentRequest {
   givenBy: ConsentGivenBy;
   guardianName?: string;
   guardianRelationship?: string;
+}
+
+export interface SupportCallsSetting {
+  allowed: boolean;
 }

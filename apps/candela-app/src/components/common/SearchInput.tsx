@@ -37,13 +37,13 @@ export function SearchInput({
         autoFocus={autoFocus}
         disabled={disabled}
         aria-label={ariaLabel}
-        className={`w-full pl-10 pr-9 py-2 text-sm bg-white border border-gray-200 rounded-xl placeholder:text-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs ${inputClassName}`}
+        className={`w-full pl-10 pr-9 py-2 text-sm bg-white border border-shell-border rounded-xl placeholder:text-gray-400 text-shell-text focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-transparent transition-all shadow-2xs ${inputClassName}`}
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-shell-muted rounded-lg hover:bg-shell-hover transition-colors cursor-pointer"
           title="Clear search"
           aria-label="Clear search input"
         >

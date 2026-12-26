@@ -89,7 +89,7 @@ export function EditPatientNameModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="absolute top-5 right-5 p-1.5 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+            className="absolute top-5 right-5 p-1.5 text-gray-400 hover:text-shell-muted rounded-xl hover:bg-shell-hover transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <CloseIcon className="w-5 h-5" />
@@ -97,7 +97,7 @@ export function EditPatientNameModal({
         )}
 
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-shell-blue flex-shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-brand-soft border border-brand-border flex items-center justify-center text-brand flex-shrink-0">
             <PencilIcon className="w-5 h-5" />
           </div>
           <div>
@@ -107,7 +107,7 @@ export function EditPatientNameModal({
           </div>
         </div>
 
-        <p className="text-sm text-gray-600 mb-5 leading-relaxed">
+        <p className="text-sm text-shell-muted mb-5 leading-relaxed">
           {isWelcome
             ? `Signed in as ${session?.user?.name || 'Google User'}. If this account is for a child, parent, or family member, enter their name below so games and progress reports are personalized.`
             : 'Update the patient display name shown across games, therapies, and clinical reports.'}
@@ -121,7 +121,7 @@ export function EditPatientNameModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="patient-name-input" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+            <label htmlFor="patient-name-input" className="block text-xs font-semibold text-shell-muted mb-1.5 uppercase tracking-wider">
               Patient / Player Name
             </label>
             <input
@@ -133,7 +133,7 @@ export function EditPatientNameModal({
               maxLength={100}
               autoFocus
               disabled={submitting}
-              className="w-full px-4 py-3 rounded-xl border border-shell-border focus:border-shell-blue focus:ring-2 focus:ring-shell-blue/20 outline-none text-base font-medium text-shell-text transition-all"
+              className="w-full px-4 py-3 rounded-xl border border-shell-border focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-base font-medium text-shell-text transition-all"
             />
           </div>
 
@@ -143,7 +143,7 @@ export function EditPatientNameModal({
                 type="button"
                 onClick={handleSkip}
                 disabled={submitting}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-shell-muted hover:text-shell-muted hover:bg-shell-hover transition-colors cursor-pointer"
               >
                 Keep &quot;{session?.user?.name || 'Default'}&quot;
               </button>
@@ -152,7 +152,7 @@ export function EditPatientNameModal({
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-shell-muted hover:text-shell-muted hover:bg-shell-hover transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -161,7 +161,7 @@ export function EditPatientNameModal({
             <button
               type="submit"
               disabled={submitting || !name.trim()}
-              className="px-5 py-2.5 rounded-xl text-sm font-bold bg-shell-blue text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-blue-500/10 transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand text-white hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-none transition-all cursor-pointer"
             >
               {submitting ? 'Saving…' : isWelcome ? 'Save & Continue' : 'Save Changes'}
             </button>

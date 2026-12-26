@@ -2,10 +2,12 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   PREVIOUS_DOCTOR_LABEL,
+  buildPrescriptionTimeline,
   resolveStrictLocalPeriod,
   type CaseloadReviewPatient,
   type DoctorCaseloadAnalytics,
   type PatientAssignmentsHistory,
+  type PatientPlanChange,
 } from '@candela/shared';
 import { IsOptional, IsString } from 'class-validator';
 import { In, Repository } from 'typeorm';
@@ -16,6 +18,8 @@ import { PrescriptionRevision } from '../entities/prescription-revision.entity';
 import { Prescription } from '../entities/prescription.entity';
 import { MembershipsService } from '../memberships/memberships.service';
 import { revisionRecord } from '../prescriptions/revision-record';
+
+const PLAN_CHANGES_SHOWN = 10;
 
 export class CaseloadAnalyticsQueryDto {
   @IsOptional()
@@ -168,10 +172,27 @@ export class DoctorAnalyticsService {
   ): Promise<PatientAssignmentsHistory> {
     await this.memberships.assertDoctorCanAccessPatient(doctorUserId, patientId);
 
-    const [liveRows, revisionRows] = await Promise.all([
+    const [liveRows, revisionRows, practiceRows] = await Promise.all([
       this.prescriptions.find({ where: { patientId }, order: { moduleId: 'ASC' } }),
       this.revisions.find({ where: { patientId }, order: { effectiveFrom: 'ASC' } }),
+      this.sessions
+        .createQueryBuilder('s')
+        .innerJoin(
+          PrescriptionRevision,
+          'r',
+          // TypeORM only maps a property name that a space or bracket follows, so no line may end with one.
+          'r.patientId = s.patientId AND s.recordedAt >= r.effectiveFrom ' +
+            'AND (r.effectiveTo IS NULL OR s.recordedAt < r.effectiveTo) ' +
+            "AND r.assignments @> jsonb_build_array(jsonb_build_object('moduleId', s.gameId))",
+        )
+        .select('r.id', 'revisionId')
+        .addSelect('COUNT(*)::int', 'sessionCount')
+        .addSelect('MAX(s.recordedAt)', 'lastSessionAt')
+        .where('s.patientId = :patientId', { patientId })
+        .groupBy('r.id')
+        .getRawMany<{ revisionId: string; sessionCount: number; lastSessionAt: Date }>(),
     ]);
+    const practice = new Map(practiceRows.map((row) => [row.revisionId, row]));
 
     const actorIds = Array.from(
       new Set(
@@ -210,8 +231,21 @@ export class DoctorAnalyticsService {
             moduleId: item.moduleId,
             levels: item.levels.slice(),
           })),
+          sessionCount: practice.get(mapped.id)?.sessionCount ?? 0,
+          lastSessionAt: toIsoOrNull(practice.get(mapped.id)?.lastSessionAt),
         };
       }),
     };
+  }
+
+  /** A patient's own plan changes, newest first. Leaves out who made each change. */
+  async getOwnPlanChanges(patientId: string): Promise<PatientPlanChange[]> {
+    const rows = await this.revisions.find({ where: { patientId }, order: { effectiveFrom: 'ASC' } });
+    const timeline = buildPrescriptionTimeline(
+      rows.map((row) => ({ ...revisionRecord(row), actorLabel: '', sessionCount: 0, lastSessionAt: null })),
+    );
+    return timeline
+      .slice(0, PLAN_CHANGES_SHOWN)
+      .map(({ from, isFirst, changes }) => ({ changedAt: from, isFirst, changes }));
   }
 }

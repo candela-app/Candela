@@ -126,7 +126,7 @@ function LoginForm() {
           autoComplete="current-password"
         />
         <div className="flex justify-end -mt-2 mb-4">
-          <Link href="/forgot-password" className="text-sm text-shell-blue font-semibold hover:underline">
+          <Link href="/forgot-password" className="text-sm text-brand font-semibold hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -135,9 +135,9 @@ function LoginForm() {
       </form>
       <AuthDivider />
       <GoogleSignInButton disabled={submitting} busy={googleBusy} onAccessToken={onGoogle} />
-      <p className="text-sm text-gray-500 mt-6 text-center">
+      <p className="text-sm text-shell-muted mt-6 text-center">
         Don&apos;t have an account?{' '}
-        <Link href="/signup" className="text-shell-blue font-semibold hover:underline">
+        <Link href="/signup" className="text-brand font-semibold hover:underline">
           Sign up
         </Link>
       </p>

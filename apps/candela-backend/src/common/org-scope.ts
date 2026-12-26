@@ -27,6 +27,13 @@ export function adminOrganizationScope(actor: User): string | null {
   return actor.organizationId;
 }
 
+/** Refuses anyone who is not a hospital's administrator, so a list can never cover every hospital. */
+export function hospitalOf(user: User): string {
+  const organizationId = adminOrganizationScope(user);
+  if (!organizationId) throw new ForbiddenException('Hospital administrator access required');
+  return organizationId;
+}
+
 export function assertSameOrganization(
   actor: User,
   resourceOrganizationId: string | null | undefined,

@@ -51,6 +51,12 @@ import { AddUserSessionVersion1809000000000 } from './migrations/1809000000000-A
 import { AddDeviceRecords1810000000000 } from './migrations/1810000000000-AddDeviceRecords';
 import { AddConsentAndRecordAccess1811000000000 } from './migrations/1811000000000-AddConsentAndRecordAccess';
 import { RecordAccessLog } from './entities/record-access-log.entity';
+import { AddPatientFollowUpAndHospitalPause1812000000000 } from './migrations/1812000000000-AddPatientFollowUpAndHospitalPause';
+import { PatientFollowUp } from './entities/patient-follow-up.entity';
+import { DisabledGame } from './entities/disabled-game.entity';
+import { AddDisabledGames1813000000000 } from './migrations/1813000000000-AddDisabledGames';
+import { AddGamesPerDay1814000000000 } from './migrations/1814000000000-AddGamesPerDay';
+import { AllowAdministratorsInHospitalLog1815000000000 } from './migrations/1815000000000-AllowAdministratorsInHospitalLog';
 import { UserConsent } from './entities/user-consent.entity';
 import { DEVICE_RECORD_ENTITIES } from './entities/device-records.entity';
 import { loadBackendEnv } from './common/load-env';
@@ -89,6 +95,8 @@ export const AppDataSource = new DataSource({
     PlatformAuditLog,
     RecordAccessLog,
     UserConsent,
+    PatientFollowUp,
+    DisabledGame,
     ...DEVICE_RECORD_ENTITIES,
   ],
   migrations: [
@@ -119,6 +127,10 @@ export const AppDataSource = new DataSource({
     AddUserSessionVersion1809000000000,
     AddDeviceRecords1810000000000,
     AddConsentAndRecordAccess1811000000000,
+    AddPatientFollowUpAndHospitalPause1812000000000,
+    AddDisabledGames1813000000000,
+    AddGamesPerDay1814000000000,
+    AllowAdministratorsInHospitalLog1815000000000,
   ],
 });
 

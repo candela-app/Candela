@@ -51,13 +51,13 @@ export class OrganizationMembershipsController {
   }
 
   @Post(':id/memberships/invitations')
-  @Roles('super_admin', 'admin')
+  @Roles('admin')
   invite(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() dto: InviteDoctorDto) {
     return this.memberships.inviteDoctor(user, id, dto);
   }
 
   @Patch(':id/memberships/:doctorId')
-  @Roles('super_admin', 'admin')
+  @Roles('admin')
   updateStatus(
     @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,

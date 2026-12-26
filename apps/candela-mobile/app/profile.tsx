@@ -14,6 +14,7 @@ import {
   PROFILE_GENDER_OPTIONS,
   PROFILE_LANGUAGE_OPTIONS,
   ageFromIsoDate,
+  describeMissingFields,
   type MeProfileResponse,
   type PatientIdentityProfile,
 } from '@candela/shared/rn';
@@ -126,12 +127,12 @@ export default function PatientProfileScreen() {
         <Text style={{ color: '#6B7280', marginBottom: 8 }}>
           {profile?.completion.profileComplete
             ? 'Complete'
-            : `Missing: ${profile?.completion.missingFields.join(', ') || '…'}`}
+            : `Missing: ${describeMissingFields(profile?.completion.missingFields ?? []) || '…'}`}
         </Text>
         {(
           [
             ['Name', name, setName],
-            ['Phone E.164', phone, setPhone],
+            ['Phone', phone, setPhone],
             ['DOB YYYY-MM-DD', dateOfBirth, setDateOfBirth],
             ['Gender', gender, setGender],
             ['Language', preferredLanguage, setPreferredLanguage],
