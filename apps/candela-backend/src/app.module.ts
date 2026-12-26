@@ -3,14 +3,17 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { ContactModule } from './contact/contact.module';
+import { ConsentsModule } from './consents/consents.module';
 import { DeviceRecordsModule } from './device-records/device-records.module';
 import { DocIdModule } from './docid/docid.module';
+import { ErrorsModule } from './errors/errors.module';
 import { FamiliarFacesModule } from './familiar-faces/familiar-faces.module';
 import { GameSessionsModule } from './game-sessions/game-sessions.module';
 import { OperationsModule } from './operations/operations.module';
 import { HistoricalRecordsModule } from './entities/historical-records.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { RecordAccessModule } from './record-access/record-access.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { AppController } from './app.controller';
@@ -50,6 +53,9 @@ loadBackendEnv();
     DeviceRecordsModule,
     OperationsModule,
     HistoricalRecordsModule,
+    ConsentsModule,
+    RecordAccessModule,
+    ErrorsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

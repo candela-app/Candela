@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import { PursuitSessionResultData, exportSessionCSV, ClinicalLookBadge, parentSummaryCells, sessionErrorCounts } from '@candela/shared';
-import { useSavedSessionNumber } from '@/lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '@/lib/use-saved-session-number';
 
 interface PursuitResultsModalProps {
   isOpen: boolean;
@@ -123,7 +123,7 @@ export const PursuitResultsModal: React.FC<PursuitResultsModalProps> = ({
             <p className="text-xs text-gray-400 mt-1">
               Patient: <strong className="text-white">{data.patientName || 'Demo Patient'}</strong>
               {' · '}
-              Session #: {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+              Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
               {' · '}
               {formattedDate}
             </p>

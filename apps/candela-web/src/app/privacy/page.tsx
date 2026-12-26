@@ -63,7 +63,9 @@ const SECTIONS: LegalSection[] = [
           <strong>Messages you send us:</strong> the name, email address and message you enter on the Contact us page.
         </li>
         <li>
-          <strong>Security records:</strong> sign-in sessions and a history of important changes made by administrators.
+          <strong>Security records:</strong> sign-in sessions and a history of important changes made by administrators,
+          which doctor opened a patient’s record and when, and the date you agreed to this policy (with the name of the
+          parent or guardian who agreed for a patient).
         </li>
       </ul>
     ),
@@ -108,7 +110,8 @@ const SECTIONS: LegalSection[] = [
             <strong>You</strong> can see your own profile, results and assigned activities.
           </li>
           <li>
-            <strong>Your doctor</strong> can see your profile and results while you are assigned to them.
+            <strong>Your doctor</strong> can see your profile and results while you are assigned to them. Your profile page
+            lists which doctors opened your record, and when.
           </li>
           <li>
             <strong>Your hospital’s administrators</strong> can see its patient list, contact details and which doctor
@@ -132,7 +135,8 @@ const SECTIONS: LegalSection[] = [
     content: (
       <p>
         We use two cookies to keep you signed in. They last up to 14 days and are removed when you sign out. Your browser
-        also remembers small preferences, such as whether the menu is open, and for doctors, recently viewed patients. We
+        also remembers small preferences, such as whether the menu is open, and for doctors, recently viewed patients. If
+        a practice result cannot be sent, it stays in your browser until it can. We
         do not use advertising or visitor-tracking cookies.
       </p>
     ),

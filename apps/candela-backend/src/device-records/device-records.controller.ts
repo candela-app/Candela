@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Inject, Param, ParseUUIDPipe, Patch, Pos
 import { CurrentUser } from '../common/current-user.decorator';
 import { Roles } from '../common/decorators';
 import { User } from '../entities/user.entity';
+import { LogsRecordAccess } from '../record-access/record-access.interceptor';
 import {
   CorrectEntryDto,
   CreateConditionDto,
@@ -63,6 +64,7 @@ export class AdminDeviceRecordsController {
 
 @Controller('api/doctors/me/device-records')
 @Roles('doctor')
+@LogsRecordAccess('device_records')
 export class DoctorDeviceRecordsController {
   constructor(@Inject(DeviceRecordsService) private readonly records: DeviceRecordsService) {}
 

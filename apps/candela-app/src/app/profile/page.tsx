@@ -7,6 +7,7 @@ import {
   PatientProfileForm,
   PatientProfileFormSkeleton,
 } from '@/components/profile/PatientProfileForm';
+import { RecordAccessList } from '@/components/profile/RecordAccessList';
 import { useAuth } from '@/lib/auth-context';
 import patientShellStyles from '../dashboard/PatientShell.module.css';
 
@@ -51,6 +52,7 @@ export default function PatientProfilePage() {
           </p>
         </div>
         {showAuthSkeleton ? <PatientProfileFormSkeleton /> : <PatientProfileForm />}
+        {showAuthSkeleton ? null : <RecordAccessList />}
       </main>
     </div>
   );

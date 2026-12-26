@@ -49,6 +49,9 @@ import { PreserveMembershipHistory1807000000000 } from './migrations/18070000000
 import { CompleteDocIdHistoryPreservation1808000000000 } from './migrations/1808000000000-CompleteDocIdHistoryPreservation';
 import { AddUserSessionVersion1809000000000 } from './migrations/1809000000000-AddUserSessionVersion';
 import { AddDeviceRecords1810000000000 } from './migrations/1810000000000-AddDeviceRecords';
+import { AddConsentAndRecordAccess1811000000000 } from './migrations/1811000000000-AddConsentAndRecordAccess';
+import { RecordAccessLog } from './entities/record-access-log.entity';
+import { UserConsent } from './entities/user-consent.entity';
 import { DEVICE_RECORD_ENTITIES } from './entities/device-records.entity';
 import { loadBackendEnv } from './common/load-env';
 import { postgresConnectionUrl } from './common/postgres-url';
@@ -84,6 +87,8 @@ export const AppDataSource = new DataSource({
     OrganizationAuditLog,
     EmergencyReassignmentObligation,
     PlatformAuditLog,
+    RecordAccessLog,
+    UserConsent,
     ...DEVICE_RECORD_ENTITIES,
   ],
   migrations: [
@@ -113,6 +118,7 @@ export const AppDataSource = new DataSource({
     CompleteDocIdHistoryPreservation1808000000000,
     AddUserSessionVersion1809000000000,
     AddDeviceRecords1810000000000,
+    AddConsentAndRecordAccess1811000000000,
   ],
 });
 

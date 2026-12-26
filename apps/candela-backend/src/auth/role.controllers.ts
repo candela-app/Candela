@@ -29,6 +29,7 @@ import { adminOrganizationScope } from '../common/org-scope';
 import { RepairPatientOrganizationDto } from '../docid/docid.dto';
 import { MembershipsService } from '../memberships/memberships.service';
 import { requireOrganizationScopeHeader } from '../memberships/organization-scope';
+import { LogsRecordAccess } from '../record-access/record-access.interceptor';
 import { ProfilesService } from '../profiles/profiles.service';
 
 @Controller('api/admin')
@@ -236,6 +237,7 @@ export class DoctorController {
   }
 
   @Get('patients/:patientId/profile')
+  @LogsRecordAccess('profile')
   getPatientProfile(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.profiles.getPatientProfileForDoctor(user.id, patientId);
   }
@@ -246,11 +248,13 @@ export class DoctorController {
   }
 
   @Get('patients/:patientId/assignments')
+  @LogsRecordAccess('profile')
   getPatientAssignments(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.doctorAnalytics.getPatientAssignments(user.id, patientId);
   }
 
   @Get('patients/:patientId/prescription-analytics')
+  @LogsRecordAccess('results')
   async readPrescriptionAnalytics(
     @CurrentUser() user: User,
     @Param('patientId', ParseUUIDPipe) patientId: string,
@@ -264,6 +268,7 @@ export class DoctorController {
   }
 
   @Get('patients/:id')
+  @LogsRecordAccess('profile')
   async getPatient(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     const patient = await this.auth.getOwnedPatient(user.id, id);
     if (!patient) {
