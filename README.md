@@ -21,6 +21,7 @@ Game walkthroughs live next to modules under `apps/candela-app/src/components/*/
 | [`docs/README.md`](docs/README.md) | Documentation index |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System architecture, relationships, diagrams |
 | [`docs/AUTH_AND_ROLES_FLOW.md`](docs/AUTH_AND_ROLES_FLOW.md) | Roles, login, invitations, Option C, scoping |
+| [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end, transfers |
 | [`docs/DEPLOYMENT_AND_ENV.md`](docs/DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status |
 | [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–005) |
 | [`docs/SESSION_METRICS_AND_ANALYTICS.md`](docs/SESSION_METRICS_AND_ANALYTICS.md) | Scoring and analytics |
@@ -40,11 +41,22 @@ npm run dev -w @candela/app
 # Mobile — see apps/candela-mobile/README.md
 ```
 
+The website runs on http://localhost:3000 and the backend on http://localhost:3001.
+
 Copy `apps/candela-backend/.env.example` to `.env` and set secrets locally. Never commit real credentials.
+
+## Checks
+
+```bash
+npm test                                  # shared package
+npm run test --workspace=@candela/backend # backend unit tests
+```
+
+GitHub runs these, both builds and the PostgreSQL integration tests on every pull request into `develop` or `main`. Merging to `main` deploys. See [`.github/workflows/README.md`](.github/workflows/README.md).
 
 ## External setup (not claimed complete)
 
-- **Email:** application `MailService` exists; production provider/domain and live delivery QA are **pending** — see Deployment doc.
+- **Email:** sent through Brevo SMTP, locally and on Render. A sending domain is still **pending**, so messages may land in spam — see Deployment doc.
 - **Google OAuth** client IDs and live Option C invitee testing.
 - **Supabase** private storage buckets (`profile-photos`, `familiar-faces`).
 - **PostgreSQL** via `DATABASE_URL` / `DATABASE_URL_DIRECT`.

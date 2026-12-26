@@ -3,6 +3,9 @@ name: Production Build and Deploy
 on:
   push:
     branches: [main]
+  # Checks only. Every deploy job below also requires refs/heads/main.
+  pull_request:
+    branches: [develop, main]
   workflow_dispatch:
     inputs:
       force_eas:
@@ -21,6 +24,7 @@ env:
 jobs:
   changes:
     name: Detect changed paths
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       mobile: ${{ steps.filter.outputs.mobile }}
@@ -102,7 +106,7 @@ jobs:
         run: npm run test:integration --workspace=@candela/backend
 
       - name: Slack — CI failed
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/main'
         run: |
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \

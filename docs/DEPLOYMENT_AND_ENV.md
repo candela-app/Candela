@@ -11,11 +11,11 @@ flowchart LR
   Vercel[Next.js on Vercel]
   Render[NestJS on Render]
   Supabase[(PostgreSQL + Storage on Supabase)]
-  MailPending[Email provider / domain — configuration pending]
+  Brevo[Brevo SMTP]
 
   Vercel -->|HTTPS credentials| Render
   Render --> Supabase
-  Render -.->|MailService SMTP when configured| MailPending
+  Render -->|MailService SMTP, port 2525| Brevo
 ```
 
 ---
@@ -39,9 +39,9 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 | `ORG_ADMIN_PASSWORD` | No | Creates the Test Hospital admin if missing. Existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | No | `true` only when rotating seeded passwords |
 | `MAIL_TRANSPORT` | No | `log` (default in code if unset for skip) or `smtp`. `sendgrid` not wired |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | If smtp | SMTP credentials |
-| `SMTP_SECURE` | No | `true` for port 465 |
-| `MAIL_FROM` | No | From header; defaults to `SMTP_USER` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | If smtp | Brevo: `smtp-relay.brevo.com`, `2525`, the SMTP login and an SMTP key |
+| `SMTP_SECURE` | No | `false` for Brevo on 2525; `true` for port 465 |
+| `MAIL_FROM` | No | Sender people see. Must be verified in Brevo. Set it: the default, `SMTP_USER`, is only a login |
 | `DOC_ID_REQUEST_TTL_HOURS` | No | Default 48 |
 | `PASSWORD_RESET_TTL_HOURS` | No | Default 1 |
 | `PATIENT_INVITATION_TTL_HOURS` | No | Default 72 |
@@ -75,7 +75,9 @@ Sensitive Super Admin HTTP requests must include header **`X-Emergency-Reason`**
 
 ## 3. Email delivery status
 
-**Email delivery status: Implemented in application logic; external provider/domain configuration and live delivery testing pending.**
+**Email delivery status: working through Brevo, locally and on Render. A sending domain is still pending.**
+
+On 2026-12-24 a password reset from Render, and a password reset and a doctor organisation invitation from a local backend, were logged as delivered by Brevo.
 
 ### What the application implements
 
@@ -83,15 +85,23 @@ Sensitive Super Admin HTTP requests must include header **`X-Emergency-Reason`**
 - `MAIL_TRANSPORT=sendgrid` is explicitly **not wired** (throws).
 - Flows that call mail: patient invitations, doctor org invitations, DocID confirm/reject, password reset, emergency hospital-admin notices, related notifications.
 
-### What is not claimed
+### Setup
 
-- No production Candela email domain is documented as configured.
-- Live invitation / reset / DocID delivery has **not** been marked verified in this documentation set.
-- Local development can proceed with `MAIL_TRANSPORT=log` (links may be printed for debugging; tokens must not be logged in production paths).
+1. In Brevo, verify the sender address and create an SMTP key.
+2. Set `MAIL_TRANSPORT=smtp`, `SMTP_*` and `MAIL_FROM` in local `.env` and on Render.
+3. Leave Brevo's IP blocking for SMTP keys off, unless Render's outbound addresses are on its allowed list.
 
-### When a provider is chosen later
+Keep port `2525`: Render's free plan blocks 25, 465 and 587, so Gmail SMTP cannot send from there. Brevo's free plan allows 300 emails a day.
 
-Set SMTP (or implement SendGrid), configure DNS/`MAIL_FROM`, then verify each invitation and reset journey end-to-end. Until then treat `emailSent: false` and resend as first-class recovery paths.
+### Limits
+
+- Without a domain, Brevo rewrites the sender to a `brevosend.com` address and messages may land in spam.
+- Patient invitation, DocID confirmation and emergency notice emails have not been tested live. Neither has accepting an invitation from its emailed link.
+- With `MAIL_TRANSPORT=smtp`, local development sends real email. Use `log` to skip sending (links may be printed for debugging; tokens must not be logged in production paths).
+
+### When a domain is ready
+
+Authenticate it in Brevo (DKIM and DMARC), change `MAIL_FROM` to an address on it, then check each email end to end. Keep treating `emailSent: false` and resend as normal recovery paths.
 
 ---
 
@@ -150,13 +160,15 @@ npm run seed:admins -w @candela/backend
 
 | Item | Status in docs |
 |---|---|
-| Production email domain + provider | **Pending** |
-| Live invitation / reset / DocID email delivery | **Pending** |
+| Email provider (Brevo) | Working |
+| Email sending domain | **Pending** |
+| Password reset and doctor invitation delivery | Verified 2026-12-24 |
+| Patient invitation / DocID email delivery | **Pending** |
 | Google OAuth Option C live path | **Pending** |
 | Supabase profile-photos private bucket live upload | **Pending** |
 | Mobile deep links for org / patient invitations | **Pending device QA** |
 | Multi-connection Postgres trial concurrency | **Pending** (unit semantics covered in tests) |
-| Web production build verification | **Pending** unless run in CI/environment |
+| Web production build verification | Run by CI on every pull request |
 | Emergency audit migration in each env | Apply / verify per environment |
 
 Automated backend and shared unit tests, and TypeScript checks, are separate from the items above.
@@ -165,7 +177,7 @@ Automated backend and shared unit tests, and TypeScript checks, are separate fro
 
 ## 9. GitHub Actions & Slack
 
-Production deploys on push to `main` (`.github/workflows/deploy.yml`).
+Pull requests into `develop` or `main` run the checks. Production deploys on push to `main` (`.github/workflows/deploy.yml`).
 
 | Secret | Purpose |
 |---|---|
