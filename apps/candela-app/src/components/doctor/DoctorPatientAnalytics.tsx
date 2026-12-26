@@ -46,9 +46,9 @@ import {
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
 
 const CARD =
-  'rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
 const FIELD =
-  'w-full min-w-0 rounded-[11px] border border-gray-200 bg-white px-3 py-2 text-[13px] font-semibold text-gray-900';
+  'w-full min-w-0 rounded-[11px] border border-shell-border bg-white px-3 py-2 text-[13px] font-semibold text-shell-text';
 
 function formatActivityDate(iso: string, timeZone: string): string {
   const date = new Date(iso);
@@ -111,13 +111,13 @@ export function DoctorPatientAnalytics({
     resolveStrictLocalPeriod({ timeZone }),
   );
 
-  // Section A â€” Recent activity (lightweight summary only)
+  // Section A — Recent activity (lightweight summary only)
   const [summary, setSummary] = useState<RangedPracticeSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState('');
   const summarySeq = useRef(0);
 
-  // Section B â€” Recorded performance (detail-free fetch for 1 selected module)
+  // Section B — Recorded performance (detail-free fetch for 1 selected module)
   const [gameId, setGameId] = useState('');
   const [levelId, setLevelId] = useState('');
   const [selectedMetricId, setSelectedMetricId] = useState<AnalyticsMetricId | ''>('');
@@ -287,7 +287,7 @@ export function DoctorPatientAnalytics({
         <div key={i} className={CARD}>
           <div className="h-3.5 w-28 rounded bg-slate-200/80" />
           <div className="mt-3 h-7 w-14 rounded bg-slate-200/80" />
-          <div className="mt-2 h-3 w-36 rounded bg-slate-100" />
+          <div className="mt-2 h-3 w-36 rounded bg-shell-hover" />
         </div>
       ))}
     </div>
@@ -296,25 +296,25 @@ export function DoctorPatientAnalytics({
   ) : (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className={CARD}>
-        <p className="text-[12px] font-semibold text-gray-500">Completed sessions</p>
-        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">{summary?.sessionCount ?? 0}</p>
-        <p className="mt-2 text-[12px] text-gray-500">In selected period</p>
+        <p className="text-[12px] font-semibold text-shell-muted">Completed sessions</p>
+        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-shell-text">{summary?.sessionCount ?? 0}</p>
+        <p className="mt-2 text-[12px] text-shell-muted">In selected period</p>
       </div>
       <div className={CARD}>
-        <p className="text-[12px] font-semibold text-gray-500">Last session</p>
-        <p className="mt-2 text-[18px] font-bold leading-tight text-gray-900">
+        <p className="text-[12px] font-semibold text-shell-muted">Last session</p>
+        <p className="mt-2 text-[18px] font-bold leading-tight text-shell-text">
           {summary?.last ? formatActivityDate(summary.last.recordedAt, period.timeZone) : '—'}
         </p>
-        <p className="mt-2 truncate text-[12px] text-gray-500">
+        <p className="mt-2 truncate text-[12px] text-shell-muted">
           {summary?.last
             ? [summary.last.gameName, summary.last.levelId ? summary.last.levelName : ''].filter(Boolean).join(' · ')
             : 'No completed sessions in this period'}
         </p>
       </div>
       <div className={CARD}>
-        <p className="text-[12px] font-semibold text-gray-500">Modules played in this period</p>
-        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-gray-900">{summary?.distinctModulesCount ?? 0}</p>
-        <p className="mt-2 truncate text-[12px] text-gray-500">
+        <p className="text-[12px] font-semibold text-shell-muted">Modules played in this period</p>
+        <p className="mt-2 text-[24px] font-bold leading-none tabular-nums text-shell-text">{summary?.distinctModulesCount ?? 0}</p>
+        <p className="mt-2 truncate text-[12px] text-shell-muted">
           {summary && summary.playedModuleIds.length > 0 ? summary.playedModuleIds.map(moduleLabel).join(', ') : 'No modules played in this period'}
         </p>
       </div>
@@ -325,7 +325,7 @@ export function DoctorPatientAnalytics({
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-[21px] font-semibold text-gray-900">Analytics</h1>
+          <h1 className="text-[21px] font-semibold text-shell-text">{patientId ? 'Analytics' : 'My progress'}</h1>
         </div>
         <DoctorPeriodControls
           tone={patientId ? 'doctor' : 'patient'}
@@ -341,7 +341,7 @@ export function DoctorPatientAnalytics({
       {/* A. Recent activity */}
       {patientId ? (
         <section aria-labelledby="patient-recent-activity" className="space-y-3">
-          <h2 id="patient-recent-activity" className="text-[16px] font-semibold text-gray-900">Recent activity</h2>
+          <h2 id="patient-recent-activity" className="text-[16px] font-semibold text-shell-text">Recent activity</h2>
           {recentActivityCards}
         </section>
       ) : null}
@@ -355,7 +355,7 @@ export function DoctorPatientAnalytics({
                 onClick={() => setRecentActivityOpen((open) => !open)}
                 aria-expanded={recentActivityOpen}
                 aria-controls="patient-recent-activity-content"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-semibold text-gray-500 transition-colors hover:text-blue-700"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-semibold text-shell-muted transition-colors hover:text-brand-hover"
               >
                 Recent activity
                 <ChevronDownIcon className={`size-4 transition-transform ${recentActivityOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`} />
@@ -365,11 +365,11 @@ export function DoctorPatientAnalytics({
               type="button"
               onClick={() => setMoreFiltersOpen((open) => !open)}
               aria-expanded={moreFiltersOpen}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-gray-700 hover:bg-gray-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-shell-border bg-white px-3 py-1.5 text-[12px] font-semibold text-shell-muted hover:bg-shell-subtle"
             >
               More filters
               <ChevronDownIcon
-                className={`size-3.5 text-gray-500 transition-transform ${moreFiltersOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`}
+                className={`size-3.5 text-shell-muted transition-transform ${moreFiltersOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`}
               />
             </button>
           </div>
@@ -382,7 +382,7 @@ export function DoctorPatientAnalytics({
 
         {/* Primary controls: Module + Metric */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-gray-600">
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-shell-muted">
             Module
             <select
               value={gameId}
@@ -402,18 +402,18 @@ export function DoctorPatientAnalytics({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-gray-600">
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-shell-muted">
             Metric
             <select
               value={activeMetric?.id ?? ''}
               onChange={(e) => setSelectedMetricId(e.target.value as AnalyticsMetricId)}
               disabled={levelMode || availableMetrics.length === 0}
-              className={`${FIELD} disabled:bg-gray-50 disabled:text-gray-400`}
+              className={`${FIELD} disabled:bg-shell-subtle disabled:text-gray-400`}
             >
               {levelMode ? (
                 <option value="">Level view selected</option>
               ) : gameId && !chartLoaded ? (
-                <option value="">Loading metricsâ€¦</option>
+                <option value="">Loading metrics…</option>
               ) : availableMetrics.length === 0 ? (
                 <option value="">{gameId ? 'No compatible metrics' : 'Pick a module first'}</option>
               ) : (
@@ -429,14 +429,14 @@ export function DoctorPatientAnalytics({
 
         {/* Secondary controls inside More filters */}
         {moreFiltersOpen ? (
-          <div className="grid grid-cols-1 gap-3 rounded-[11px] border border-gray-200 bg-gray-50/70 p-3.5 sm:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-gray-600">
+          <div className="grid grid-cols-1 gap-3 rounded-[11px] border border-shell-border bg-gray-50/70 p-3.5 sm:grid-cols-3">
+            <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shell-muted">
               Level
               <select
                 value={levelId}
                 onChange={(e) => setLevelId(e.target.value)}
                 disabled={!gameId}
-                className={`${FIELD} disabled:bg-gray-100 disabled:text-gray-400`}
+                className={`${FIELD} disabled:bg-shell-hover disabled:text-gray-400`}
               >
                 <option value="">{gameId ? 'All levels (mixed)' : 'Pick a module first'}</option>
                 {levelsForTherapyModule(gameId).map((level) => (
@@ -447,20 +447,20 @@ export function DoctorPatientAnalytics({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-gray-600">
+            <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shell-muted">
               Daily aggregation
               <select
                 value={agg}
                 onChange={(e) => setAgg(e.target.value as DailyAggMode)}
                 disabled={levelMode}
-                className={`${FIELD} disabled:bg-gray-100 disabled:text-gray-400`}
+                className={`${FIELD} disabled:bg-shell-hover disabled:text-gray-400`}
               >
                 <option value="pooled">Pooled average (default)</option>
                 <option value="best">Best of day</option>
               </select>
             </label>
 
-            <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-gray-600">
+            <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-shell-muted">
               <span>Time scale</span>
               <div className="flex items-center gap-2">
                 <button
@@ -468,11 +468,11 @@ export function DoctorPatientAnalytics({
                   aria-label="Previous time scale"
                   disabled={levelMode || scale === 'week'}
                   onClick={() => setScale((prev) => zoomInScale(prev))}
-                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white text-[0px] text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-shell-border bg-white text-[0px] text-shell-text disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <span aria-hidden="true" className="block h-px w-3 bg-current" />
                 </button>
-                <span className="min-w-[55px] text-center text-[13px] font-semibold text-gray-900">
+                <span className="min-w-[55px] text-center text-[13px] font-semibold text-shell-text">
                   {ANALYTICS_SCALE_LABEL[scale]}
                 </span>
                 <button
@@ -480,7 +480,7 @@ export function DoctorPatientAnalytics({
                   aria-label="Next time scale"
                   disabled={levelMode || scale === 'year'}
                   onClick={() => setScale((prev) => zoomOutScale(prev))}
-                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white text-[18px] text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex size-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-shell-border bg-white text-[18px] text-shell-text disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   +
                 </button>
@@ -491,7 +491,7 @@ export function DoctorPatientAnalytics({
 
         {chartError ? <p className="text-[13px] text-red-600">{chartError}</p> : null}
         {chartTruncated ? (
-          <p className="text-[13px] text-gray-700">{TRUNCATED_HISTORY_NOTE}</p>
+          <p className="text-[13px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>
         ) : null}
         {identityError ? (
           <p className="text-[13px] text-red-600">
@@ -504,10 +504,10 @@ export function DoctorPatientAnalytics({
             <RecordedPerformanceSkeleton />
           ) : (
             <div className={`${CARD} text-center`}>
-              <p className="text-[13px] font-semibold text-gray-900">
+              <p className="text-[13px] font-semibold text-shell-text">
                 {summary?.last ? ANALYTICS_SELECT_GAME.title : 'No recorded sessions in this period'}
               </p>
-              <p className="mt-2 text-[13px] leading-[21px] text-gray-500">
+              <p className="mt-2 text-[13px] leading-[21px] text-shell-muted">
                 {summary?.last
                   ? ANALYTICS_SELECT_GAME.body
                   : 'Completed session data will appear here when the patient has played during the selected period.'}
@@ -527,22 +527,22 @@ export function DoctorPatientAnalytics({
           ) : null
         ) : gazeUnsupported ? (
           <div className={CARD}>
-            <p className="text-[13px] leading-[21px] text-gray-600">
+            <p className="text-[13px] leading-[21px] text-shell-muted">
               {GAZE_HOLD_UNSUPPORTED_MESSAGE}
             </p>
           </div>
         ) : hasPlays && !chartsAllowed ? (
           <div className={CARD}>
-            <p className="text-[13px] leading-[21px] text-gray-600">
+            <p className="text-[13px] leading-[21px] text-shell-muted">
               These sessions are not plotted together because they are not all Gaze Hold.
             </p>
           </div>
         ) : !showCharts || !activeMetric ? (
           <div className={`${CARD} text-center`}>
-            <p className="text-[13px] font-semibold text-gray-900">
+            <p className="text-[13px] font-semibold text-shell-text">
               No recorded sessions in this period
             </p>
-            <p className="mt-2 text-[13px] leading-[21px] text-gray-500">
+            <p className="mt-2 text-[13px] leading-[21px] text-shell-muted">
               No completed plays for {moduleLabel(gameId)} between {period.from} and {period.to}.
             </p>
           </div>
@@ -551,22 +551,22 @@ export function DoctorPatientAnalytics({
             <div className={`${CARD} min-w-0 overflow-visible`}>
               <div className="mb-3 flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-gray-900 break-words">
+                  <p className="text-[13px] font-semibold text-shell-text break-words">
                     {activeMetric.label}
                   </p>
-                  <p className="mt-1 text-[13px] leading-[21px] text-gray-500">
+                  <p className="mt-1 text-[13px] leading-[21px] text-shell-muted">
                     {activeMetric.direction}
                   </p>
                 </div>
                 {analytics.preliminary ? (
-                  <p className="shrink-0 text-[13px] text-gray-500">Preliminary</p>
+                  <p className="shrink-0 text-[13px] text-shell-muted">Preliminary</p>
                 ) : null}
               </div>
               <LineChart
                 points={plotPoints}
                 metric={activeMetric.id}
                 agg={agg}
-                color={activeMetric.color}
+                color="#2c3e5c"
                 scale={scale}
                 unit={activeMetric.unit}
                 yAxis={activeMetric.yAxis}

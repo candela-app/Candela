@@ -16,6 +16,8 @@ export * from './device-config';
 export * from './game-registry';
 export * from './pursuit-motion-logic';
 export * from './auth-types';
+export * from './super-admin';
+export * from './patient-home';
 export * from './profile-types';
 export * from './profile-completion';
 export * from './profile-options';

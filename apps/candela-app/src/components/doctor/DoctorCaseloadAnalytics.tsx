@@ -5,14 +5,18 @@ import Link from 'next/link';
 import {
   resolveStrictLocalPeriod,
   resolvedTimeZone,
+  sortByName,
+  type CaseloadPatient,
   type DoctorCaseloadAnalytics as DoctorCaseloadAnalyticsData,
   type PatientSummary,
   type StrictLocalPeriod,
 } from '@candela/shared';
 import { ApiError, getDoctorCaseloadAnalytics } from '@/lib/api';
-import { ArrowRightIcon, ChevronDownIcon, SearchIcon, XIcon } from '@/components/icons/VectorIcons';
+import { ArrowRightIcon, SearchIcon, XIcon } from '@/components/icons/VectorIcons';
+import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
-import dropdownHintStyles from '@/components/shared/DropdownHint.module.css';
+import { BarChart, NAVY, NEUTRAL, RingChart, STEPS } from '@/components/super-admin/Charts';
+import { Caseload, patientPath } from './CaseloadUi';
 import styles from './DoctorDashboard.module.css';
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
 
@@ -42,6 +46,60 @@ function formatLastSession(iso: string | null, timeZone: string): string {
   })}`;
 }
 
+const DAY_MS = 86_400_000;
+const CHARTED = 8;
+
+/** Facts about now, so the chosen period does not change them. */
+export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
+  if (patients.length === 0) return null;
+  const daysSince = ({ lastPracticeAt }: CaseloadPatient) =>
+    lastPracticeAt ? (Date.now() - Date.parse(lastPracticeAt)) / DAY_MS : null;
+  const inRange = (from: number, to: number) =>
+    patients.filter((patient) => {
+      const days = daysSince(patient);
+      return days !== null && days >= from && days < to;
+    }).length;
+  const planned = patients
+    .filter((patient) => patient.prescribedGameIds.length > 0)
+    .sort((a, b) => b.planGamesPlayedLast7Days - a.planGamesPlayedLast7Days || a.name.localeCompare(b.name));
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
+        <h2 className="text-[16px] font-semibold">When patients last practised</h2>
+        <RingChart
+          unit={patients.length === 1 ? 'patient' : 'patients'}
+          parts={[
+            { label: 'In the last 7 days', value: inRange(-Infinity, 7), color: STEPS[0] },
+            { label: '7 to 30 days ago', value: inRange(7, 30), color: STEPS[1] },
+            { label: 'Over 30 days ago', value: inRange(30, Infinity), color: STEPS[2] },
+            { label: 'Never', value: patients.filter((patient) => !patient.lastPracticeAt).length, color: NEUTRAL },
+          ]}
+        />
+      </section>
+      <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
+        <h2 className="text-[16px] font-semibold">Plan games played this week</h2>
+        <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
+          The games in each plan, and how many were finished in the last 7 days
+          {planned.length > CHARTED ? `. First ${CHARTED} of ${planned.length} patients.` : '.'}
+        </p>
+        <BarChart
+          series={[
+            { label: 'Played', color: NAVY },
+            { label: 'Not yet', color: NEUTRAL },
+          ]}
+          rows={planned.slice(0, CHARTED).map((patient) => ({
+            id: patient.id,
+            label: patient.name,
+            values: [patient.planGamesPlayedLast7Days, patient.prescribedGameIds.length - patient.planGamesPlayedLast7Days],
+            href: patientPath(patient.id, 'sessions'),
+          }))}
+          empty="No patient has a plan yet."
+        />
+      </section>
+    </div>
+  );
+}
+
 export function DoctorCaseloadAnalytics({
   patients,
   patientsLoading,
@@ -62,7 +120,6 @@ export function DoctorCaseloadAnalytics({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRxOnly, setActiveRxOnly] = useState(false);
-  const [snapshotOpen, setSnapshotOpen] = useState(false);
 
   const loadCaseload = useCallback(async (target: StrictLocalPeriod) => {
     const seq = ++requestSeq.current;
@@ -97,7 +154,7 @@ export function DoctorCaseloadAnalytics({
 
   const filteredDirectory = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return patients.filter((patient) => {
+    return sortByName(patients).filter((patient) => {
       if (activeRxOnly && patient.prescribedModuleIds.length === 0) {
         return false;
       }
@@ -113,24 +170,24 @@ export function DoctorCaseloadAnalytics({
 
   const snapshotCards = [
     {
-      label: 'Authorized patients',
+      label: 'My patients',
       value: caseload?.authorizedPatientCount ?? 0,
-      note: 'Active assigned caseload (unchanged by directory filters).',
+      note: 'Linked to you now.',
     },
     {
-      label: 'Patients with sessions',
+      label: 'Practised',
       value: caseload?.patientsWithCompletedSessionsCount ?? 0,
-      note: 'Distinct patients with at least 1 completed session in period.',
+      note: 'Patients with at least 1 finished game in this period.',
     },
     {
-      label: 'No completed sessions',
+      label: 'Did not practise',
       value: caseload?.patientsWithNoCompletedSessionsCount ?? 0,
-      note: 'Authorized patients with 0 completed sessions in period.',
+      note: 'Patients without a finished game in this period.',
     },
     {
-      label: 'Completed sessions',
+      label: 'Sessions',
       value: caseload?.totalCompletedSessionsCount ?? 0,
-      note: 'Total persisted completed sessions across caseload in period.',
+      note: 'Finished games of all your patients in this period.',
     },
   ];
 
@@ -140,24 +197,7 @@ export function DoctorCaseloadAnalytics({
         <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">Analytics</h1>
       </div>
 
-      {/* Caseload snapshot toggle */}
-      <div>
-        <button
-          type="button"
-          id="caseload-snapshot-heading"
-          onClick={() => setSnapshotOpen((open) => !open)}
-          aria-expanded={snapshotOpen}
-          aria-controls="caseload-snapshot-content"
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-semibold text-[var(--doc-muted)] transition-colors hover:text-[var(--doc-primary)]"
-        >
-          Caseload snapshot
-          <ChevronDownIcon className={`size-4 transition-transform ${snapshotOpen ? 'rotate-180' : dropdownHintStyles.chevronHint}`} />
-        </button>
-      </div>
-
-      {/* Section A — Caseload snapshot */}
-      <section aria-labelledby="caseload-snapshot-heading" className="space-y-3">
-        <div id="caseload-snapshot-content" hidden={!snapshotOpen} className="space-y-3">
+      <section aria-label="Practice of your patients" className="space-y-3">
           <DoctorPeriodControls
             choice={choice}
             period={period}
@@ -166,16 +206,13 @@ export function DoctorCaseloadAnalytics({
               setPeriod(nextPeriod);
             }}
           />
-          <p className="text-[12px] text-[var(--doc-muted)]">
-            Denominator: {caseload ? caseload.authorizedPatientCount : '-'} authorized patients
-          </p>
         {caseloadLoading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-pulse">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={`${styles.card} p-4`}>
                 <div className="h-3.5 w-28 rounded bg-slate-200/80" />
                 <div className="mt-3 h-7 w-12 rounded bg-slate-200/80" />
-                <div className="mt-2 h-3 w-full rounded bg-slate-100" />
+                <div className="mt-2 h-3 w-full rounded bg-shell-hover" />
               </div>
             ))}
           </div>
@@ -203,8 +240,9 @@ export function DoctorCaseloadAnalytics({
             ))}
           </div>
         )}
-        </div>
       </section>
+
+      <Caseload>{({ patients: caseloadPatients }) => <PracticeNow patients={caseloadPatients} />}</Caseload>
 
       {/* Section B — Full patient directory */}
       <section aria-labelledby="patient-directory-heading" className={`${styles.card} p-5 sm:p-6`}>
@@ -239,7 +277,7 @@ export function DoctorCaseloadAnalytics({
                   aria-pressed={activeRxOnly}
                   className={`min-h-10 flex-1 cursor-pointer rounded-[10px] border px-3 py-2 text-[12px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-200 sm:min-h-0 sm:flex-none sm:py-1.5 ${
                     activeRxOnly
-                      ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white shadow-sm'
+                      ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)] shadow-sm'
                       : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)] hover:text-[var(--doc-text)]'
                   }`}
                 >
@@ -257,7 +295,7 @@ export function DoctorCaseloadAnalytics({
                   }}
                   className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border transition sm:size-[34px] ${
                     searchOpen
-                      ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white'
+                      ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)]'
                       : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
                   }`}
                   title={searchOpen ? 'Close search' : 'Search patients'}
@@ -272,8 +310,8 @@ export function DoctorCaseloadAnalytics({
 
         {patientsLoading ? (
           <div className="mt-4 space-y-2 animate-pulse">
-            <div className="h-[58px] rounded-xl bg-slate-100" />
-            <div className="h-[58px] rounded-xl bg-slate-100" />
+            <div className="h-[58px] rounded-xl bg-shell-hover" />
+            <div className="h-[58px] rounded-xl bg-shell-hover" />
           </div>
         ) : patientsError ? (
           <div className="mt-4 rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
@@ -293,13 +331,15 @@ export function DoctorCaseloadAnalytics({
             <SearchIcon className="mx-auto mb-2 size-8 text-gray-300" />
             <p className="text-[13px] font-semibold text-[var(--doc-text)]">No matching patients</p>
             <p className="mt-1 text-[12px] text-[var(--doc-muted)]">
-              Adjust search or filter criteria. Authorized caseload count remains {patients.length}.
+              Change the search or the filter.
             </p>
           </div>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <div className="mt-4">
+          <AlphabetList names={filteredDirectory.map((patient) => patient.name)}>
+          <ul className="space-y-2">
             {filteredDirectory.map((patient) => (
-              <li key={patient.id}>
+              <li key={patient.id} {...letterRow(patient.name)} className="rounded-xl">
                 <Link
                   href={`/doctor/patients/${patient.id}?view=analytics`}
                   className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 text-[13px] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
@@ -307,7 +347,7 @@ export function DoctorCaseloadAnalytics({
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary)] text-[12px] font-bold uppercase text-white"
+                      className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-accent)] text-[12px] font-bold uppercase text-[var(--doc-on-accent)]"
                     >
                       {patientInitials(patient.name)}
                     </span>
@@ -330,6 +370,8 @@ export function DoctorCaseloadAnalytics({
               </li>
             ))}
           </ul>
+          </AlphabetList>
+          </div>
         )}
       </section>
     </div>

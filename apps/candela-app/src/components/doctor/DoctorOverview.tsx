@@ -19,7 +19,10 @@ import type {
   PatientSummary,
 } from '@candela/shared';
 import type { RecentPatientEntry } from '@/lib/doctor-recent-patients';
-import type { DoctorSection } from './DoctorSidebar';
+import { GapChart, NAVY, STEPS } from '@/components/super-admin/Charts';
+import { PATIENTS_DETAIL, PracticeChart, PracticeTable } from '@/components/super-admin/PracticeChart';
+import { Caseload, PatientName, ReviewList, patientPath, patientsToReview } from './CaseloadUi';
+import type { DoctorSection } from './sections';
 import styles from './DoctorDashboard.module.css';
 
 interface DoctorOverviewProps {
@@ -84,10 +87,34 @@ function MetricSkeleton() {
     <div className={`${styles.card} p-5 animate-pulse`}>
       <div className="flex items-center justify-between gap-2">
         <div className="h-3.5 w-28 rounded bg-slate-200/80" />
-        <div className="size-8 rounded-lg bg-slate-100" />
+        <div className="size-8 rounded-lg bg-shell-hover" />
       </div>
       <div className="mt-3 h-8 w-14 rounded bg-slate-200/80" />
-      <div className="mt-2 h-3 w-32 rounded bg-slate-100" />
+      <div className="mt-2 h-3 w-32 rounded bg-shell-hover" />
+    </div>
+  );
+}
+
+/** Rows shown before "View all". */
+const SHOWN = 5;
+const CHARTED = 8;
+
+function ListTitle({ title, count, onOpen }: { title: string; count: number; onOpen?: () => void }) {
+  return (
+    <div className="mb-1 flex min-h-8 flex-wrap items-center justify-between gap-2">
+      <h2 className="text-[16px] font-semibold">
+        {title}
+        {count > 0 ? <span className="ml-2 font-medium tabular-nums text-[var(--doc-muted)]">{count}</span> : null}
+      </h2>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[var(--doc-primary)] transition hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
+        >
+          View all
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -173,7 +200,7 @@ export function DoctorOverview({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  My Patients
+                  My patients
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <Users className="size-4" strokeWidth={2} />
@@ -194,7 +221,7 @@ export function DoctorOverview({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  Patients with Active Plans
+                  Patients with a plan
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <ClipboardList className="size-4" strokeWidth={2} />
@@ -217,7 +244,7 @@ export function DoctorOverview({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  Pending Transfers
+                  Waiting transfers
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <ArrowLeftRight className="size-4" strokeWidth={2} />
@@ -235,12 +262,12 @@ export function DoctorOverview({
 
             <button
               type="button"
-              onClick={() => onNavigateSection('analytics')}
+              onClick={() => onNavigateSection('sessions')}
               className={styles.metricCard}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  Sessions Today
+                  Sessions today
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <Activity className="size-4" strokeWidth={2} />
@@ -253,13 +280,69 @@ export function DoctorOverview({
                 {summaryError && !summary
                   ? 'Summary unavailable'
                   : summary
-                    ? `Completed today (${summary.timeZone})`
-                    : 'Completed today'}
+                    ? 'Finished games'
+                    : 'Finished games'}
               </p>
             </button>
           </div>
         )}
       </section>
+
+      <Caseload>
+        {({ patients: caseload, days }) => {
+          const review = patientsToReview(caseload);
+          const practised = caseload
+            .filter((patient) => patient.sessionsLast7Days + patient.sessionsPrevious7Days > 0)
+            .sort((a, b) => b.sessionsLast7Days - a.sessionsLast7Days);
+          return (
+            <div className="space-y-5">
+              <section className={`${styles.card} p-5 sm:p-6`}>
+                <h2 className="text-[16px] font-semibold">Practice in the last 30 days</h2>
+                <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Finished games of all your patients, day by day.</p>
+                {days.some((day) => day.sessions > 0) ? (
+                  <>
+                    <PracticeChart days={days} detail={PATIENTS_DETAIL} />
+                    <PracticeTable days={days} detail={PATIENTS_DETAIL} />
+                  </>
+                ) : (
+                  <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">No practice in the last 30 days.</p>
+                )}
+              </section>
+              <div className={styles.overviewSplitGrid}>
+                <section className={`${styles.card} p-5 sm:p-6`}>
+                  <ListTitle
+                    title="Patients to review"
+                    count={review.length}
+                    onOpen={review.length > 0 ? () => onNavigateSection('review') : undefined}
+                  />
+                  {review.length > 0 ? (
+                    <ReviewList items={review.slice(0, SHOWN)} />
+                  ) : (
+                    <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">Nobody needs a review right now.</p>
+                  )}
+                </section>
+                <section className={`${styles.card} p-5 sm:p-6`}>
+                  <ListTitle title="This week and the week before" count={0} />
+                  <p className="text-[13px] text-[var(--doc-muted)]">Sessions of each patient</p>
+                  <GapChart
+                    series={[
+                      { label: 'Last 7 days', color: NAVY },
+                      { label: '7 days before', color: STEPS[2] },
+                    ]}
+                    rows={practised.slice(0, CHARTED).map((patient) => ({
+                      id: patient.id,
+                      label: patient.name,
+                      values: [patient.sessionsLast7Days, patient.sessionsPrevious7Days],
+                      href: patientPath(patient.id, 'sessions'),
+                    }))}
+                    empty="Nobody practised in the last 14 days."
+                  />
+                </section>
+              </div>
+            </div>
+          );
+        }}
+      </Caseload>
 
       {/* SECOND CONTENT ROW: NEEDS YOUR ATTENTION (2/3) + QUICK ACTIONS (1/3) */}
       <div className={styles.overviewSplitGrid}>
@@ -274,10 +357,10 @@ export function DoctorOverview({
                 id="needs-attention-heading"
                 className="text-[16px] font-semibold text-[var(--doc-text)]"
               >
-                Needs your attention
+                Requests for you
               </h2>
               <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-                Pending decisions and requests assigned to you.
+                Patients who want to link to you or change to you.
               </p>
             </div>
             {incoming.length > 0 && (
@@ -289,8 +372,8 @@ export function DoctorOverview({
 
           {incomingLoading ? (
             <div className="mt-4 space-y-3 animate-pulse">
-              <div className="h-[78px] rounded-xl bg-slate-100" />
-              <div className="h-[78px] rounded-xl bg-slate-100" />
+              <div className="h-[78px] rounded-xl bg-shell-hover" />
+              <div className="h-[78px] rounded-xl bg-shell-hover" />
             </div>
           ) : incomingError ? (
             <div className="mt-4 rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
@@ -311,12 +394,7 @@ export function DoctorOverview({
               <span className="flex size-10 items-center justify-center rounded-full bg-[var(--doc-success-bg)] text-[var(--doc-success-text)]">
                 <CheckCircle2 className="size-5" />
               </span>
-              <p className="mt-3 text-[15px] font-semibold text-[var(--doc-text)]">
-                You&apos;re all caught up.
-              </p>
-              <p className="mt-1 text-[13px] text-[var(--doc-muted)]">
-                No actions require your attention right now.
-              </p>
+              <p className="mt-3 text-[13px] text-[var(--doc-muted)]">No requests are waiting.</p>
             </div>
           ) : (
             <ul className="mt-4 space-y-3">
@@ -387,7 +465,7 @@ export function DoctorOverview({
                   <FilePlus2 className="size-4" />
                 </span>
                 <span className="truncate text-[13px] font-semibold text-[var(--doc-text)]">
-                  Create Prescription
+                  Open prescriptions
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-[var(--doc-muted-soft)] transition group-hover:text-[var(--doc-primary)]" />
@@ -403,7 +481,7 @@ export function DoctorOverview({
                   <ArrowLeftRight className="size-4" />
                 </span>
                 <span className="truncate text-[13px] font-semibold text-[var(--doc-text)]">
-                  Manage Transfers
+                  Manage transfers
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
@@ -428,7 +506,7 @@ export function DoctorOverview({
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-[var(--doc-text)]">
-                    Add New Patient
+                    Invite a patient
                   </span>
                   {!canCreatePatient && (
                     <span className="block text-[11px] text-[var(--doc-muted)]">
@@ -473,8 +551,8 @@ export function DoctorOverview({
 
           {patientsLoading ? (
             <div className="mt-4 space-y-2.5 animate-pulse">
-              <div className="h-[60px] rounded-xl bg-slate-100" />
-              <div className="h-[60px] rounded-xl bg-slate-100" />
+              <div className="h-[60px] rounded-xl bg-shell-hover" />
+              <div className="h-[60px] rounded-xl bg-shell-hover" />
             </div>
           ) : patientsError ? (
             <div className="mt-4 rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">

@@ -11,6 +11,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "migration:run": "ts-node --transpile-only src/migrate.ts",
     "seed:admins": "ts-node --transpile-only src/seed-admins.ts",
+    "seed:demo": "ts-node --transpile-only src/seed-demo.ts",
     "backfill:patient-org:dry-run": "tsx scripts/patient-org-backfill-dry-run.ts"
   },
   "dependencies": {

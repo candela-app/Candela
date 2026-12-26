@@ -13,9 +13,11 @@ export type OrganizationAuditAction =
   | 'blocked_membership_change'
   | 'blocked_patient_reassignment'
   | 'blocked_emergency_suspension'
-  | 'blocked_docid_request_cancellation';
+  | 'blocked_docid_request_cancellation'
+  | 'admin_added'
+  | 'admin_removed';
 
-export type OrganizationAuditTargetType = 'doctor' | 'membership' | 'patient' | 'docid_request' | 'operation';
+export type OrganizationAuditTargetType = 'doctor' | 'membership' | 'patient' | 'docid_request' | 'operation' | 'admin';
 export type OrganizationAuditOutcome = 'success' | 'blocked';
 
 @Entity('organization_audit_logs')
@@ -25,11 +27,11 @@ export type OrganizationAuditOutcome = 'success' | 'blocked';
 @Index('idx_organization_audit_operation', ['operationId'])
 @Check(
   'chk_organization_audit_action',
-  `"action" IN ('doctor_membership_created', 'doctor_membership_suspended', 'doctor_membership_ended', 'doctor_membership_reactivated', 'patient_initially_assigned', 'patient_reassigned', 'patient_bulk_reassigned', 'docid_request_cancelled_by_reassignment', 'doctor_emergency_suspended', 'blocked_membership_change', 'blocked_patient_reassignment', 'blocked_emergency_suspension', 'blocked_docid_request_cancellation')`,
+  `"action" IN ('doctor_membership_created', 'doctor_membership_suspended', 'doctor_membership_ended', 'doctor_membership_reactivated', 'patient_initially_assigned', 'patient_reassigned', 'patient_bulk_reassigned', 'docid_request_cancelled_by_reassignment', 'doctor_emergency_suspended', 'blocked_membership_change', 'blocked_patient_reassignment', 'blocked_emergency_suspension', 'blocked_docid_request_cancellation', 'admin_added', 'admin_removed')`,
 )
 @Check(
   'chk_organization_audit_target_type',
-  `"target_entity_type" IN ('doctor', 'membership', 'patient', 'docid_request', 'operation')`,
+  `"target_entity_type" IN ('doctor', 'membership', 'patient', 'docid_request', 'operation', 'admin')`,
 )
 @Check('chk_organization_audit_outcome', `"outcome" IN ('success', 'blocked')`)
 @Check(

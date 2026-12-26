@@ -37,8 +37,8 @@ export default function DoctorProfilePage() {
       />
       <main className="mx-auto max-w-[930px] space-y-[21px] px-[21px] py-[34px]">
         <div>
-          <h1 className="text-[21px] font-semibold text-gray-900">Professional profile</h1>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">
+          <h1 className="text-[21px] font-semibold text-shell-text">Professional profile</h1>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
             One profile for your account across all organisations.
           </p>
         </div>

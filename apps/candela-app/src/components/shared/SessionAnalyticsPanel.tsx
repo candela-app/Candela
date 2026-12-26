@@ -65,10 +65,10 @@ export function toStored(row: StoredGameSessionRecord): StoredGameSession {
 
 const TIP_WIDTH = 220;
 const DASHBOARD_SHADOW = 'shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
-const CARD = `rounded-[13px] border border-gray-200 bg-white p-[21px] ${DASHBOARD_SHADOW}`;
-const FIELD = `w-full min-w-0 rounded-[13px] border border-gray-200 bg-white px-[13px] py-[8px] text-[13px] font-semibold text-gray-900 ${DASHBOARD_SHADOW}`;
-const LABEL = 'flex items-center gap-[8px] text-[13px] font-semibold text-gray-500';
-const STACK = 'flex min-w-0 flex-col gap-[8px] text-[13px] font-semibold text-gray-500';
+const CARD = `rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW}`;
+const FIELD = `w-full min-w-0 rounded-[13px] border border-shell-border bg-white px-[13px] py-[8px] text-[13px] font-semibold text-shell-text ${DASHBOARD_SHADOW}`;
+const LABEL = 'flex items-center gap-[8px] text-[13px] font-semibold text-shell-muted';
+const STACK = 'flex min-w-0 flex-col gap-[8px] text-[13px] font-semibold text-shell-muted';
 
 function viewBoxToScreen(svg: SVGSVGElement, vx: number, vy: number): { x: number; y: number } {
   const ctm = svg.getScreenCTM();
@@ -186,7 +186,7 @@ export function LineChart({
 
   if (points.length === 0) {
     return (
-      <div className="flex h-[89px] items-center justify-center rounded-[13px] border border-dashed border-gray-200 bg-gray-50">
+      <div className="flex h-[89px] items-center justify-center rounded-[13px] border border-dashed border-shell-border bg-shell-subtle">
         <p className="text-[13px] font-semibold text-gray-400">No graphs yet</p>
       </div>
     );
@@ -366,7 +366,7 @@ export function LineChart({
         : null}
       </div>
       <p
-        className="w-full text-center text-[11px] font-semibold text-gray-500"
+        className="w-full text-center text-[11px] font-semibold text-shell-muted"
         style={{ paddingLeft: pad.l }}
       >
         {formatPlotAxisName(points, scale)}
@@ -395,8 +395,8 @@ export function DoctorSessionList({
   const notice = mixedLevelNotice(reports.map((report) => report.levelName));
   return (
     <section className="space-y-[13px]">
-      {showHeading ? <h3 className="text-[13px] font-semibold text-gray-900">Sessions</h3> : null}
-      {showMixedLevelNotice && notice ? <p className="text-[13px] leading-[21px] text-gray-500">{notice}</p> : null}
+      {showHeading ? <h3 className="text-[13px] font-semibold text-shell-text">Sessions</h3> : null}
+      {showMixedLevelNotice && notice ? <p className="text-[13px] leading-[21px] text-shell-muted">{notice}</p> : null}
       <ul className="space-y-[8px]">
         {reports.map((report, index) => {
           const open = openId === report.id;
@@ -410,22 +410,22 @@ export function DoctorSessionList({
                 className="flex w-full items-start justify-between gap-[13px] text-left"
               >
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-gray-900">{report.moduleName}</span>
-                  <span className="mt-[4px] block text-[13px] text-gray-500">{report.levelName}</span>
-                  <span className="mt-[4px] block text-[13px] text-gray-500">{formatReportDate(report.recordedAt)}</span>
+                  <span className="block text-[13px] font-semibold text-shell-text">{report.moduleName}</span>
+                  <span className="mt-[4px] block text-[13px] text-shell-muted">{report.levelName}</span>
+                  <span className="mt-[4px] block text-[13px] text-shell-muted">{formatReportDate(report.recordedAt)}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block text-[13px] font-semibold text-gray-900">
+                  <span className="block text-[13px] font-semibold text-shell-text">
                     {report.score.value == null ? 'Not stored' : `${report.score.value}%`}
                   </span>
-                  <span className="mt-[4px] block text-[13px] text-gray-500">{report.score.label}</span>
-                  <span className="mt-[4px] block text-[13px] text-gray-500">
+                  <span className="mt-[4px] block text-[13px] text-shell-muted">{report.score.label}</span>
+                  <span className="mt-[4px] block text-[13px] text-shell-muted">
                     {report.time.meanSec == null ? 'Time not stored' : formatReportSeconds(report.time.meanSec)}
                   </span>
                 </span>
               </button>
               {open ? (
-                <div className="mt-[13px] space-y-[8px] border-t border-gray-200 pt-[13px] text-[13px] leading-[21px] text-gray-600">
+                <div className="mt-[13px] space-y-[8px] border-t border-shell-border pt-[13px] text-[13px] leading-[21px] text-shell-muted">
                   {report.counts.map((line) => (
                     <p key={line.label}>
                       {line.label}: {line.count}
@@ -475,23 +475,23 @@ export function HowToReadCard({
   metrics: AnalyticsMetricDef[];
 }) {
   return (
-    <div className={`${CARD} space-y-[21px] text-[13px] leading-[21px] text-gray-600 min-w-0 overflow-hidden`}>
-      <p className="text-[21px] font-semibold text-gray-900">How to read this</p>
+    <div className={`${CARD} space-y-[21px] text-[13px] leading-[21px] text-shell-muted min-w-0 overflow-hidden`}>
+      <p className="text-[21px] font-semibold text-shell-text">How to read this</p>
       <section className="space-y-[8px]">
-        <p className="font-semibold text-gray-900">{ANALYTICS_DOTS_GUIDE.title}</p>
+        <p className="font-semibold text-shell-text">{ANALYTICS_DOTS_GUIDE.title}</p>
         <p>{ANALYTICS_DOTS_GUIDE.body}</p>
       </section>
       <section className="space-y-[8px]">
-        <p className="font-semibold text-gray-900">{ANALYTICS_SESSION_GUIDE.title}</p>
+        <p className="font-semibold text-shell-text">{ANALYTICS_SESSION_GUIDE.title}</p>
         <p>{ANALYTICS_SESSION_GUIDE.body}</p>
       </section>
       {metrics.map((guide) => (
         <section key={guide.id} className="space-y-[8px]">
-          <p className="font-semibold text-gray-900">{guide.label}</p>
+          <p className="font-semibold text-shell-text">{guide.label}</p>
           <p>{guide.meaning}</p>
-          <div className="overflow-x-auto rounded-[13px] border border-gray-200">
+          <div className="overflow-x-auto rounded-[13px] border border-shell-border">
             <table className="w-full text-left text-[13px]">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-shell-subtle text-shell-muted">
                 <tr>
                   <th className="px-[13px] py-[8px] font-semibold">Pattern</th>
                   <th className="px-[13px] py-[8px] font-semibold">Reading</th>
@@ -499,8 +499,8 @@ export function HowToReadCard({
               </thead>
               <tbody>
                 {guide.trends.map((row) => (
-                  <tr key={row.pattern} className="border-t border-gray-100">
-                    <td className="px-[13px] py-[8px] font-semibold text-gray-900 whitespace-nowrap">{row.pattern}</td>
+                  <tr key={row.pattern} className="border-t border-shell-border">
+                    <td className="px-[13px] py-[8px] font-semibold text-shell-text whitespace-nowrap">{row.pattern}</td>
                     <td className="px-[13px] py-[8px]">{row.reading}</td>
                   </tr>
                 ))}
@@ -510,16 +510,16 @@ export function HowToReadCard({
         </section>
       ))}
       {metrics.some((metric) => metric.id === 'wrongTapRate' || metric.id === 'missRate') ? (
-        <p className="text-gray-500">{ANALYTICS_RATES_NOTE}</p>
+        <p className="text-shell-muted">{ANALYTICS_RATES_NOTE}</p>
       ) : null}
       {gameId ? (
-        <p className="text-gray-500">
+        <p className="text-shell-muted">
           Filter: {GAME_CATALOG[gameId as TherapyModuleId]?.name}
           {levelId ? ` · ${MODULE_LEVELS[gameId as TherapyModuleId]?.find((l) => l.id === levelId)?.name ?? levelId}` : ' · All levels (mixed)'}.
           Compare the same module; do not mix devices without noting device tier.
         </p>
       ) : (
-        <p className="text-gray-500">Pick a module to compare like-with-like. Mixing games on one line is noisy.</p>
+        <p className="text-shell-muted">Pick a module to compare like-with-like. Mixing games on one line is noisy.</p>
       )}
     </div>
   );
@@ -542,10 +542,10 @@ function LevelTrend({ points }: { points: LevelDailyPoint[] }) {
           {tick}
         </text>
       ))}
-      <path d={path} fill="none" stroke="#2563eb" strokeWidth="2.5" />
+      <path d={path} fill="none" stroke="#2c3e5c" strokeWidth="2.5" />
       {points.map((point, index) => (
         <g key={point.date}>
-          <circle cx={x(index)} cy={y(point.performance)} r="4" fill="#2563eb" />
+          <circle cx={x(index)} cy={y(point.performance)} r="4" fill="#2c3e5c" />
           <text x={x(index)} y={height - 8} textAnchor="middle" fontSize="10" fill="#6B7280">
             {point.date.slice(5)}
           </text>
@@ -575,18 +575,18 @@ export function LevelAnalyticsBody({
   return (
     <div className="space-y-[13px]">
       <div className={CARD}>
-        <p className="text-[13px] font-semibold text-gray-900">{result.levelName}</p>
+        <p className="text-[13px] font-semibold text-shell-text">{result.levelName}</p>
         {gazeEmpty ? (
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p>
         ) : result.sessionCount === 0 ? (
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">{levelEmptyMessage(result.levelName)}</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">{levelEmptyMessage(result.levelName)}</p>
         ) : (
           <div className="mt-[13px] grid gap-[13px] sm:grid-cols-3">
-            <p className="text-[13px] leading-[21px] text-gray-600">
+            <p className="text-[13px] leading-[21px] text-shell-muted">
               {performance ?? 'Performance not available'}
             </p>
-            <p className="text-[13px] leading-[21px] text-gray-600">{result.sessionCount} completed</p>
-            <p className="text-[13px] leading-[21px] text-gray-600">
+            <p className="text-[13px] leading-[21px] text-shell-muted">{result.sessionCount} completed</p>
+            <p className="text-[13px] leading-[21px] text-shell-muted">
               {result.lastCompletedAt ? formatReportDate(result.lastCompletedAt) : 'Date not recorded'}
             </p>
           </div>
@@ -594,17 +594,17 @@ export function LevelAnalyticsBody({
       </div>
       {result.sessionCount > 0 ? (
         <div className={`${CARD} min-w-0`}>
-          <p className="text-[13px] font-semibold text-gray-900">{result.performanceLabel ?? 'Performance'}</p>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">
+          <p className="text-[13px] font-semibold text-shell-text">{result.performanceLabel ?? 'Performance'}</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
             This line uses only {result.levelName}. A day is omitted when its sessions have no valid measurement. Those sessions stay in the count and the list.
           </p>
           {result.daily.length > 0 ? <LevelTrend points={result.daily} /> : (
-            <p className="mt-[13px] text-[13px] leading-[21px] text-gray-600">No performance points for this level.</p>
+            <p className="mt-[13px] text-[13px] leading-[21px] text-shell-muted">No performance points for this level.</p>
           )}
           {result.daily.length > 0 ? (
             <ul className="mt-[13px] space-y-[8px]">
               {result.daily.map((point) => (
-                <li key={point.date} className="text-[13px] leading-[21px] text-gray-600">
+                <li key={point.date} className="text-[13px] leading-[21px] text-shell-muted">
                   {point.date}: {point.performance}% · {point.sessionCount} completed
                 </li>
               ))}
@@ -614,31 +614,31 @@ export function LevelAnalyticsBody({
       ) : null}
       {result.sessionCount > 0 ? (
         <div className={CARD}>
-          <p className="text-[13px] font-semibold text-gray-900">{result.reactionLabel}</p>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">
+          <p className="text-[13px] font-semibold text-shell-text">{result.reactionLabel}</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
             {result.reactionMeanSec == null ? 'Not stored' : formatReportSeconds(result.reactionMeanSec)}
           </p>
         </div>
       ) : null}
       {showContext
         ? result.contextMatches.map((match) => (
-            <p key={match.measurement} className="text-[13px] leading-[21px] text-gray-500">
+            <p key={match.measurement} className="text-[13px] leading-[21px] text-shell-muted">
               {levelContextMatchText(match)}
             </p>
           ))
         : null}
       {showPatientHistory && history.length > 0 ? (
         <section className="space-y-[13px]">
-          <h3 className="text-[13px] font-semibold text-gray-900">Sessions</h3>
+          <h3 className="text-[13px] font-semibold text-shell-text">Sessions</h3>
           <ul className="space-y-[8px]">
             {history.map((row) => {
               const summary = formatPatientSummary(formatSessionReport(row));
               return (
                 <li key={row.id} className={CARD}>
-                  <p className="text-[13px] font-semibold text-gray-900">{summary.levelName}</p>
-                  <p className="mt-[4px] text-[13px] text-gray-500">{formatReportDate(row.recordedAt)}</p>
-                  <p className="mt-[4px] text-[13px] text-gray-600">{summary.scoreText ?? 'Performance not available'}</p>
-                  {summary.timeText ? <p className="mt-[4px] text-[13px] text-gray-600">{summary.timeText}</p> : null}
+                  <p className="text-[13px] font-semibold text-shell-text">{summary.levelName}</p>
+                  <p className="mt-[4px] text-[13px] text-shell-muted">{formatReportDate(row.recordedAt)}</p>
+                  <p className="mt-[4px] text-[13px] text-shell-muted">{summary.scoreText ?? 'Performance not available'}</p>
+                  {summary.timeText ? <p className="mt-[4px] text-[13px] text-shell-muted">{summary.timeText}</p> : null}
                 </li>
               );
             })}
@@ -754,14 +754,14 @@ export function SessionAnalyticsPanel({
   return (
     <div className="space-y-[34px] w-full min-w-0">
       <div className="space-y-[13px]">
-        {heading ? <h2 className="text-[21px] font-semibold text-gray-900 text-balance">{heading}</h2> : null}
+        {heading ? <h2 className="text-[21px] font-semibold text-shell-text text-balance">{heading}</h2> : null}
         {activeGameId && !levelMode ? (
-          <p className="text-[13px] leading-[21px] text-gray-500">
+          <p className="text-[13px] leading-[21px] text-shell-muted">
             All levels (mixed). This view combines every level of this module.
           </p>
         ) : null}
         {activeGameId && truncated ? (
-          <p className="text-[13px] leading-[21px] text-gray-900">{TRUNCATED_HISTORY_NOTE}</p>
+          <p className="text-[13px] leading-[21px] text-shell-text">{TRUNCATED_HISTORY_NOTE}</p>
         ) : null}
         <div className={lockedLevel ? 'grid grid-cols-1 gap-[13px] sm:grid-cols-2' : 'grid grid-cols-1 gap-[13px] sm:grid-cols-2 lg:grid-cols-4'}>
           {lockedLevel ? null : (
@@ -791,7 +791,7 @@ export function SessionAnalyticsPanel({
                 value={levelId}
                 onChange={(e) => setLevelId(e.target.value)}
                 disabled={!gameId}
-                className={`${FIELD} disabled:bg-gray-50 disabled:text-gray-400`}
+                className={`${FIELD} disabled:bg-shell-subtle disabled:text-gray-400`}
               >
                 <option value="">{gameId ? 'All levels (mixed)' : 'Pick a module first'}</option>
                 {levelsForTherapyModule(gameId).map((level) => (
@@ -814,7 +814,7 @@ export function SessionAnalyticsPanel({
       </div>
 
       {levelMode ? null : <div className="flex flex-wrap items-center justify-between gap-[13px]">
-        <label className="flex min-w-0 items-center gap-[8px] text-[13px] font-semibold text-gray-500">
+        <label className="flex min-w-0 items-center gap-[8px] text-[13px] font-semibold text-shell-muted">
           <span className="shrink-0">Daily dot</span>
           <select
             value={agg}
@@ -826,17 +826,17 @@ export function SessionAnalyticsPanel({
           </select>
         </label>
         <div className="flex items-center gap-[8px]">
-          <p className="text-[13px] font-semibold text-gray-500">Time scale</p>
+          <p className="text-[13px] font-semibold text-shell-muted">Time scale</p>
           <button
             type="button"
             aria-label="Previous time scale"
             disabled={scale === 'week'}
             onClick={() => setScale((prev) => zoomInScale(prev))}
-            className={`inline-flex size-[34px] items-center justify-center rounded-[13px] border border-gray-200 bg-white text-[21px] leading-none text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 ${DASHBOARD_SHADOW}`}
+            className={`inline-flex size-[34px] items-center justify-center rounded-[13px] border border-shell-border bg-white text-[21px] leading-none text-shell-text disabled:cursor-not-allowed disabled:opacity-40 ${DASHBOARD_SHADOW}`}
           >
             −
           </button>
-          <span className="min-w-[55px] text-center text-[13px] font-semibold text-gray-900">
+          <span className="min-w-[55px] text-center text-[13px] font-semibold text-shell-text">
             {ANALYTICS_SCALE_LABEL[scale]}
           </span>
           <button
@@ -844,7 +844,7 @@ export function SessionAnalyticsPanel({
             aria-label="Next time scale"
             disabled={scale === 'year'}
             onClick={() => setScale((prev) => zoomOutScale(prev))}
-            className={`inline-flex size-[34px] items-center justify-center rounded-[13px] border border-gray-200 bg-white text-[21px] leading-none text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 ${DASHBOARD_SHADOW}`}
+            className={`inline-flex size-[34px] items-center justify-center rounded-[13px] border border-shell-border bg-white text-[21px] leading-none text-shell-text disabled:cursor-not-allowed disabled:opacity-40 ${DASHBOARD_SHADOW}`}
           >
             +
           </button>
@@ -860,13 +860,13 @@ export function SessionAnalyticsPanel({
 
       {!activeGameId ? (
         <div className={`${CARD} text-center`}>
-          <p className="text-[13px] font-semibold text-gray-900">{ANALYTICS_SELECT_GAME.title}</p>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">{ANALYTICS_SELECT_GAME.body}</p>
+          <p className="text-[13px] font-semibold text-shell-text">{ANALYTICS_SELECT_GAME.title}</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">{ANALYTICS_SELECT_GAME.body}</p>
         </div>
       ) : !loaded ? (
         <div className={`${CARD} text-center`}>
-          <p className="text-[13px] font-semibold text-gray-900">Loading sessions</p>
-          <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">Loading this module’s finished plays.</p>
+          <p className="text-[13px] font-semibold text-shell-text">Loading sessions</p>
+          <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">Loading this module’s finished plays.</p>
         </div>
       ) : levelMode ? (
         levelResult?.status === 'ok' ? (
@@ -881,20 +881,20 @@ export function SessionAnalyticsPanel({
         <>
           {gazeUnsupported ? (
             <div className={CARD}>
-              <p className="text-[13px] leading-[21px] text-gray-600">{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p>
+              <p className="text-[13px] leading-[21px] text-shell-muted">{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p>
             </div>
           ) : null}
           {hasPlays && !chartsAllowed && !gazeUnsupported ? (
             <div className={CARD}>
-              <p className="text-[13px] leading-[21px] text-gray-600">
+              <p className="text-[13px] leading-[21px] text-shell-muted">
                 These sessions are listed separately. They are not plotted together because they are not all Gaze Hold.
               </p>
             </div>
           ) : null}
           {!showCharts && !gazeUnsupported && !hasPlays ? (
             <div className={`${CARD} text-center`}>
-              <p className="text-[13px] font-semibold text-gray-900">No graphs yet</p>
-              <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">
+              <p className="text-[13px] font-semibold text-shell-text">No graphs yet</p>
+              <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
                 Finish a play of this module to see a weekly plot. Use − / + to zoom to month or year.
               </p>
             </div>
@@ -905,18 +905,18 @@ export function SessionAnalyticsPanel({
             <div key={item.id} className={`${CARD} min-w-0 overflow-visible`}>
               <div className="mb-[13px] flex items-start justify-between gap-[13px] min-w-0">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-gray-900 break-words">{item.label}</p>
-                  <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">{item.direction}</p>
+                  <p className="text-[13px] font-semibold text-shell-text break-words">{item.label}</p>
+                  <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">{item.direction}</p>
                 </div>
                 {analytics.preliminary ? (
-                  <p className="shrink-0 text-[13px] text-gray-500">Preliminary</p>
+                  <p className="shrink-0 text-[13px] text-shell-muted">Preliminary</p>
                 ) : null}
               </div>
               <LineChart
                 points={plotPoints}
                 metric={item.id}
                 agg={agg}
-                color={item.color}
+                color="#2c3e5c"
                 scale={scale}
                 unit={item.unit}
                 yAxis={item.yAxis}

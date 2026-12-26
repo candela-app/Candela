@@ -75,12 +75,12 @@ function AcceptGoogleInvitationForm() {
         title="Invitation confirmation expired"
         subtitle="Please sign in with Google again to continue activating your clinic invitation."
       >
-        <p className="text-sm text-gray-500 text-center mb-4">
+        <p className="text-sm text-shell-muted text-center mb-4">
           For your security, Google invitation confirmations expire quickly and are not kept in the address bar.
         </p>
         <Link
           href="/login"
-          className="block w-full text-center rounded-xl bg-shell-blue text-white font-bold py-3"
+          className="block w-full text-center rounded-xl bg-brand text-white font-semibold py-3"
         >
           Back to sign in
         </Link>
@@ -98,24 +98,24 @@ function AcceptGoogleInvitationForm() {
         'Your clinic invited you to Kandela. Confirm to finish activating your account with Google.'
       }
     >
-      <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 mb-5 text-sm text-gray-700 space-y-2">
+      <div className="rounded-2xl border border-shell-border bg-shell-subtle p-4 mb-5 text-sm text-shell-muted space-y-2">
         <p>
-          <span className="font-semibold text-gray-900">Account:</span> {invite.patientName}
+          <span className="font-semibold text-shell-text">Account:</span> {invite.patientName}
         </p>
         <p>
-          <span className="font-semibold text-gray-900">Email:</span> {invite.email}
+          <span className="font-semibold text-shell-text">Email:</span> {invite.email}
         </p>
         {invite.doctorName ? (
           <p>
-            <span className="font-semibold text-gray-900">Clinician:</span> {invite.doctorName}
+            <span className="font-semibold text-shell-text">Clinician:</span> {invite.doctorName}
           </p>
         ) : null}
         {invite.organizationName ? (
           <p>
-            <span className="font-semibold text-gray-900">Organisation:</span> {invite.organizationName}
+            <span className="font-semibold text-shell-text">Organisation:</span> {invite.organizationName}
           </p>
         ) : null}
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-shell-muted">
           Invitation expires {new Date(invite.invitationExpiresAt).toLocaleString('en-GB')}
         </p>
       </div>
@@ -129,7 +129,7 @@ function AcceptGoogleInvitationForm() {
         type="button"
         onClick={onDecline}
         disabled={submitting}
-        className="mt-3 w-full text-sm font-semibold text-gray-500 hover:text-gray-800"
+        className="mt-3 w-full text-sm font-semibold text-shell-muted hover:text-shell-text"
       >
         Not now
       </button>
@@ -141,7 +141,7 @@ export default function AcceptGoogleInvitationPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-page flex items-center justify-center">
+        <div className="min-h-screen page-wash flex items-center justify-center">
           <p className="text-sm font-semibold text-shell-muted">Loading…</p>
         </div>
       }

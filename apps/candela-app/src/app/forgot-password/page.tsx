@@ -50,8 +50,8 @@ export default function ForgotPasswordPage() {
           <PrimaryButton disabled={submitting}>{submitting ? 'Sending…' : 'Send reset link'}</PrimaryButton>
         </form>
       )}
-      <p className="text-sm text-gray-500 mt-6 text-center">
-        <Link href="/login" className="text-shell-blue font-semibold hover:underline">
+      <p className="text-sm text-shell-muted mt-6 text-center">
+        <Link href="/login" className="text-brand font-semibold hover:underline">
           Back to sign in
         </Link>
       </p>

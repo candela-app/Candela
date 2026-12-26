@@ -1,5 +1,4 @@
 import { randomUUID } from 'crypto';
-import type { Request } from 'express';
 import { ForbiddenException } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import type { DataSource } from 'typeorm';
@@ -22,7 +21,6 @@ beforeAll(async () => { db = await createIntegrationTestDataSource(); });
 afterAll(async () => { if (db?.isInitialized) await db.destroy(); });
 
 const originalPassword = 'placeholder-original';
-const request = { headers: { 'x-emergency-reason': 'support request' } } as unknown as Request;
 const attempts = [
   { name: 'Changed' },
   { phone: '+919999999999' },
@@ -40,7 +38,7 @@ function controller(): AdminController {
   return new AdminController(
     auth,
     {} as MembershipsService,
-    { record: async () => undefined } as unknown as EmergencyAuditService,
+    {} as EmergencyAuditService,
   );
 }
 
@@ -85,15 +83,14 @@ async function snapshot(doctorId: string) {
 }
 
 describe('PostgreSQL doctor identity ownership', () => {
-  it.each(['admin', 'super_admin'] as const)('leaves a two-hospital doctor untouched when %s tries to edit them', async (role) => {
-    const { doctor, organizations } = await createTwoHospitalDoctor();
-    const actor = await createUser(role, role === 'admin' ? organizations[0].id : null);
+  it('leaves a two-hospital doctor untouched when someone tries to edit them', async () => {
+    const { doctor } = await createTwoHospitalDoctor();
     const before = await snapshot(doctor.id);
     expect(before.memberships).toHaveLength(2);
     expect(before.tokens).toHaveLength(1);
 
     for (const dto of attempts) {
-      await expect(controller().updateDoctor(actor, request, doctor.id, dto)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(controller().updateDoctor(doctor.id, dto)).rejects.toBeInstanceOf(ForbiddenException);
     }
 
     const after = await snapshot(doctor.id);

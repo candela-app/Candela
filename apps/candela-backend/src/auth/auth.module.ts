@@ -28,6 +28,7 @@ import { PrescriptionAnalyticsService } from '../prescriptions/prescription-anal
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { DoctorAnalyticsService } from './doctor-analytics.service';
+import { DoctorCaseloadService } from './doctor-caseload.service';
 import { DoctorDashboardService } from './doctor-dashboard.service';
 import { GoogleAuthService } from './google-auth.service';
 import { AdminController, DoctorController, MeController } from './role.controllers';
@@ -67,6 +68,7 @@ import { AdminController, DoctorController, MeController } from './role.controll
   providers: [
     AuthService,
     DoctorAnalyticsService,
+    DoctorCaseloadService,
     DoctorDashboardService,
     PrescriptionAnalyticsService,
     GoogleAuthService,

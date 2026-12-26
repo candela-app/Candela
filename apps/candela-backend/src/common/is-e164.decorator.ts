@@ -1,9 +1,14 @@
-import { registerDecorator, ValidationOptions, ValidationArguments } from 'class-validator';
-import { isE164Phone } from '@candela/shared';
+import { PHONE_ERROR_MESSAGE, isE164Phone, normalizePhoneInput } from '@candela/shared';
+import { Transform } from 'class-transformer';
+import { registerDecorator, ValidationOptions } from 'class-validator';
 
-/** Allows null/undefined when combined with @IsOptional / @ValidateIf. */
+/**
+ * Accepts a phone number as people type it and passes it on in the stored format.
+ * Allows null/undefined when combined with @IsOptional / @ValidateIf.
+ */
 export function IsE164Phone(validationOptions?: ValidationOptions) {
   return function (object: object, propertyName: string) {
+    Transform(({ value }) => (typeof value === 'string' ? normalizePhoneInput(value) ?? '' : value))(object, propertyName);
     registerDecorator({
       name: 'isE164Phone',
       target: object.constructor,
@@ -12,12 +17,9 @@ export function IsE164Phone(validationOptions?: ValidationOptions) {
       validator: {
         validate(value: unknown) {
           if (value === null || value === undefined) return true;
-          if (typeof value !== 'string') return false;
-          return isE164Phone(value);
+          return typeof value === 'string' && isE164Phone(value);
         },
-        defaultMessage(args: ValidationArguments) {
-          return `${args.property} must be an E.164 number (e.g. +919876543210)`;
-        },
+        defaultMessage: () => PHONE_ERROR_MESSAGE,
       },
     });
   };

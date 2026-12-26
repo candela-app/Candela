@@ -9,7 +9,22 @@ export type AdminDoctorSummary = DoctorSummary & {
   invitationPending?: boolean;
 };
 
-export const ADMIN_SECTIONS = ['overview', 'doctors', 'patients', 'transfers', 'devices', 'organization'] as const;
+export const ADMIN_SECTIONS = [
+  'overview',
+  'doctors',
+  'patients',
+  'invitations',
+  'transfers',
+  'insights',
+  'activity',
+  'reports',
+  'devices',
+  'announcements',
+  'organization',
+  'administrators',
+  'log',
+  'help',
+] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
 export function initials(name: string): string {
@@ -19,9 +34,12 @@ export function initials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+/** Doctors are listed under their name, not under "D" for "Dr.". */
+export const withoutTitle = (name: string) => name.trim().replace(/^dr\.?\s+/i, '');
+
 /** Avoids "Dr. Dr. Name" when the stored name already has the title. */
 export function doctorDisplayName(name: string): string {
-  const cleaned = name.trim().replace(/^dr\.?\s+/i, '');
+  const cleaned = withoutTitle(name);
   return cleaned ? `Dr. ${cleaned}` : 'Doctor';
 }
 

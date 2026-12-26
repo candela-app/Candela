@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, MoreThan, Repository } from 'typeorm';
+import { ILike, In, IsNull, MoreThan, Repository } from 'typeorm';
 import { Announcement } from '../entities/announcement.entity';
 import { UserAnnouncementRead } from '../entities/user-announcement-read.entity';
 import { User } from '../entities/user.entity';
@@ -15,6 +15,13 @@ import type {
   PublicUser,
   RecipientSearchItem,
 } from '@candela/shared';
+
+const ROLE_LABELS: Record<User['role'], string> = {
+  super_admin: 'Super Admin',
+  admin: 'Hospital Admin',
+  doctor: 'Doctor',
+  patient: 'Patient',
+};
 
 @Injectable()
 export class AnnouncementsService {
@@ -166,61 +173,48 @@ export class AnnouncementsService {
     return this.mapToItem(saved);
   }
 
-  async deleteAnnouncement(id: string): Promise<{ success: boolean }> {
+  async deleteAnnouncement(id: string): Promise<{ title: string }> {
     const item = await this.announcementsRepo.findOne({ where: { id } });
     if (!item) {
       throw new NotFoundException('Announcement not found');
     }
     await this.announcementsRepo.remove(item);
-    return { success: true };
+    return { title: item.title };
   }
 
-  async searchRecipients(
-    query: string,
-    type?: 'hospital' | 'user',
-  ): Promise<RecipientSearchItem[]> {
-    const q = (query || '').trim().toLowerCase();
+  /** Matches are found in the database, so people beyond the first page can be found too. */
+  async searchRecipients(query: string, type?: 'hospital' | 'user'): Promise<RecipientSearchItem[]> {
+    const text = (query || '').trim().toLowerCase();
+    const like = ILike(`%${text.replace(/[\\%_]/g, '\\$&')}%`);
     const results: RecipientSearchItem[] = [];
 
     if (!type || type === 'hospital') {
-      const orgs = await this.orgsRepo.find({ take: 20 });
+      const orgs = await this.orgsRepo.find({ where: [{ name: like }, { code: like }], order: { name: 'ASC' }, take: 20 });
       for (const org of orgs) {
-        if (!q || org.name.toLowerCase().includes(q) || org.code.toLowerCase().includes(q)) {
-          results.push({
-            id: org.id,
-            label: org.name,
-            sublabel: `Code: ${org.code}${org.contactEmail ? ` • ${org.contactEmail}` : ''}`,
-            type: 'hospital',
-          });
-        }
+        results.push({
+          id: org.id,
+          label: org.name,
+          sublabel: `Code: ${org.code}${org.contactEmail ? ` • ${org.contactEmail}` : ''}`,
+          type: 'hospital',
+        });
       }
     }
 
     if (!type || type === 'user') {
-      const users = await this.usersRepo.find({ take: 30 });
+      const roles = (Object.keys(ROLE_LABELS) as User['role'][]).filter((role) => ROLE_LABELS[role].toLowerCase().includes(text));
+      const users = await this.usersRepo.find({
+        where: [{ name: like }, { email: like }, { role: In(roles) }],
+        order: { name: 'ASC' },
+        take: 30,
+      });
       for (const user of users) {
-        if (
-          !q ||
-          user.name.toLowerCase().includes(q) ||
-          user.email.toLowerCase().includes(q) ||
-          user.role.toLowerCase().includes(q)
-        ) {
-          const roleDisplay =
-            user.role === 'super_admin'
-              ? 'Super Admin'
-              : user.role === 'admin'
-              ? 'Hospital Admin'
-              : user.role === 'doctor'
-              ? 'Doctor'
-              : 'Patient';
-          results.push({
-            id: user.id,
-            label: user.name,
-            sublabel: `${roleDisplay} • ${user.email}`,
-            type: 'user',
-            role: user.role as any,
-          });
-        }
+        results.push({
+          id: user.id,
+          label: user.name,
+          sublabel: `${ROLE_LABELS[user.role]} • ${user.email}`,
+          type: 'user',
+          role: user.role,
+        });
       }
     }
 

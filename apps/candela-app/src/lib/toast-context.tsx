@@ -90,8 +90,8 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
       icon: <AlertCircleIcon className="w-5 h-5" />,
     },
     info: {
-      bg: 'bg-blue-50/95 border-blue-200 text-blue-900',
-      iconBg: 'bg-blue-100 text-blue-600',
+      bg: 'bg-brand-soft border-brand-border text-brand',
+      iconBg: 'bg-brand-soft text-brand',
       icon: <InfoIcon className="w-5 h-5" />,
     },
     warning: {

@@ -2,6 +2,7 @@ import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/commo
 import { CurrentUser } from '../common/current-user.decorator';
 import { Roles } from '../common/decorators';
 import { User } from '../entities/user.entity';
+import { LogsRecordAccess } from '../record-access/record-access.interceptor';
 import { CreateGameSessionDto, GameSessionQueryDto, GameSessionSummaryQueryDto } from './game-sessions.dto';
 import { GameSessionsService } from './game-sessions.service';
 
@@ -28,6 +29,7 @@ export class PatientGameSessionsController {
 
 @Controller('api/doctors/me/patients/:patientId/game-sessions')
 @Roles('doctor')
+@LogsRecordAccess('results')
 export class DoctorGameSessionsController {
   constructor(@Inject(GameSessionsService) private readonly sessions: GameSessionsService) {}
 

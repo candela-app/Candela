@@ -69,4 +69,4 @@ GitHub runs these, all builds and the PostgreSQL integration tests on every pull
 
 Identity profiles, memberships, patient ownership, invitations (password + Google Option C), doctor org invitations, seven-day trial on first login, Super Admin emergency audit, and related hardening are implemented in code (change log Entries 002–004). Documentation consolidation: Entry 005.
 
-Entry 006 adds the hospital admin panel, suspend / end / invite back for doctors, sessions that close on sign-out and password change, a login limit, retained history, and live email. Still to build: bulk reassignment, activity history for hospital admins, and Super Admin health and audit screens.
+Entry 006 adds the hospital admin panel, suspend / end / invite back for doctors, sessions that close on sign-out and password change, a login limit, retained history, and live email. Still to build: bulk reassignment, activity history for hospital admins, and paid plans.

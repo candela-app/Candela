@@ -25,6 +25,19 @@ graph TD
 
 ---
 
+## 1a. Pages in the side menu
+
+| Group | Pages |
+|---|---|
+| Workspace | Overview, My patients, Invitations, Prescriptions, Transfers |
+| Follow-up | Patients to review, Recent practice, Hospital records |
+| Insights | Insights (graphs of all your patients), Analytics, Games guide |
+| Account | My clinics, Announcements, My profile, Help |
+
+**Patients to review** is a reason to look, not a medical result. **Games a day**, on a patient's Prescription page, sets how many games their Home page suggests. The usual number is 4.
+
+---
+
 ## 2. Onboarding Patients
 
 1. Enter patient **Name**, **Phone** and **Email**. The password is optional.

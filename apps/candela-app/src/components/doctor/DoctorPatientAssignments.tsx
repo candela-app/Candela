@@ -1,66 +1,328 @@
-﻿'use client';
+'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  EMPTY_LEVELS_LABEL,
+  CATALOG_TO_UI_MODULE,
   GAME_CATALOG,
-  assignmentLevelName,
+  assignmentLevelNames,
+  buildPrescriptionTimeline,
+  calendarDayKey,
   groupByGameFamily,
+  hasEveryLevel,
   isTherapyModuleId,
-  type FamilyGroup,
   type PatientAssignmentItem,
   type PatientAssignmentsHistory,
+  type PrescriptionGameChange,
+  type PrescriptionTimelineEntry,
 } from '@candela/shared';
 import { ApiError, getPatientAssignmentsHistory } from '@/lib/api';
-import Stack from './Stack';
+import { MODULE_CARDS } from '@/lib/shell';
+import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 
-const FAMILY_ORDER = ['tap_timing', 'look_jumps', 'glimpse_hold', 'trace_build', 'spin_field'];
+const FIRST_SHOWN = 8;
 
-function moduleName(moduleId: string): string {
-  return isTherapyModuleId(moduleId) ? GAME_CATALOG[moduleId].name : moduleId;
+const CHANGE_STYLE: Record<PrescriptionGameChange['kind'], { symbol: string; label: string; className: string }> = {
+  added: { symbol: '+', label: 'Added', className: 'bg-emerald-50 text-emerald-800' },
+  changed: { symbol: '~', label: 'Changed', className: 'bg-brand-soft text-brand' },
+  removed: { symbol: '−', label: 'Removed', className: 'bg-rose-50 text-rose-800' },
+};
+
+/** The same names as the Prescribe tab. */
+export function moduleName(moduleId: string): string {
+  if (!isTherapyModuleId(moduleId)) return moduleId;
+  const card = MODULE_CARDS.find((item) => item.uiId === CATALOG_TO_UI_MODULE[moduleId]);
+  return card?.title || GAME_CATALOG[moduleId].name;
 }
 
-function formatDate(iso: string, timeZone: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Date not recorded';
-  return date.toLocaleDateString('en-GB', {
-    day: '2-digit',
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+function formatDay(iso: string, timeZone: string, withYear = false): string {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    year: withYear ? 'numeric' : undefined,
     timeZone,
   });
 }
 
-function FamilyAssignmentsMap({ family }: { family: FamilyGroup<PatientAssignmentItem> }) {
+function formatTime(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleTimeString('en-IN', { timeStyle: 'short', timeZone });
+}
+
+function formatMonth(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone });
+}
+
+function daysInUse(entry: PrescriptionTimelineEntry, timeZone: string): number {
+  const day = (iso: string) => Date.parse(calendarDayKey(iso, timeZone));
+  return Math.round((day(entry.to ?? new Date().toISOString()) - day(entry.from)) / 86_400_000);
+}
+
+function levelSummary(moduleId: string, names: string[]): string {
+  if (names.length === 0) return 'No specific levels';
+  if (hasEveryLevel(moduleId, names)) return `All ${names.length} levels`;
+  return names.join(', ');
+}
+
+function changeSummary(change: PrescriptionGameChange): string {
+  if (change.kind === 'added') return levelSummary(change.moduleId, change.levelsAdded);
+  if (change.kind === 'removed') return `Previously: ${levelSummary(change.moduleId, change.levelsRemoved)}`;
+  return [
+    change.levelsAdded.length ? `Added ${change.levelsAdded.join(', ')}` : '',
+    change.levelsRemoved.length ? `Removed ${change.levelsRemoved.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function levelCount(assignments: PatientAssignmentItem[]): number {
+  return assignments.reduce((sum, item) => sum + assignmentLevelNames(item.moduleId, item.levels).length, 0);
+}
+
+/** The whole prescription, with games of one family next to each other. */
+function PrescriptionSheet({ assignments }: { assignments: PatientAssignmentItem[] }) {
+  const items = groupByGameFamily(assignments).flatMap((family) => family.items);
   return (
-    <div className="border-t border-slate-100 px-3 pb-3 pt-2">
-      <div className="ml-[3px] mt-1.5 grid grid-cols-1 gap-x-4 gap-y-2 border-l-2 border-slate-200 pl-3 sm:grid-cols-2">
-        {family.items.map((item) => {
-          const levels = item.levels.length > 0
-            ? item.levels.map((level) => assignmentLevelName(item.moduleId, level))
-            : [EMPTY_LEVELS_LABEL];
+    <ul className="grid gap-x-[34px] gap-y-[21px] sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <li key={item.moduleId} className="min-w-0">
+          <p className="text-[13px] font-semibold leading-[21px] text-shell-text">{moduleName(item.moduleId)}</p>
+          <p className="text-[13px] leading-[21px] text-shell-muted">
+            {levelSummary(item.moduleId, assignmentLevelNames(item.moduleId, item.levels))}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Fact({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] leading-[21px] text-shell-muted">{label}</dt>
+      <dd>
+        <span className="block text-[16px] font-semibold leading-[26px] tabular-nums text-shell-text">{value}</span>
+        <span className="block text-[13px] leading-[21px] text-shell-muted">{hint}</span>
+      </dd>
+    </div>
+  );
+}
+
+function CurrentPrescription({ entry, timeZone }: { entry: PrescriptionTimelineEntry; timeZone: string }) {
+  const days = daysInUse(entry, timeZone);
+  return (
+    <section aria-labelledby="current-prescription" className="rounded-[13px] border border-shell-border">
+      <div className="p-[21px]">
+        <h2 id="current-prescription" className="text-[16px] font-semibold text-shell-text">
+          Current prescription
+        </h2>
+        <dl className="mt-[13px] grid gap-[21px] sm:grid-cols-3">
+          <Fact
+            label="Last changed"
+            value={formatDay(entry.from, timeZone, true)}
+            hint={`${days === 0 ? 'Today' : `${plural(days, 'day')} ago`} by ${entry.actorLabel}`}
+          />
+          <Fact
+            label="Prescribed"
+            value={plural(entry.assignments.length, 'game')}
+            hint={plural(levelCount(entry.assignments), 'level')}
+          />
+          <Fact
+            label="Practice since then"
+            value={entry.sessionCount ? plural(entry.sessionCount, 'session') : 'None yet'}
+            hint={entry.lastSessionAt ? `Last on ${formatDay(entry.lastSessionAt, timeZone)}` : 'No session saved'}
+          />
+        </dl>
+      </div>
+      {entry.assignments.length > 0 ? (
+        <div className="border-t border-shell-border p-[21px]">
+          <PrescriptionSheet assignments={entry.assignments} />
+        </div>
+      ) : (
+        <p className="border-t border-shell-border p-[21px] text-[13px] text-shell-muted">No games are prescribed now.</p>
+      )}
+    </section>
+  );
+}
+
+export function ChangeRow({ change }: { change: PrescriptionGameChange }) {
+  const style = CHANGE_STYLE[change.kind];
+  return (
+    <li className="grid grid-cols-[89px_1fr] gap-[13px]">
+      <span
+        className={`inline-flex h-[24px] items-center gap-[5px] self-start justify-self-start rounded-[5px] px-[8px] text-[12px] font-semibold ${style.className}`}
+      >
+        <span aria-hidden>{style.symbol}</span>
+        {style.label}
+      </span>
+      <p className="min-w-0 text-[13px] leading-[24px] text-shell-muted">
+        <span className="font-semibold text-shell-text">{moduleName(change.moduleId)}</span>
+        <span className="block leading-[21px]">{changeSummary(change)}</span>
+      </p>
+    </li>
+  );
+}
+
+function TimelineEntry({
+  entry,
+  changes,
+  timeZone,
+  filtered,
+  isLast,
+}: {
+  entry: PrescriptionTimelineEntry;
+  changes: PrescriptionGameChange[];
+  timeZone: string;
+  filtered: boolean;
+  isLast: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = entry.to == null;
+  const days = daysInUse(entry, timeZone);
+  const inUse = current
+    ? 'In use now'
+    : days === 0
+      ? 'In use for less than a day'
+      : `In use for ${plural(days, 'day')}`;
+
+  return (
+    <li className="relative grid grid-cols-[13px_1fr] gap-x-[13px] sm:grid-cols-[89px_13px_1fr] sm:gap-x-[21px]">
+      {/* A second copy of the date sits above the changes on narrow screens. */}
+      <div className="hidden text-right sm:block">
+        <p className="text-[13px] font-semibold leading-[21px] tabular-nums text-shell-text">
+          {formatDay(entry.from, timeZone)}
+        </p>
+        <p className="text-[13px] leading-[21px] tabular-nums text-shell-muted">{formatTime(entry.from, timeZone)}</p>
+      </div>
+      <div aria-hidden className="relative">
+        {isLast ? null : <span className="absolute bottom-[-5px] left-[6px] top-[16px] w-px bg-shell-hover" />}
+        <span
+          className={`absolute left-[1px] top-[5px] size-[11px] rounded-full border-2 ${
+            current ? 'border-brand bg-brand' : 'border-shell-strong bg-white'
+          }`}
+        />
+      </div>
+      <div className="min-w-0 pb-[34px]">
+        <p className="text-[13px] leading-[21px] text-shell-muted">
+          <span className="font-semibold text-shell-text sm:hidden">
+            {formatDay(entry.from, timeZone)}, {formatTime(entry.from, timeZone)} ·{' '}
+          </span>
+          {entry.isFirst ? 'First recorded prescription by ' : 'Changed by '}
+          <span className="font-semibold text-shell-text">{entry.actorLabel}</span>
+        </p>
+        <ul className="mt-[13px] space-y-[13px]">
+          {changes.map((change) => (
+            <ChangeRow key={change.moduleId} change={change} />
+          ))}
+        </ul>
+        <div className="mt-[13px] flex flex-wrap items-center gap-x-[13px] gap-y-[5px] text-[13px] leading-[21px]">
+          {filtered ? null : (
+            <span className="text-shell-muted">
+              {inUse} ·{' '}
+              {entry.sessionCount ? (
+                plural(entry.sessionCount, 'session')
+              ) : (
+                <span className={days > 0 ? 'font-semibold text-amber-800' : ''}>no practice saved</span>
+              )}
+            </span>
+          )}
+          {current || entry.isFirst || entry.assignments.length === 0 ? null : (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+              className="inline-flex cursor-pointer items-center gap-[5px] rounded-[5px] font-semibold text-brand hover:underline"
+            >
+              {open ? 'Hide' : 'View'} full prescription
+              <ChevronDownIcon className={`size-[13px] transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+          )}
+        </div>
+        {open ? (
+          <div className="mt-[13px] rounded-[13px] bg-shell-subtle p-[21px]">
+            <PrescriptionSheet assignments={entry.assignments} />
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function Timeline({ entries, timeZone }: { entries: PrescriptionTimelineEntry[]; timeZone: string }) {
+  const [game, setGame] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const games = useMemo(
+    () =>
+      Array.from(new Set(entries.flatMap((entry) => entry.changes.map((change) => change.moduleId)))).sort((a, b) =>
+        moduleName(a).localeCompare(moduleName(b)),
+      ),
+    [entries],
+  );
+  const matching = entries
+    .map((entry) => ({ entry, changes: entry.changes.filter((change) => !game || change.moduleId === game) }))
+    .filter(({ changes }) => changes.length > 0);
+  const shown = showAll ? matching : matching.slice(0, FIRST_SHOWN);
+
+  return (
+    <section aria-labelledby="prescription-changes">
+      <div className="flex flex-wrap items-center justify-between gap-[13px]">
+        <h2 id="prescription-changes" className="text-[16px] font-semibold text-shell-text">
+          Changes
+        </h2>
+        {games.length > 1 && entries.length > 1 ? (
+          <select
+            aria-label="Show changes for"
+            value={game}
+            onChange={(event) => setGame(event.target.value)}
+            className="min-h-[40px] cursor-pointer rounded-[8px] border border-shell-border bg-white px-[13px] text-[13px] font-semibold text-shell-text outline-none focus:border-brand focus:ring-2 focus:ring-brand-border"
+          >
+            <option value="">All games</option>
+            {games.map((id) => (
+              <option key={id} value={id}>
+                {moduleName(id)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+      <ol className="mt-[13px]">
+        {shown.map(({ entry, changes }, index) => {
+          const month = formatMonth(entry.from, timeZone);
+          const newMonth = index === 0 || month !== formatMonth(shown[index - 1].entry.from, timeZone);
+          const lastOfMonth =
+            index === shown.length - 1 || month !== formatMonth(shown[index + 1].entry.from, timeZone);
           return (
-            <div key={item.moduleId} className="relative min-w-0 pl-2">
-              <span aria-hidden className="absolute left-[-12px] top-[8px] h-px w-3 bg-slate-300" />
-              <h5 className="text-[11px] font-semibold leading-4 text-gray-800">{moduleName(item.moduleId)}</h5>
-              <ul className="ml-1 mt-0.5 border-l border-slate-200 pl-3">
-                {levels.map((level, levelIndex) => (
-                  <li
-                    key={`${item.moduleId}-${levelIndex}`}
-                    className={`relative py-0.5 text-[11px] leading-4 text-gray-600 ${
-                      levelIndex < levels.length - 1 ? 'border-b border-slate-100' : ''
-                    }`}
-                  >
-                    <span aria-hidden className="absolute -left-3 top-[10px] h-px w-2 bg-slate-300" />
-                    {level}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <li key={entry.id}>
+              {newMonth ? (
+                <h3 className="mb-[21px] border-b border-shell-border pb-[8px] text-[13px] font-semibold text-shell-muted">
+                  {month}
+                </h3>
+              ) : null}
+              <ol>
+                <TimelineEntry
+                  entry={entry}
+                  changes={changes}
+                  timeZone={timeZone}
+                  filtered={Boolean(game)}
+                  isLast={lastOfMonth}
+                />
+              </ol>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+      {shown.length < matching.length ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="cursor-pointer rounded-[8px] border border-shell-border px-[21px] py-[10px] text-[13px] font-semibold text-shell-text hover:bg-shell-subtle"
+        >
+          Show {plural(matching.length - shown.length, 'older change')}
+        </button>
+      ) : null}
+    </section>
   );
 }
 
@@ -74,169 +336,71 @@ export function DoctorPatientAssignments({
   open: boolean;
 }) {
   const [data, setData] = useState<PatientAssignmentsHistory | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [openRevisionId, setOpenRevisionId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  // Loads each time the tab opens, so a change just made on the Prescribe tab is included.
   useEffect(() => {
-    if (!open || data != null) return;
+    if (!open) return;
     let cancelled = false;
-    setLoading(true);
     setError('');
-    getPatientAssignmentsHistory(patientId)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          const active = res.revisions.find((revision) => revision.effectiveTo == null);
-          const latest = res.revisions[res.revisions.length - 1];
-          setOpenRevisionId(active?.id ?? latest?.id ?? null);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : 'Failed to load assignments.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    getPatientAssignmentsHistory(patientId).then(
+      (res) => {
+        if (!cancelled) setData(res);
+      },
+      (err) => {
+        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load the prescription history.');
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [open, patientId, data]);
+  }, [open, patientId, attempt]);
+
+  const entries = useMemo(() => buildPrescriptionTimeline(data?.revisions ?? []), [data]);
 
   if (!open) return null;
 
-  if (loading) {
-    return (
-      <div className="space-y-2 pt-3 animate-pulse" aria-busy="true">
-        <div className="h-4 w-40 rounded bg-slate-200/80" />
-        <div className="h-14 rounded-xl bg-slate-100" />
-      </div>
-    );
-  }
-
   if (error) {
     return (
-      <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+      <div role="alert" className="rounded-[13px] border border-red-200 bg-red-50 p-[21px] text-[13px] text-red-800">
         <p>{error}</p>
         <button
           type="button"
-          onClick={() => {
-            setData(null);
-            setError('');
-          }}
-          className="mt-2 cursor-pointer font-semibold underline"
+          onClick={() => setAttempt((value) => value + 1)}
+          className="mt-[8px] cursor-pointer font-semibold underline"
         >
-          Retry
+          Try again
         </button>
       </div>
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="animate-pulse space-y-[21px]" aria-busy="true" aria-label="Loading prescription history">
+        <div className="h-[233px] rounded-[13px] bg-shell-hover" />
+        <div className="h-[21px] w-[89px] rounded-[5px] bg-shell-hover" />
+        <div className="h-[89px] rounded-[13px] bg-shell-hover" />
+      </div>
+    );
+  }
 
-  const revisions = data.revisions.slice().reverse();
+  if (entries.length === 0) {
+    return (
+      <div className="py-[34px] text-center">
+        <p className="text-[16px] font-semibold text-shell-text">No prescription yet</p>
+        <p className="mt-[5px] text-[13px] leading-[21px] text-shell-muted">
+          Choose games on the Prescribe tab. Each change will be listed here.
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <section aria-label="Prescription history" className="space-y-3">
-      <h2 className="text-[14px] font-semibold text-gray-900">Prescription history</h2>
-      <div className="space-y-2">
-        {revisions.length === 0 ? (
-          <p className="text-[13px] text-gray-500">No prescription revisions recorded.</p>
-        ) : (
-          <ul className="space-y-2">
-            {revisions.map((revision) => {
-                  const revisionOpen = openRevisionId === revision.id;
-                  const families = groupByGameFamily(revision.assignments).sort((a, b) => {
-                    const order = (familyId: string | null) => {
-                      if (familyId == null) return FAMILY_ORDER.length;
-                      const index = FAMILY_ORDER.indexOf(familyId);
-                      return index < 0 ? FAMILY_ORDER.length : index;
-                    };
-                    return order(a.familyId) - order(b.familyId);
-                  });
-                  return (
-                    <li key={revision.id} className="overflow-hidden rounded-[11px] border border-gray-200 bg-white">
-                      <button
-                        type="button"
-                        aria-expanded={revisionOpen}
-                        onClick={() => {
-                          setOpenRevisionId(revisionOpen ? null : revision.id);
-                        }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-gray-50"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-[13px] font-semibold text-gray-900">
-                            Prescribed {formatDate(revision.effectiveFrom, timeZone)} -{' '}
-                            {revision.effectiveTo ? formatDate(revision.effectiveTo, timeZone) : 'Present'}
-                          </span>
-                          <span className="mt-1 block text-[12px] text-gray-500">
-                            {revision.actorLabel}
-                            {revision.effectiveTo == null ? ' - Current prescription' : ''}
-                          </span>
-                        </span>
-                        <span aria-hidden className="shrink-0 text-gray-500">
-                          {revisionOpen ? '-' : '+'}
-                        </span>
-                      </button>
-                      {revisionOpen ? (
-                        <div className="border-t border-gray-100 px-3 py-2.5">
-                          {families.length === 0 ? (
-                            <p className="text-[13px] text-gray-500">No games assigned in this revision.</p>
-                          ) : (
-                            <div
-                              className="w-full"
-                              style={{ height: `${340 + Math.max(families.length - 1, 0) * 45}px` }}
-                            >
-                              <Stack
-                                key={revision.id}
-                                layout="deck"
-                                sendToBackOnClick
-                                visible={families.length}
-                                spread={1.4}
-                                depth={0.04}
-                                onChange={undefined}
-                                style={{}}
-                                cards={families.map((family) => {
-                                  const levelCount = family.items.reduce(
-                                    (total, item) => total + item.levels.length,
-                                    0,
-                                  );
-                                  return (
-                                    <div
-                                      key={family.familyId ?? 'other'}
-                                      className="h-full w-full overflow-hidden rounded-2xl border border-slate-200 bg-white"
-                                    >
-                                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
-                                        <span className="flex min-w-0 items-center gap-2 text-[12px] font-semibold text-gray-800">
-                                          <span
-                                            aria-hidden
-                                            className="size-2 shrink-0 rounded-full"
-                                            style={family.accent ? { backgroundColor: family.accent } : undefined}
-                                          />
-                                          <span className="truncate">{family.title}</span>
-                                        </span>
-                                        <span className="shrink-0 text-[11px] text-gray-500">
-                                          {family.items.length} {family.items.length === 1 ? 'game' : 'games'} - {levelCount}{' '}
-                                          {levelCount === 1 ? 'level' : 'levels'}
-                                        </span>
-                                      </div>
-                                      <FamilyAssignmentsMap family={family} />
-                                    </div>
-                                  );
-                                })}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      ) : null}
-                    </li>
-                    );
-            })}
-          </ul>
-        )}
-      </div>
-    </section>
+    <div className="space-y-[34px]">
+      {entries[0].to == null ? <CurrentPrescription entry={entries[0]} timeZone={timeZone} /> : null}
+      <Timeline entries={entries} timeZone={timeZone} />
+    </div>
   );
 }

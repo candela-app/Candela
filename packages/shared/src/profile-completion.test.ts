@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ageFromIsoDate,
+  birthDateProblem,
+  describeMissingFields,
   emptyToNull,
   isFutureIsoDate,
   isIsoDateString,
@@ -26,6 +28,13 @@ const basePatient = {
 };
 
 describe('profile-completion', () => {
+  it('accepts only a possible date of birth', () => {
+    const now = new Date('2026-12-27T10:00:00Z');
+    for (const good of ['1990-01-15', '2026-12-27', '1910-05-01']) expect(birthDateProblem(good, now)).toBeNull();
+    for (const empty of [null, undefined, '', ' ']) expect(birthDateProblem(empty, now)).toContain('Enter');
+    for (const bad of ['2026-12-28', '1990-02-30', '0199-01-01', '15/01/1990']) expect(birthDateProblem(bad, now)).toContain('Check');
+  });
+
   it('validates ISO dates and rejects future DOB', () => {
     expect(isIsoDateString('1990-01-15')).toBe(true);
     expect(isIsoDateString('1990-02-30')).toBe(false);
@@ -100,5 +109,15 @@ describe('profile-completion', () => {
     expect(emptyToNull('')).toBeNull();
     expect(emptyToNull('  ')).toBeNull();
     expect(emptyToNull('en')).toBe('en');
+  });
+});
+
+describe('describeMissingFields', () => {
+  it('uses plain words and counts the rest', () => {
+    const fields = ['dateOfBirth', 'preferredLanguage', 'city', 'state', 'country'];
+    expect(describeMissingFields(fields, 3)).toBe('date of birth, preferred language, city and 2 more');
+    expect(describeMissingFields(fields.slice(0, 4), 3)).toBe('date of birth, preferred language, city and state');
+    expect(describeMissingFields(['guardianPhone'])).toBe('guardian phone');
+    expect(describeMissingFields([])).toBe('');
   });
 });

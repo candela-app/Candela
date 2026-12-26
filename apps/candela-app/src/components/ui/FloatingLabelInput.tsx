@@ -40,10 +40,10 @@ const shellByVariant: Record<
   { wrap: string; input: string; labelIdle: string; labelActive: string }
 > = {
   light: {
-    wrap: 'border-shell-border bg-white focus-within:border-shell-blue focus-within:ring-2 focus-within:ring-shell-blue/20',
+    wrap: 'border-shell-border bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20',
     input: 'text-shell-text',
     labelIdle: 'text-shell-muted',
-    labelActive: 'text-shell-blue',
+    labelActive: 'text-brand',
   },
   dark: {
     wrap: 'border-gray-700 bg-[#141414] focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20',

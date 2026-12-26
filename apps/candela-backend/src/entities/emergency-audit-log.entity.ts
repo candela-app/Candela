@@ -8,7 +8,7 @@ import {
 import type { UserRole } from './user.entity';
 
 /**
- * Append-only Super Admin emergency-access audit trail.
+ * Append-only trail of Super Admin actions.
  * No application update/delete APIs — records are insert-only.
  */
 @Entity('emergency_audit_logs')
@@ -37,8 +37,9 @@ export class EmergencyAuditLog {
   @Column({ type: 'varchar', length: 96 })
   action: string;
 
-  @Column({ type: 'text' })
-  reason: string;
+  /** Null for routine actions, which do not ask for a reason. */
+  @Column({ type: 'text', nullable: true })
+  reason: string | null;
 
   @Column({ type: 'varchar', length: 32 })
   outcome: 'success' | 'failure';

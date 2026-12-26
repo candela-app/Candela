@@ -1,4 +1,12 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -62,6 +70,8 @@ function parseRangeInstant(value: string, label: string): Date {
 
 @Injectable()
 export class GameSessionsService {
+  private readonly logger = new Logger(GameSessionsService.name);
+
   constructor(
     @InjectRepository(GameSession) private readonly sessions: Repository<GameSession>,
     @InjectRepository(PatientProfile) private readonly patients: Repository<PatientProfile>,
@@ -154,14 +164,16 @@ export class GameSessionsService {
         return trx.save(row);
       });
       return this.toRecord(saved);
-    } catch {
+    } catch (err) {
       const raced = await this.sessions.findOne({
         where: { patientId, clientEventId: dto.clientEventId },
       });
       if (raced) {
         return this.toRecord(raced);
       }
-      throw new BadRequestException('Could not save session');
+      this.logger.error(`Could not save a session (${err instanceof Error ? err.name : 'unknown error'})`);
+      // 503, not 400: the session itself is fine, so the app keeps it and tries again.
+      throw new ServiceUnavailableException('Could not save session');
     }
   }
 

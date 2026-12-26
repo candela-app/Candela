@@ -9,6 +9,7 @@ import {
   PROFILE_GENDER_OPTIONS,
   PROFILE_LANGUAGE_OPTIONS,
   ageFromIsoDate,
+  describeMissingFields,
   type MeProfileResponse,
   type PatientIdentityProfile,
 } from '@candela/shared';
@@ -19,14 +20,14 @@ import { useAuth } from '@/lib/auth-context';
 import { CameraIcon, TrashIcon } from '@/components/icons/VectorIcons';
 
 const CARD =
-  'rounded-[13px] border border-gray-100 bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
-const LABEL = 'mb-[8px] block text-[13px] font-semibold text-gray-700';
+  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+const LABEL = 'mb-[8px] block text-[13px] font-semibold text-shell-muted';
 const FIELD =
-  'w-full min-h-[55px] rounded-[13px] border border-shell-border bg-white px-[13px] py-[13px] text-[13px] font-semibold text-shell-text outline-none transition focus:border-shell-blue focus:ring-2 focus:ring-shell-blue/20 disabled:opacity-60';
+  'w-full min-h-[55px] rounded-[13px] border border-shell-border bg-white px-[13px] py-[13px] text-[13px] font-semibold text-shell-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60';
 const BTN_PRIMARY =
-  'rounded-[13px] bg-blue-600 px-[21px] py-[13px] text-[13px] font-semibold text-white disabled:opacity-60';
+  'rounded-[13px] bg-brand px-[21px] py-[13px] text-[13px] font-semibold text-white disabled:opacity-60';
 const BTN_SECONDARY =
-  'rounded-[13px] border border-gray-200 bg-white px-[21px] py-[13px] text-[13px] font-semibold text-gray-900 disabled:opacity-60';
+  'rounded-[13px] border border-shell-border bg-white px-[21px] py-[13px] text-[13px] font-semibold text-shell-text disabled:opacity-60';
 
 type Draft = {
   name: string;
@@ -174,11 +175,11 @@ function PhoneField({
     <div>
       <FieldLabel label={label} required={required} htmlFor={id} />
       <div
-        className={`flex min-h-[55px] overflow-hidden rounded-[13px] border border-shell-border bg-white focus-within:border-shell-blue focus-within:ring-2 focus-within:ring-shell-blue/20 ${
+        className={`flex min-h-[55px] overflow-hidden rounded-[13px] border border-shell-border bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 ${
           disabled ? 'opacity-60' : ''
         }`}
       >
-        <span className="flex items-center border-r border-shell-border bg-gray-50 px-[13px] text-[13px] font-semibold text-gray-700">
+        <span className="flex items-center border-r border-shell-border bg-shell-subtle px-[13px] text-[13px] font-semibold text-shell-muted">
           {DEFAULT_PHONE_COUNTRY_CODE}
         </span>
         <input
@@ -429,8 +430,8 @@ export function PatientProfileForm() {
         <div className="flex flex-wrap items-start justify-between gap-[21px]">
           <div className="min-w-0 flex-1 space-y-[13px]">
             <div>
-              <p className="text-[13px] font-semibold text-gray-900">{profile.name || 'Your profile'}</p>
-              <p className="mt-[4px] text-[13px] text-gray-500">{profile.email}</p>
+              <p className="text-[13px] font-semibold text-shell-text">{profile.name || 'Your profile'}</p>
+              <p className="mt-[4px] text-[13px] text-shell-muted">{profile.email}</p>
             </div>
 
             <div className="flex flex-wrap gap-[8px]">
@@ -446,7 +447,7 @@ export function PatientProfileForm() {
               {profile.trial.startedAt ? (
                 <span
                   className={`inline-flex items-center rounded-full px-[13px] py-[8px] text-[13px] font-semibold ${
-                    profile.trial.active ? 'bg-sky-50 text-sky-900' : 'bg-gray-100 text-gray-700'
+                    profile.trial.active ? 'bg-brand-soft text-brand' : 'bg-shell-hover text-shell-muted'
                   }`}
                 >
                   {profile.trial.active
@@ -459,20 +460,17 @@ export function PatientProfileForm() {
             </div>
 
             {!profile.completion.profileComplete ? (
-              <p className="text-[13px] leading-[21px] text-gray-600">
-                Still needed: {profile.completion.missingFields.slice(0, 3).join(', ') || 'required fields'}
-                {profile.completion.missingFields.length > 3
-                  ? ` +${profile.completion.missingFields.length - 3} more`
-                  : ''}
+              <p className="text-[13px] leading-[21px] text-shell-muted">
+                Still needed: {describeMissingFields(profile.completion.missingFields, 3) || 'required fields'}
               </p>
             ) : null}
           </div>
           <div className="relative size-[89px] shrink-0">
-            <div className="size-full overflow-hidden rounded-full bg-gray-100 ring-2 ring-white shadow-[0_8px_24px_-12px_rgba(15,23,42,0.45)]">
+            <div className="size-full overflow-hidden rounded-full bg-shell-hover ring-2 ring-white shadow-[0_8px_24px_-12px_rgba(15,23,42,0.45)]">
               {photoUrl ? (
                 <>
                   {!photoLoaded ? (
-                    <div className="absolute inset-0 animate-pulse rounded-full bg-slate-200" aria-hidden />
+                    <div className="absolute inset-0 animate-pulse rounded-full bg-shell-hover" aria-hidden />
                   ) : null}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -619,10 +617,10 @@ export function PatientProfileForm() {
         ) : null}
       </div>
 
-      <div className={`${CARD} space-y-[13px] border-blue-100 bg-blue-50/40`}>
+      <div className={`${CARD} space-y-[13px] border-brand-border bg-brand-soft`}>
         <div>
-          <p className="text-[13px] font-semibold text-gray-900">Guardian details</p>
-          <p className="mt-[8px] text-[13px] text-gray-600">
+          <p className="text-[13px] font-semibold text-shell-text">Guardian details</p>
+          <p className="mt-[8px] text-[13px] text-shell-muted">
             {isMinor
               ? 'Required for patients under 18.'
               : 'Optional for adults; required if the patient is under 18.'}
@@ -644,10 +642,10 @@ export function PatientProfileForm() {
             disabled={draft.guardianPhoneSameAsPatient}
             onChange={(guardianPhoneNational) => setDraft({ ...draft, guardianPhoneNational })}
           />
-          <label className="flex items-center gap-[8px] text-[13px] font-semibold text-gray-800 sm:col-span-2">
+          <label className="flex items-center gap-[8px] text-[13px] font-semibold text-shell-text sm:col-span-2">
             <input
               type="checkbox"
-              className="size-[13px] rounded border-gray-300"
+              className="size-[13px] rounded border-shell-strong"
               checked={draft.guardianPhoneSameAsPatient}
               onChange={(e) => {
                 const checked = e.target.checked;
@@ -685,7 +683,7 @@ export function PatientProfileForm() {
           {completing ? 'Completing…' : 'Mark profile complete'}
         </button>
       </div>
-      <p className="text-[13px] text-gray-500">Email: {profile.email} (not editable here)</p>
+      <p className="text-[13px] text-shell-muted">Email: {profile.email} (not editable here)</p>
     </form>
   );
 }
