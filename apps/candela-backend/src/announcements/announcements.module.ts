@@ -4,6 +4,7 @@ import { Announcement } from '../entities/announcement.entity';
 import { UserAnnouncementRead } from '../entities/user-announcement-read.entity';
 import { User } from '../entities/user.entity';
 import { Organization } from '../entities/organization.entity';
+import { EmergencyAuditModule } from '../audit/emergency-audit.module';
 import { AnnouncementsService } from './announcements.service';
 import {
   SuperAdminAnnouncementsController,
@@ -13,6 +14,7 @@ import {
 
 @Module({
   imports: [
+    EmergencyAuditModule,
     TypeOrmModule.forFeature([
       Announcement,
       UserAnnouncementRead,

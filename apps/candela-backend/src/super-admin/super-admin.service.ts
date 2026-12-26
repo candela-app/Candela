@@ -1,262 +1,124 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull, In } from 'typeorm';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import type { CreateOrganizationResponse, OrganizationSummary } from '@candela/shared';
 import bcrypt from 'bcrypt';
+import { DataSource } from 'typeorm';
+import { AuthService } from '../auth/auth.service';
+import type { CreateOrganizationDto } from '../auth/dto';
+import { isTherapyModuleId } from '../common/catalog';
+import { disabledGameIds } from '../common/disabled-games';
+import { signOutPausedStaff } from '../common/hospital-pause';
+import { DisabledGame } from '../entities/disabled-game.entity';
 import { Organization } from '../entities/organization.entity';
 import { User } from '../entities/user.entity';
-import { DoctorProfile } from '../entities/doctor-profile.entity';
-import { PatientProfile } from '../entities/patient-profile.entity';
-import { GameSession } from '../entities/game-session.entity';
-import { CreateOrganizationDto } from '../auth/dto';
-import type {
-  OrganizationDetail,
-  OrganizationDoctorSummary,
-  OrganizationPatientSummary,
-} from '@candela/shared';
-
-export interface OrganizationSummary {
-  id: string;
-  name: string;
-  code: string;
-  contactEmail: string | null;
-  adminName: string | null;
-  adminEmail: string | null;
-  doctorCount: number;
-  patientCount: number;
-  createdAt: string;
-}
-
-export interface SelfUserSummary {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  createdAt: string;
-  sessionCount: number;
-}
-
-export interface SuperAdminMetrics {
-  totalOrganizations: number;
-  totalDoctors: number;
-  totalOrgPatients: number;
-  totalSelfPatients: number;
-}
 
 const BCRYPT_ROUNDS = 10;
 
+function summary(org: Organization, admin: User | undefined): OrganizationSummary {
+  return {
+    id: org.id,
+    name: org.name,
+    code: org.code,
+    contactEmail: org.contactEmail,
+    adminName: admin?.name ?? null,
+    adminEmail: admin?.email ?? null,
+    adminPhone: admin?.phone ?? null,
+    adminInvitationPending: Boolean(admin && !admin.passwordHash && !admin.googleId),
+    pausedAt: org.pausedAt?.toISOString() ?? null,
+    createdAt: org.createdAt.toISOString(),
+  };
+}
+
+/** Hospitals and games as a whole. Who works at or attends a hospital, and how many, is never read here. */
 @Injectable()
 export class SuperAdminService {
   constructor(
-    @InjectRepository(Organization)
-    private readonly orgs: Repository<Organization>,
-    @InjectRepository(User)
-    private readonly users: Repository<User>,
-    @InjectRepository(DoctorProfile)
-    private readonly doctors: Repository<DoctorProfile>,
-    @InjectRepository(PatientProfile)
-    private readonly patients: Repository<PatientProfile>,
-    @InjectRepository(GameSession)
-    private readonly sessions: Repository<GameSession>,
+    @InjectDataSource() private readonly db: DataSource,
+    @Inject(AuthService) private readonly auth: AuthService,
   ) {}
 
   async listOrganizations(): Promise<OrganizationSummary[]> {
-    const allOrgs = await this.orgs.find({
-      order: { createdAt: 'ASC' },
-      relations: ['users'],
-    });
-
-    const summaries: OrganizationSummary[] = [];
-
-    for (const org of allOrgs) {
-      const orgUsers = await this.users.find({ where: { organizationId: org.id } });
-      const admin = orgUsers.find((u) => u.role === 'admin');
-      const doctorUsers = orgUsers.filter((u) => u.role === 'doctor');
-
-      // Authoritative ownership: patients.organization_id (not doctor legacy users.organization_id).
-      const patientCount = await this.patients.count({ where: { organizationId: org.id } });
-
-      summaries.push({
-        id: org.id,
-        name: org.name,
-        code: org.code,
-        contactEmail: org.contactEmail,
-        adminName: admin ? admin.name : null,
-        adminEmail: admin ? admin.email : null,
-        doctorCount: doctorUsers.length,
-        patientCount,
-        createdAt: org.createdAt.toISOString(),
-      });
-    }
-
-    return summaries;
+    const orgs = await this.db.getRepository(Organization).find({ order: { createdAt: 'ASC' } });
+    const admins = await this.db.getRepository(User).find({ where: { role: 'admin' }, order: { createdAt: 'ASC' } });
+    return orgs.map((org) => summary(org, admins.find((user) => user.organizationId === org.id)));
   }
 
-  async createOrganization(dto: CreateOrganizationDto): Promise<OrganizationSummary> {
+  async getOrganization(id: string): Promise<OrganizationSummary> {
+    const { org, admin } = await this.findOrganization(id);
+    return summary(org, admin);
+  }
+
+  private async findOrganization(id: string): Promise<{ org: Organization; admin: User | undefined }> {
+    const org = await this.db.getRepository(Organization).findOne({ where: { id } });
+    if (!org) throw new NotFoundException('Organization not found');
+    const admin = await this.db
+      .getRepository(User)
+      .findOne({ where: { role: 'admin', organizationId: id }, order: { createdAt: 'ASC' } });
+    return { org, admin: admin ?? undefined };
+  }
+
+  /** Pausing also ends the open sessions of the staff it locks out. Patients are not affected. */
+  async setOrganizationPaused(id: string, paused: boolean): Promise<{ pausedAt: string | null }> {
+    return this.db.transaction(async (manager) => {
+      const orgs = manager.getRepository(Organization);
+      const org = await orgs.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!org) throw new NotFoundException('Organization not found');
+      if (paused !== Boolean(org.pausedAt)) {
+        org.pausedAt = paused ? new Date() : null;
+        await orgs.update({ id }, { pausedAt: org.pausedAt });
+        if (paused) await signOutPausedStaff(manager, id);
+      }
+      return { pausedAt: org.pausedAt?.toISOString() ?? null };
+    });
+  }
+
+  /** Without a password the administrator is emailed a link to set their own. */
+  async createOrganization(dto: CreateOrganizationDto): Promise<CreateOrganizationResponse> {
     const code = dto.code.trim().toUpperCase();
-    const existingCode = await this.orgs.findOne({ where: { code } });
-    if (existingCode) {
-      throw new ConflictException('An organization with this code already exists');
-    }
-
     const email = dto.contactEmail.trim().toLowerCase();
-    const existingAdmin = await this.users.findOne({ where: { email } });
-    if (existingAdmin) {
-      throw new ConflictException('An account with this email already exists');
-    }
-
-    const org = await this.orgs.save(
-      this.orgs.create({
-        name: dto.name.trim(),
-        code,
-        contactEmail: email,
-      }),
-    );
-
-    const passwordHash = await bcrypt.hash(dto.adminPassword, BCRYPT_ROUNDS);
-    const admin = await this.users.save(
-      this.users.create({
-        email,
-        passwordHash,
-        name: dto.adminName.trim(),
-        phone: dto.adminPhone?.trim() || '0000000000',
-        role: 'admin',
-        organizationId: org.id,
-      }),
-    );
-
-    return {
-      id: org.id,
-      name: org.name,
-      code: org.code,
-      contactEmail: org.contactEmail,
-      adminName: admin.name,
-      adminEmail: admin.email,
-      doctorCount: 0,
-      patientCount: 0,
-      createdAt: org.createdAt.toISOString(),
-    };
+    const passwordHash = dto.adminPassword ? await bcrypt.hash(dto.adminPassword, BCRYPT_ROUNDS) : null;
+    const { org, admin } = await this.db.transaction(async (manager) => {
+      const orgs = manager.getRepository(Organization);
+      const users = manager.getRepository(User);
+      if (await orgs.exists({ where: { code } })) {
+        throw new ConflictException('An organization with this code already exists');
+      }
+      if (await users.exists({ where: { email } })) {
+        throw new ConflictException('An account with this email already exists');
+      }
+      const org = await orgs.save(orgs.create({ name: dto.name.trim(), code, contactEmail: email }));
+      const admin = await users.save(
+        users.create({
+          email,
+          passwordHash,
+          name: dto.adminName.trim(),
+          phone: dto.adminPhone?.trim() || null,
+          role: 'admin',
+          organizationId: org.id,
+        }),
+      );
+      return { org, admin };
+    });
+    const invitation = passwordHash ? null : await this.auth.issueAdminInvitation(admin, org.name);
+    return { ...summary(org, admin), invitation };
   }
 
-  async listSelfUsers(): Promise<SelfUserSummary[]> {
-    const selfPatients = await this.patients.find({
-      where: { origin: 'self_signup', doctorId: IsNull() },
-      relations: ['user'],
-    });
-
-    const summaries: SelfUserSummary[] = [];
-
-    for (const p of selfPatients) {
-      if (!p.user) continue;
-      const sessionCount = await this.sessions.count({ where: { patientId: p.userId } });
-      summaries.push({
-        id: p.userId,
-        name: p.user.name,
-        email: p.user.email,
-        phone: p.user.phone,
-        createdAt: p.user.createdAt.toISOString(),
-        sessionCount,
-      });
-    }
-
-    return summaries;
+  async resendAdminInvitation(id: string) {
+    const { org, admin } = await this.findOrganization(id);
+    if (!admin) throw new NotFoundException('This hospital has no administrator');
+    return this.auth.issueAdminInvitation(admin, org.name);
   }
 
-  async getMetrics(): Promise<SuperAdminMetrics> {
-    const totalOrganizations = await this.orgs.count();
-    const totalDoctors = await this.users.count({ where: { role: 'doctor' } });
-    const totalSelfPatients = await this.patients.count({
-      where: { origin: 'self_signup', doctorId: IsNull() },
-    });
-    const totalOrgPatients = await this.patients
-      .createQueryBuilder('patient')
-      .where('patient.organization_id IS NOT NULL')
-      .getCount();
-
-    return {
-      totalOrganizations,
-      totalDoctors,
-      totalOrgPatients,
-      totalSelfPatients,
-    };
+  disabledGames(): Promise<string[]> {
+    return disabledGameIds(this.db.manager);
   }
 
-  async getOrganizationDetail(orgId: string): Promise<OrganizationDetail> {
-    const org = await this.orgs.findOne({ where: { id: orgId } });
-    if (!org) {
-      throw new NotFoundException('Organization not found');
-    }
-
-    const orgUsers = await this.users.find({ where: { organizationId: org.id } });
-    const admin = orgUsers.find((u) => u.role === 'admin');
-    const doctorUsers = orgUsers.filter((u) => u.role === 'doctor');
-    const doctorUserIds = doctorUsers.map((d) => d.id);
-
-    const doctorProfiles =
-      doctorUserIds.length > 0
-        ? await this.doctors.findBy({ userId: In(doctorUserIds) })
-        : [];
-    const doctorProfileMap = new Map(doctorProfiles.map((dp) => [dp.userId, dp]));
-
-    const doctorsList: OrganizationDoctorSummary[] = [];
-    for (const docUser of doctorUsers) {
-      const profile = doctorProfileMap.get(docUser.id);
-      const patientCount = await this.patients.count({
-        where: { organizationId: org.id, doctorId: docUser.id },
-      });
-      doctorsList.push({
-        id: docUser.id,
-        name: docUser.name,
-        email: docUser.email,
-        phone: docUser.phone,
-        referralCode: profile?.referralCode || '—',
-        patientCount,
-        createdAt: docUser.createdAt.toISOString(),
-      });
-    }
-
-    const orgPatients = await this.patients.find({
-      where: { organizationId: org.id },
-      relations: ['user'],
-    });
-
-    const doctorMap = new Map(doctorUsers.map((d) => [d.id, d]));
-    const patientsList: OrganizationPatientSummary[] = [];
-    let sessionCount = 0;
-
-    for (const p of orgPatients) {
-      if (!p.user) continue;
-      const doc = p.doctorId ? doctorMap.get(p.doctorId) : null;
-      const docProfile = p.doctorId ? doctorProfileMap.get(p.doctorId) : null;
-      const pSessions = await this.sessions.count({ where: { patientId: p.userId } });
-      sessionCount += pSessions;
-
-      patientsList.push({
-        id: p.userId,
-        name: p.user.name,
-        email: p.user.email,
-        phone: p.user.phone,
-        doctorId: p.doctorId,
-        doctorName: doc?.name || null,
-        doctorReferralCode: docProfile?.referralCode || null,
-        sessionCount: pSessions,
-        createdAt: p.user.createdAt.toISOString(),
-      });
-    }
-
-    return {
-      id: org.id,
-      name: org.name,
-      code: org.code,
-      contactEmail: org.contactEmail,
-      adminName: admin ? admin.name : null,
-      adminEmail: admin ? admin.email : null,
-      adminPhone: admin ? admin.phone : null,
-      doctorCount: doctorUsers.length,
-      patientCount: patientsList.length,
-      sessionCount,
-      createdAt: org.createdAt.toISOString(),
-      doctors: doctorsList,
-      patients: patientsList,
-    };
+  /** Prescriptions and saved results stay as they are, so turning the game on again restores everything. */
+  async setGameOn(actor: User, moduleId: string, on: boolean): Promise<string[]> {
+    if (!isTherapyModuleId(moduleId)) throw new BadRequestException('Unknown game');
+    const games = this.db.getRepository(DisabledGame);
+    if (on) await games.delete({ moduleId });
+    else await games.createQueryBuilder().insert().values({ moduleId, disabledBy: actor.id }).orIgnore().execute();
+    return this.disabledGames();
   }
 }

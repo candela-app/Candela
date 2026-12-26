@@ -1,25 +1,25 @@
 /* Same tokens the admin and doctor shells define, for pages that have no shell. */
 .standalone {
   --doc-surface: #ffffff;
-  --doc-surface-subtle: #f9fafb;
-  --doc-primary: #2563eb;
-  --doc-primary-hover: #1d4ed8;
-  --doc-primary-soft: #eff6ff;
-  --doc-primary-border: #bfdbfe;
-  --doc-border: #e5e7eb;
-  --doc-border-strong: #d1d5db;
-  --doc-text: #111827;
-  --doc-muted: #4b5563;
-  --doc-muted-soft: #6b7280;
+  --doc-surface-subtle: #faf8f1;
+  --doc-primary: #2c3e5c;
+  --doc-primary-hover: #1f2d45;
+  --doc-primary-soft: #edf0f5;
+  --doc-primary-border: #c3ccda;
+  --doc-border: #e4dcc6;
+  --doc-border-strong: #cfc5a9;
+  --doc-text: #1c2738;
+  --doc-muted: #5f6470;
+  --doc-muted-soft: #666b77;
   --doc-success-bg: #ecfdf5;
   --doc-success-text: #047857;
   --doc-success-border: #a7f3d0;
-  --doc-warning-bg: #fffbeb;
-  --doc-warning-text: #b45309;
-  --doc-warning-border: #fde68a;
-  --doc-error-bg: #fef2f2;
-  --doc-error-text: #b91c1c;
-  --doc-error-border: #fecaca;
+  --doc-warning-bg: #ffedd5;
+  --doc-warning-text: #9a3412;
+  --doc-warning-border: #fdba74;
+  --doc-error-bg: #fef3f2;
+  --doc-error-text: #b42318;
+  --doc-error-border: #fecdca;
   --doc-shadow-card: 0 13px 34px -13px rgba(15, 23, 42, 0.45);
   color: var(--doc-text);
 }

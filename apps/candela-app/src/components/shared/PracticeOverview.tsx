@@ -36,9 +36,9 @@ import {
   type StoredGameSessionRecord,
 } from '@/lib/api';
 
-const CARD = 'rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+const CARD = 'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
 const CHEVRON =
-  'mt-[8px] size-4 shrink-0 text-gray-500 transition-transform duration-300 ease-out motion-reduce:transition-none';
+  'mt-[8px] size-4 shrink-0 text-shell-muted transition-transform duration-300 ease-out motion-reduce:transition-none';
 
 type FamilyFilter = 'all' | TherapyFamilyId | 'other';
 type OverviewGameCard = OverviewGame | PatientOverviewView['games'][number];
@@ -67,7 +67,7 @@ function PracticeOverviewSkeleton() {
         <SkeletonBar className="h-[37px] w-[88px]" />
       </div>
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="overflow-hidden rounded-[13px] border border-gray-200">
+        <div key={index} className="overflow-hidden rounded-[13px] border border-shell-border">
           <div className="flex items-start gap-[13px] px-[13px] py-[13px]">
             <SkeletonBar className="mt-[6px] h-[34px] w-[5px] rounded-full" />
             <div className="min-w-0 flex-1 space-y-[8px]">
@@ -134,7 +134,7 @@ function GameFamilyBoard({
           type="button"
           onClick={() => setFilter('all')}
           className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-            filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
+            filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-shell-border bg-white text-shell-text'
           }`}
         >
           All families
@@ -148,7 +148,7 @@ function GameFamilyBoard({
               type="button"
               onClick={() => setFilter(id)}
               className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-                selected ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
+                selected ? 'border-gray-900 bg-gray-900 text-white' : 'border-shell-border bg-white text-shell-text'
               }`}
             >
               {group.title}
@@ -158,7 +158,7 @@ function GameFamilyBoard({
         })}
       </div>
 
-      {visible.length === 0 ? <p className="text-[13px] text-gray-500">No activities in this family.</p> : null}
+      {visible.length === 0 ? <p className="text-[13px] text-shell-muted">No activities in this family.</p> : null}
 
       {visible.map((group) => {
         const key = familyKey(group);
@@ -167,7 +167,7 @@ function GameFamilyBoard({
         const panelId = `practice-family-${key}`;
         const sessionTotal = group.items.reduce((sum, game) => sum + game.sessionCount, 0);
         return (
-          <section key={key} className="overflow-hidden rounded-[13px] border border-gray-200 bg-white">
+          <section key={key} className="overflow-hidden rounded-[13px] border border-shell-border bg-white">
             <h3 className="m-0">
               <button
                 type="button"
@@ -176,15 +176,15 @@ function GameFamilyBoard({
                 onClick={() =>
                   setOpenKeys((prev) => (prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]))
                 }
-                className="flex w-full cursor-pointer items-start gap-[13px] px-[13px] py-[13px] text-left hover:bg-gray-50"
+                className="flex w-full cursor-pointer items-start gap-[13px] px-[13px] py-[13px] text-left hover:bg-shell-subtle"
               >
                 <span className="mt-[6px] h-[34px] w-[5px] shrink-0 rounded-full" style={{ backgroundColor: accent }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold text-gray-900">{group.title}</span>
+                  <span className="block text-[16px] font-semibold text-shell-text">{group.title}</span>
                   {group.body ? (
-                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-gray-500">{group.body}</span>
+                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-shell-muted">{group.body}</span>
                   ) : null}
-                  <span className="mt-[4px] block text-[13px] font-semibold tabular-nums text-gray-500">
+                  <span className="mt-[4px] block text-[13px] font-semibold tabular-nums text-shell-muted">
                     {group.items.length} {group.items.length === 1 ? 'module' : 'modules'} · {sessionTotal} saved
                   </span>
                 </span>
@@ -192,7 +192,7 @@ function GameFamilyBoard({
               </button>
             </h3>
             {open ? (
-              <div id={panelId} className="space-y-[13px] border-t border-gray-100 p-[13px]">
+              <div id={panelId} className="space-y-[13px] border-t border-shell-border p-[13px]">
                 {group.items.map((game) => renderGame(game))}
               </div>
             ) : null}
@@ -269,8 +269,8 @@ function periodLine(period: PracticePeriod, prefix: string): string {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className={CARD}>
-      <p className="text-[13px] text-gray-500">{label}</p>
-      <p className="mt-[8px] break-words text-[21px] font-semibold text-gray-900">{value}</p>
+      <p className="text-[13px] text-shell-muted">{label}</p>
+      <p className="mt-[8px] break-words text-[21px] font-semibold text-shell-text">{value}</p>
     </div>
   );
 }
@@ -286,18 +286,18 @@ function LevelFacts({
 }) {
   const reaction = reactionText(level.reactionLabel, level.reactionMeanSec);
   return (
-    <div className="rounded-[13px] border border-gray-200 px-[13px] py-[13px]">
-      <p className="text-[13px] font-semibold text-gray-900">{level.levelName}</p>
-      <p className="mt-[4px] text-[13px] text-gray-600">{performanceText(level.performanceLabel, level.performanceValue)}</p>
-      {reaction ? <p className="mt-[4px] text-[13px] text-gray-600">{reaction}</p> : null}
-      <p className="mt-[4px] text-[13px] text-gray-500">
+    <div className="rounded-[13px] border border-shell-border px-[13px] py-[13px]">
+      <p className="text-[13px] font-semibold text-shell-text">{level.levelName}</p>
+      <p className="mt-[4px] text-[13px] text-shell-muted">{performanceText(level.performanceLabel, level.performanceValue)}</p>
+      {reaction ? <p className="mt-[4px] text-[13px] text-shell-muted">{reaction}</p> : null}
+      <p className="mt-[4px] text-[13px] text-shell-muted">
         {level.sessionCount} saved · {formatWhen(level.firstRecordedAt, timeZone)} to {formatWhen(level.lastRecordedAt, timeZone)}
       </p>
       {level.levelId && onOpenLevel ? (
         <button
           type="button"
           onClick={() => onOpenLevel(level.gameId, level.levelId as string)}
-          className="mt-[8px] text-[13px] font-semibold text-blue-600"
+          className="mt-[8px] text-[13px] font-semibold text-brand"
         >
           Progress
         </button>
@@ -323,23 +323,23 @@ function PatientBody({
         <Stat label="Recorded duration" value={durationText(practice.duration)} />
       </div>
       {practice.duration.excludedSessions > 0 ? (
-        <p className="text-[13px] leading-[21px] text-gray-500">
+        <p className="text-[13px] leading-[21px] text-shell-muted">
           {practice.duration.excludedSessions} saved sessions had no usable recorded time and were left out of this total.
         </p>
       ) : null}
       {practice.undatedCount + practice.outsideRangeCount > 0 ? (
-        <p className="text-[13px] leading-[21px] text-gray-500">
+        <p className="text-[13px] leading-[21px] text-shell-muted">
           {practice.undatedCount + practice.outsideRangeCount} saved sessions were outside this date range or had no usable date, so they were not counted.
         </p>
       ) : null}
-      {view.truncated ? <p className="text-[13px] leading-[21px] text-gray-900">{TRUNCATED_HISTORY_NOTE}</p> : null}
+      {view.truncated ? <p className="text-[13px] leading-[21px] text-shell-text">{TRUNCATED_HISTORY_NOTE}</p> : null}
       <GameFamilyBoard
         games={view.games}
         renderGame={(game) => (
-          <div key={game.gameId} className="space-y-[8px] rounded-[13px] border border-gray-200 p-[13px]">
+          <div key={game.gameId} className="space-y-[8px] rounded-[13px] border border-shell-border p-[13px]">
             <div>
-              <h4 className="text-[13px] font-semibold text-gray-900">{game.gameName}</h4>
-              <p className="mt-[4px] text-[13px] text-gray-500">
+              <h4 className="text-[13px] font-semibold text-shell-text">{game.gameName}</h4>
+              <p className="mt-[4px] text-[13px] text-shell-muted">
                 {game.sessionCount} saved · {game.durationLabel}: {durationText(game.duration)}
               </p>
             </div>
@@ -357,25 +357,25 @@ function PatientBody({
         )}
       />
       <section className="space-y-[8px]">
-        <h3 className="text-[13px] font-semibold text-gray-900">Recent saved sessions</h3>
-        {view.recent.length === 0 ? <p className="text-[13px] text-gray-500">{EMPTY_PERIOD_LABEL}</p> : null}
+        <h3 className="text-[13px] font-semibold text-shell-text">Recent saved sessions</h3>
+        {view.recent.length === 0 ? <p className="text-[13px] text-shell-muted">{EMPTY_PERIOD_LABEL}</p> : null}
         <ul className="space-y-[8px]">
           {view.recent.map((row) => {
             const summary = formatPatientSummary(formatSessionReport(row));
             return (
               <li key={row.id} className={CARD}>
-                <p className="text-[13px] font-semibold text-gray-900">{summary.moduleName}</p>
-                <p className="mt-[4px] text-[13px] text-gray-500">{summary.levelName}</p>
-                <p className="mt-[4px] text-[13px] text-gray-500">{formatWhen(row.recordedAt, view.timeZone)}</p>
-                <p className="mt-[4px] text-[13px] text-gray-600">{summary.scoreText ?? 'Performance not available'}</p>
-                {summary.timeText ? <p className="mt-[4px] text-[13px] text-gray-600">{summary.timeText}</p> : null}
-                {summary.durationText ? <p className="mt-[4px] text-[13px] text-gray-600">{summary.durationText}</p> : null}
+                <p className="text-[13px] font-semibold text-shell-text">{summary.moduleName}</p>
+                <p className="mt-[4px] text-[13px] text-shell-muted">{summary.levelName}</p>
+                <p className="mt-[4px] text-[13px] text-shell-muted">{formatWhen(row.recordedAt, view.timeZone)}</p>
+                <p className="mt-[4px] text-[13px] text-shell-muted">{summary.scoreText ?? 'Performance not available'}</p>
+                {summary.timeText ? <p className="mt-[4px] text-[13px] text-shell-muted">{summary.timeText}</p> : null}
+                {summary.durationText ? <p className="mt-[4px] text-[13px] text-shell-muted">{summary.durationText}</p> : null}
               </li>
             );
           })}
         </ul>
       </section>
-      <p className="text-[13px] leading-[21px] text-gray-500">{view.gazeHoldNote}</p>
+      <p className="text-[13px] leading-[21px] text-shell-muted">{view.gazeHoldNote}</p>
     </div>
   );
 }
@@ -383,18 +383,18 @@ function PatientBody({
 function DoctorLevel({ level, timeZone }: { level: OverviewLevel; timeZone: string }) {
   const reaction = reactionText(level.reactionLabel, level.reactionMeanSec);
   return (
-    <div className="rounded-[13px] border border-gray-200 px-[13px] py-[13px] space-y-[4px]">
-      <p className="text-[13px] font-semibold text-gray-900">{level.levelName}</p>
-      <p className="text-[13px] text-gray-600">{performanceText(level.performanceLabel, level.performanceValue)}</p>
-      {reaction ? <p className="text-[13px] text-gray-600">{reaction}</p> : null}
-      <p className="text-[13px] text-gray-500">
+    <div className="rounded-[13px] border border-shell-border px-[13px] py-[13px] space-y-[4px]">
+      <p className="text-[13px] font-semibold text-shell-text">{level.levelName}</p>
+      <p className="text-[13px] text-shell-muted">{performanceText(level.performanceLabel, level.performanceValue)}</p>
+      {reaction ? <p className="text-[13px] text-shell-muted">{reaction}</p> : null}
+      <p className="text-[13px] text-shell-muted">
         {level.sessionCount} saved · {formatWhen(level.firstRecordedAt, timeZone)} to {formatWhen(level.lastRecordedAt, timeZone)}
       </p>
-      <p className="text-[13px] text-gray-500">
+      <p className="text-[13px] text-shell-muted">
         Detail recorded: {level.detailRecorded}. Detail not available: {level.detailUnavailable}.
       </p>
       {level.contextMatches.map((match) => (
-        <p key={match.measurement} className="text-[13px] leading-[21px] text-gray-500">
+        <p key={match.measurement} className="text-[13px] leading-[21px] text-shell-muted">
           {levelContextMatchText(match)}
         </p>
       ))}
@@ -407,7 +407,7 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
   const practice = overview.practice;
   return (
     <div className="space-y-[21px]">
-      <p className="text-[13px] text-gray-500">
+      <p className="text-[13px] text-shell-muted">
         {overview.from} to {overview.to} · {overview.timeZone}
       </p>
       <div className="grid grid-cols-2 gap-[13px] sm:grid-cols-4">
@@ -416,38 +416,38 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
         <Stat label="Active days" value={String(practice.activeDays)} />
         <Stat label="Recorded duration" value={durationText(practice.duration)} />
       </div>
-      <p className="text-[13px] leading-[21px] text-gray-500">
+      <p className="text-[13px] leading-[21px] text-shell-muted">
         Median time between saved sessions:{' '}
         {practice.medianIntervalSec == null ? 'Not enough saved sessions' : formatSpan(practice.medianIntervalSec)}. Latest gap:{' '}
         {practice.latestIntervalSec == null ? 'Not enough saved sessions' : formatSpan(practice.latestIntervalSec)}.
       </p>
-      <p className="text-[13px] leading-[21px] text-gray-500">{overview.durationNote}</p>
+      <p className="text-[13px] leading-[21px] text-shell-muted">{overview.durationNote}</p>
       {practice.duration.excludedSessions > 0 ? (
-        <p className="text-[13px] leading-[21px] text-gray-500">
+        <p className="text-[13px] leading-[21px] text-shell-muted">
           {practice.duration.excludedSessions} saved sessions had no usable recorded time and were left out of this total.
         </p>
       ) : null}
       {practice.undatedCount + practice.outsideRangeCount > 0 ? (
-        <p className="text-[13px] leading-[21px] text-gray-500">
+        <p className="text-[13px] leading-[21px] text-shell-muted">
           {practice.undatedCount + practice.outsideRangeCount} saved sessions were outside this date range or had no usable date, so they were not counted.
         </p>
       ) : null}
-      {overview.truncated ? <p className="text-[13px] leading-[21px] text-gray-900">{TRUNCATED_HISTORY_NOTE}</p> : null}
+      {overview.truncated ? <p className="text-[13px] leading-[21px] text-shell-text">{TRUNCATED_HISTORY_NOTE}</p> : null}
       <section className="space-y-[8px]">
-        <h3 className="text-[13px] font-semibold text-gray-900">Weekly activity</h3>
+        <h3 className="text-[13px] font-semibold text-shell-text">Weekly activity</h3>
         <ul className="space-y-[4px]">
           {practice.weeks.map((week) => (
-            <li key={week.key} className="text-[13px] leading-[21px] text-gray-600">
+            <li key={week.key} className="text-[13px] leading-[21px] text-shell-muted">
               {periodLine(week, 'Week of')}
             </li>
           ))}
         </ul>
       </section>
       <section className="space-y-[8px]">
-        <h3 className="text-[13px] font-semibold text-gray-900">Months</h3>
+        <h3 className="text-[13px] font-semibold text-shell-text">Months</h3>
         <ul className="space-y-[4px]">
           {practice.months.map((month) => (
-            <li key={month.key} className="text-[13px] leading-[21px] text-gray-600">
+            <li key={month.key} className="text-[13px] leading-[21px] text-shell-muted">
               {periodLine(month, 'Month')}
             </li>
           ))}
@@ -458,23 +458,23 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
         renderGame={(game) => {
           const doctorGame = game as OverviewGame;
           return (
-            <div key={doctorGame.gameId} className="space-y-[13px] rounded-[13px] border border-gray-200 p-[13px]">
+            <div key={doctorGame.gameId} className="space-y-[13px] rounded-[13px] border border-shell-border p-[13px]">
               <div>
-                <h4 className="text-[13px] font-semibold text-gray-900">{doctorGame.gameName}</h4>
-                <p className="mt-[4px] text-[13px] text-gray-500">
+                <h4 className="text-[13px] font-semibold text-shell-text">{doctorGame.gameName}</h4>
+                <p className="mt-[4px] text-[13px] text-shell-muted">
                   {doctorGame.sessionCount} saved · {doctorGame.durationLabel}: {durationText(doctorGame.duration)}
                 </p>
               </div>
               <div>
-                <p className="text-[13px] font-semibold text-gray-900">Recorded level sequence</p>
-                <p className="mt-[4px] text-[13px] text-gray-500">
+                <p className="text-[13px] font-semibold text-shell-text">Recorded level sequence</p>
+                <p className="mt-[4px] text-[13px] text-shell-muted">
                   Order recorded. This is the order levels first appeared in saved sessions.
                 </p>
                 <ol className="mt-[8px] space-y-[4px]">
                   {doctorGame.sequence.map((stop, index) => (
                     <li
                       key={`${stop.levelId ?? 'unrecorded'}-${stop.firstRecordedAt}`}
-                      className="text-[13px] text-gray-600"
+                      className="text-[13px] text-shell-muted"
                     >
                       {index + 1}. {stop.levelName} · first {formatWhen(stop.firstRecordedAt, overview.timeZone)} ·{' '}
                       {stop.sessionCount} saved
@@ -492,8 +492,8 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
         }}
       />
       <section className="space-y-[8px]">
-        <h3 className="text-[13px] font-semibold text-gray-900">Recent saved sessions</h3>
-        {overview.recent.length === 0 ? <p className="text-[13px] text-gray-500">{EMPTY_PERIOD_LABEL}</p> : null}
+        <h3 className="text-[13px] font-semibold text-shell-text">Recent saved sessions</h3>
+        {overview.recent.length === 0 ? <p className="text-[13px] text-shell-muted">{EMPTY_PERIOD_LABEL}</p> : null}
         <ul className="space-y-[8px]">
           {overview.recent.map((row) => {
             const report = formatSessionReport(row);
@@ -508,19 +508,19 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
                   className="flex w-full items-start justify-between gap-[13px] text-left"
                 >
                   <span>
-                    <span className="block text-[13px] font-semibold text-gray-900">{report.moduleName}</span>
-                    <span className="mt-[4px] block text-[13px] text-gray-500">{report.levelName}</span>
-                    <span className="mt-[4px] block text-[13px] text-gray-500">{formatWhen(row.recordedAt, overview.timeZone)}</span>
+                    <span className="block text-[13px] font-semibold text-shell-text">{report.moduleName}</span>
+                    <span className="mt-[4px] block text-[13px] text-shell-muted">{report.levelName}</span>
+                    <span className="mt-[4px] block text-[13px] text-shell-muted">{formatWhen(row.recordedAt, overview.timeZone)}</span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-[13px] font-semibold text-gray-900">
+                    <span className="block text-[13px] font-semibold text-shell-text">
                       {report.score.value == null ? 'Not stored' : `${report.score.value}%`}
                     </span>
-                    <span className="mt-[4px] block text-[13px] text-gray-500">{report.score.label}</span>
+                    <span className="mt-[4px] block text-[13px] text-shell-muted">{report.score.label}</span>
                   </span>
                 </button>
                 {open ? (
-                  <div className="mt-[13px] space-y-[8px] border-t border-gray-200 pt-[13px] text-[13px] leading-[21px] text-gray-600">
+                  <div className="mt-[13px] space-y-[8px] border-t border-shell-border pt-[13px] text-[13px] leading-[21px] text-shell-muted">
                     {report.counts.map((line) => (
                       <p key={line.label}>
                         {line.label}: {line.count}
@@ -549,7 +549,7 @@ function DoctorBody({ overview }: { overview: PatientOverview }) {
           })}
         </ul>
       </section>
-      <p className="text-[13px] leading-[21px] text-gray-500">{overview.gazeHoldNote}</p>
+      <p className="text-[13px] leading-[21px] text-shell-muted">{overview.gazeHoldNote}</p>
     </div>
   );
 }
@@ -617,8 +617,8 @@ export function PracticeOverview({
   return (
     <section className="space-y-[21px]">
       <div className="space-y-[8px]">
-        <h2 className="text-[21px] font-semibold text-gray-900">Practice record</h2>
-        <p className="text-[13px] leading-[21px] text-gray-500">Saved finished sessions from the last 30 days.</p>
+        <h2 className="text-[21px] font-semibold text-shell-text">Practice record</h2>
+        <p className="text-[13px] leading-[21px] text-shell-muted">Saved finished sessions from the last 30 days.</p>
       </div>
       {loading ? <PracticeOverviewSkeleton /> : null}
       {error ? <p className="text-[13px] text-red-600">{error}</p> : null}

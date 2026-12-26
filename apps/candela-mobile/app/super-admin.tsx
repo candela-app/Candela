@@ -15,7 +15,6 @@ import { useRouter } from 'expo-router';
 import type {
   AnnouncementItem,
   OrganizationSummary,
-  SelfUserSummary,
   SuperAdminMetrics,
 } from '@candela/shared/rn';
 import { AppHeader } from '../src/components/AppHeader';
@@ -35,7 +34,7 @@ import { useAuth } from '../src/lib/auth-context';
 import { useLayout } from '../src/lib/layout';
 import { colors } from '../src/lib/theme';
 
-type SuperAdminTab = 'overview' | 'orgs' | 'self_users' | 'announcements';
+type SuperAdminTab = 'overview' | 'orgs' | 'announcements';
 
 export default function SuperAdminScreen() {
   const router = useRouter();
@@ -45,7 +44,6 @@ export default function SuperAdminScreen() {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('overview');
   const [metrics, setMetrics] = useState<SuperAdminMetrics | null>(null);
   const [orgs, setOrgs] = useState<OrganizationSummary[]>([]);
-  const [selfUsers, setSelfUsers] = useState<SelfUserSummary[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
 
   const [dataLoading, setDataLoading] = useState(true);
@@ -54,7 +52,6 @@ export default function SuperAdminScreen() {
 
   // Search filters
   const [orgFilter, setOrgFilter] = useState('');
-  const [userFilter, setUserFilter] = useState('');
   const [announcementFilter, setAnnouncementFilter] = useState('');
 
   // Selected Org Details Modal
@@ -63,15 +60,13 @@ export default function SuperAdminScreen() {
   const loadData = useCallback(async () => {
     try {
       setError('');
-      const [nextMetrics, nextOrgs, nextSelfUsers, nextAnnouncements] = await Promise.all([
+      const [nextMetrics, nextOrgs, nextAnnouncements] = await Promise.all([
         api<SuperAdminMetrics>('/api/super-admin/metrics'),
         api<OrganizationSummary[]>('/api/super-admin/organizations'),
-        api<SelfUserSummary[]>('/api/super-admin/self-users'),
         api<AnnouncementItem[]>('/api/super-admin/announcements'),
       ]);
       setMetrics(nextMetrics);
       setOrgs(nextOrgs);
-      setSelfUsers(nextSelfUsers);
       setAnnouncements(nextAnnouncements);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load super admin data');
@@ -140,17 +135,6 @@ export default function SuperAdminScreen() {
     );
   }, [orgs, orgFilter]);
 
-  const filteredSelfUsers = useMemo(() => {
-    const q = userFilter.trim().toLowerCase();
-    if (!q) return selfUsers;
-    return selfUsers.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.phone && u.phone.toLowerCase().includes(q)),
-    );
-  }, [selfUsers, userFilter]);
-
   const filteredAnnouncements = useMemo(() => {
     const q = announcementFilter.trim().toLowerCase();
     if (!q) return announcements;
@@ -173,7 +157,7 @@ export default function SuperAdminScreen() {
         </View>
         <Text style={[styles.screenTitle, { fontSize: fs(22) }]}>Golden Admin Console</Text>
         <Text style={[styles.screenSubtitle, { fontSize: fs(13) }]}>
-          System-wide metrics, hospitals, self-users, and announcements
+          System-wide metrics, hospitals and announcements
         </Text>
       </View>
 
@@ -194,14 +178,6 @@ export default function SuperAdminScreen() {
           >
             <Text style={[styles.tabText, activeTab === 'orgs' && styles.tabTextActive]}>
               Hospitals ({orgs.length})
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tabButton, activeTab === 'self_users' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('self_users')}
-          >
-            <Text style={[styles.tabText, activeTab === 'self_users' && styles.tabTextActive]}>
-              Self Users ({selfUsers.length})
             </Text>
           </Pressable>
           <Pressable
@@ -244,15 +220,15 @@ export default function SuperAdminScreen() {
                 <View style={[styles.metricIconWrap, { backgroundColor: '#f0fdf4' }]}>
                   <UsersIcon size={22} color="#16a34a" />
                 </View>
-                <Text style={styles.metricValue}>{metrics?.totalDoctors ?? 0}</Text>
-                <Text style={styles.metricLabel}>Active Doctors</Text>
+                <Text style={styles.metricValue}>{metrics?.trials.active ?? 0}</Text>
+                <Text style={styles.metricLabel}>On Trial</Text>
               </View>
 
               <View style={styles.metricCard}>
                 <View style={[styles.metricIconWrap, { backgroundColor: '#fef3c7' }]}>
                   <UsersIcon size={22} color="#d97706" />
                 </View>
-                <Text style={styles.metricValue}>{(metrics?.totalOrgPatients ?? 0) + (metrics?.totalSelfPatients ?? 0)}</Text>
+                <Text style={styles.metricValue}>{metrics?.totalPatients ?? 0}</Text>
                 <Text style={styles.metricLabel}>Total Patients</Text>
               </View>
 
@@ -268,7 +244,7 @@ export default function SuperAdminScreen() {
             <View style={styles.quickActionsCard}>
               <Text style={styles.quickActionsTitle}>Admin Notice</Text>
               <Text style={styles.quickActionsDesc}>
-                Detailed organization provisioning and doctor assignments are fully supported on desktop web. Use this mobile console for rapid oversight, status toggling, and alerts.
+                Use the website to add or pause hospitals, call patients and help people sign in. Each hospital's doctors and patients are visible only to that hospital.
               </Text>
             </View>
           </View>
@@ -308,52 +284,14 @@ export default function SuperAdminScreen() {
                   <Text style={styles.cardSubText}>
                     Admin: {org.adminName || 'Unassigned'} ({org.adminEmail || 'No email'})
                   </Text>
-                  <View style={styles.cardStatsRow}>
-                    <Text style={styles.cardStatBadge}>
-                      👨‍⚕️ {org.doctorCount} Doctors
-                    </Text>
-                    <Text style={styles.cardStatBadge}>
-                      👥 {org.patientCount} Patients
-                    </Text>
-                  </View>
-                </Pressable>
-              ))
-            )}
-          </View>
-        )}
-
-        {/* SELF USERS TAB */}
-        {activeTab === 'self_users' && (
-          <View style={styles.section}>
-            <View style={styles.searchBar}>
-              <SearchIcon size={18} color="#64748b" />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search self-registered users..."
-                placeholderTextColor="#94a3b8"
-                value={userFilter}
-                onChangeText={setUserFilter}
-              />
-            </View>
-
-            {filteredSelfUsers.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>No self-registered users found</Text>
-              </View>
-            ) : (
-              filteredSelfUsers.map((user) => (
-                <View key={user.id} style={styles.cardItem}>
-                  <Text style={styles.cardTitle}>{user.name}</Text>
-                  <Text style={styles.cardSubText}>{user.email}</Text>
-                  {user.phone ? (
-                    <Text style={styles.cardSubText}>📞 {user.phone}</Text>
+                  {org.pausedAt || org.adminInvitationPending ? (
+                    <View style={styles.cardStatsRow}>
+                      <Text style={styles.cardStatBadge}>
+                        {org.pausedAt ? 'Paused' : 'Invitation not accepted'}
+                      </Text>
+                    </View>
                   ) : null}
-                  <View style={styles.cardStatsRow}>
-                    <Text style={styles.cardStatBadge}>
-                      Joined: {new Date(user.createdAt).toLocaleDateString()}
-                    </Text>
-                  </View>
-                </View>
+                </Pressable>
               ))
             )}
           </View>
@@ -455,10 +393,6 @@ export default function SuperAdminScreen() {
                 {selectedOrg?.contactEmail || 'Not set'}
               </Text>
 
-              <Text style={styles.modalFieldLabel}>Stats</Text>
-              <Text style={styles.modalFieldValue}>
-                Doctors: {selectedOrg?.doctorCount} | Patients: {selectedOrg?.patientCount}
-              </Text>
             </View>
 
             <Pressable

@@ -12,7 +12,7 @@ import { toStored } from '@/components/shared/SessionAnalyticsPanel';
 import { SessionTimeline } from '@/components/shared/SessionTimeline';
 
 const FIELD =
-  'w-full min-w-0 rounded-[11px] border border-gray-200 bg-white px-3 py-2 text-[13px] font-semibold text-gray-900';
+  'w-full min-w-0 rounded-[11px] border border-shell-border bg-white px-3 py-2 text-[13px] font-semibold text-shell-text';
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -140,15 +140,15 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
   return (
     <section aria-labelledby="doctor-session-history-title" className="min-w-0 space-y-5">
       <div>
-        <h2 id="doctor-session-history-title" className="text-[18px] font-semibold text-gray-900">
+        <h2 id="doctor-session-history-title" className="text-[18px] font-semibold text-shell-text">
           Session history
         </h2>
-        <p className="mt-1 text-[13px] text-gray-500">Review completed sessions for {patientName}.</p>
+        <p className="mt-1 text-[13px] text-shell-muted">Review completed sessions for {patientName}.</p>
       </div>
 
       <div className="space-y-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-3">
-          <label className="col-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:text-[12px]">
+          <label className="col-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-shell-muted sm:text-[12px]">
             Year
             <select
               value={String(historyMonth.year)}
@@ -158,10 +158,10 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
               {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>
-          <p className="col-start-2 row-start-1 whitespace-nowrap text-center text-[11px] font-semibold text-gray-600 sm:text-[12px]">
+          <p className="col-start-2 row-start-1 whitespace-nowrap text-center text-[11px] font-semibold text-shell-muted sm:text-[12px]">
             {formatDayLabel(selectedDay)}
           </p>
-          <label className="col-start-3 row-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-gray-500 sm:text-[12px]">
+          <label className="col-start-3 row-start-1 flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-shell-muted sm:text-[12px]">
             Month
             <select
               value={String(historyMonth.month)}
@@ -197,7 +197,7 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
                       : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                     : selected
                       ? 'border-gray-900 bg-gray-900 text-white'
-                      : 'border-gray-200 bg-white text-gray-300'
+                      : 'border-shell-border bg-white text-gray-300'
                 }`}
               >
                 <span className={`text-[12px] leading-none ${selected ? 'text-white' : count > 0 ? 'text-emerald-700' : 'text-gray-400'}`}>
@@ -213,28 +213,28 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
         </div>
       </div>
 
-      {truncated ? <p className="text-[13px] text-gray-600">{TRUNCATED_HISTORY_NOTE}</p> : null}
+      {truncated ? <p className="text-[13px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p> : null}
       {error ? (
         <p className="text-[13px] text-red-700">{error}</p>
       ) : loading ? (
         <div className="space-y-4 py-2" aria-busy="true">
           <div className="flex animate-pulse gap-3">
-            <div className="h-3 w-12 rounded bg-slate-200" />
-            <div className="h-14 flex-1 rounded bg-slate-100" />
+            <div className="h-3 w-12 rounded bg-shell-hover" />
+            <div className="h-14 flex-1 rounded bg-shell-hover" />
           </div>
           <div className="flex animate-pulse gap-3">
-            <div className="h-3 w-12 rounded bg-slate-200" />
-            <div className="h-14 flex-1 rounded bg-slate-100" />
+            <div className="h-3 w-12 rounded bg-shell-hover" />
+            <div className="h-14 flex-1 rounded bg-shell-hover" />
           </div>
         </div>
       ) : rows.length === 0 ? (
-        <p className="py-2 text-[13px] text-gray-600">No completed sessions in {MONTHS[historyMonth.month]} {historyMonth.year}.</p>
+        <p className="py-2 text-[13px] text-shell-muted">No completed sessions in {MONTHS[historyMonth.month]} {historyMonth.year}.</p>
       ) : sessions.length === 0 ? (
-        <p className="py-2 text-[13px] text-gray-600">No sessions on {formatDayLabel(selectedDay)}.</p>
+        <p className="py-2 text-[13px] text-shell-muted">No sessions on {formatDayLabel(selectedDay)}.</p>
       ) : (
         <div className="space-y-3">
-          <h3 className="text-[14px] font-semibold text-gray-900">
-            Activity on {formatDayLabel(selectedDay)} <span className="font-normal text-gray-500">({sessions.length})</span>
+          <h3 className="text-[14px] font-semibold text-shell-text">
+            Activity on {formatDayLabel(selectedDay)} <span className="font-normal text-shell-muted">({sessions.length})</span>
           </h3>
           <SessionTimeline rows={sessions} timeZone={timeZone} />
         </div>

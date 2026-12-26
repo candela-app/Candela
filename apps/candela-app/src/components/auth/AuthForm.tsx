@@ -19,13 +19,13 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-page flex flex-col">
+    <div className="min-h-screen page-wash flex flex-col">
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
         <a href={WEBSITE_URL} className="mb-6 flex items-center hover:opacity-80 transition-opacity">
           <img src={logoSrc} alt="Kandela website" className="h-12 w-auto object-contain" />
         </a>
-        <div className="w-full max-w-[420px] bg-white rounded-3xl border border-shell-border p-8 shadow-sm">
-          <h1 className="text-2xl font-extrabold text-shell-text tracking-tight">{title}</h1>
+        <div className="w-full max-w-[420px] bg-white rounded-[13px] border border-shell-border p-6 sm:p-8 shadow-[0_12px_32px_-14px_rgba(15,23,42,0.24)]">
+          <h1 className="text-[24px] font-semibold leading-tight text-shell-text">{title}</h1>
           {subtitle ? <p className="text-sm text-shell-muted mt-2 mb-6">{subtitle}</p> : <div className="mb-6" />}
           {children}
         </div>
@@ -94,7 +94,7 @@ export function PrimaryButton({
     <button
       type="submit"
       disabled={disabled}
-      className="w-full mt-2 px-6 py-3 bg-shell-blue hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98]"
+      className="w-full mt-2 px-6 py-3 bg-brand hover:bg-brand-hover disabled:opacity-60 text-white font-semibold text-[14px] rounded-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {children}
     </button>

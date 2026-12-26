@@ -59,9 +59,9 @@ function AcceptInvitationForm() {
   if (!token && !done) {
     return (
       <AuthShell title="Activate account" subtitle="This invitation link is missing or incomplete.">
-        <p className="text-sm text-gray-500 text-center">
+        <p className="text-sm text-shell-muted text-center">
           Ask your clinic or hospital to resend the invitation, or{' '}
-          <Link href="/login" className="text-shell-blue font-semibold hover:underline">
+          <Link href="/login" className="text-brand font-semibold hover:underline">
             sign in
           </Link>{' '}
           if you already activated.
@@ -78,7 +78,7 @@ function AcceptInvitationForm() {
       {done ? (
         <p className="text-sm text-shell-muted text-center">
           Your account is ready.{' '}
-          <Link href="/login" className="text-shell-blue font-semibold hover:underline">
+          <Link href="/login" className="text-brand font-semibold hover:underline">
             Sign in
           </Link>
         </p>

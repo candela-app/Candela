@@ -56,6 +56,10 @@ export class Organization {
   @Column({ name: 'identity_profile_completed_at', type: 'timestamptz', nullable: true })
   identityProfileCompletedAt: Date | null;
 
+  /** While set, this hospital's staff cannot sign in. Its patients can still practise. */
+  @Column({ name: 'paused_at', type: 'timestamptz', nullable: true })
+  pausedAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

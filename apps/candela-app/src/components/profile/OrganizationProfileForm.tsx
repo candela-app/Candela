@@ -4,29 +4,19 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   ORGANIZATION_TYPE_OPTIONS,
   PROFILE_COUNTRY_OPTIONS,
+  describeMissingFields,
   type MeProfileResponse,
   type OrganizationIdentityProfile,
 } from '@candela/shared';
 import { ApiError, api, deleteOrganizationLogo, uploadOrganizationLogo } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
+import { EmptyCard } from '@/components/admin/AdminUi';
+import { Skeleton } from '@/components/common/Skeleton';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
+import { FloatingLabelSelect } from '@/components/ui/FloatingLabelSelect';
 import { clearProfilePromptDismiss } from '@/lib/profile-prompt';
 import { useAuth } from '@/lib/auth-context';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
-
-const SELECT_CLASS =
-  'w-full rounded-[13px] border border-[var(--doc-border)] bg-white px-[13px] py-[13px] text-[13px] focus:border-[var(--doc-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/25';
-
-const FIELD_LABELS: Record<string, string> = {
-  name: 'organisation name',
-  contactEmail: 'contact email',
-  organizationType: 'organisation type',
-  contactPhone: 'contact phone',
-  addressLine1: 'address line 1',
-  city: 'city',
-  state: 'state',
-  country: 'country',
-};
 
 type Draft = {
   name: string;
@@ -158,7 +148,13 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
   }
 
   if (loading || !draft || !profile) {
-    return <p className="text-sm text-[var(--doc-muted)]">{error || 'Loading organisation profile…'}</p>;
+    return error ? (
+      <EmptyCard>{error}</EmptyCard>
+    ) : (
+      <div role="status" aria-label="Loading">
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
   }
 
   const listedCountry = PROFILE_COUNTRY_OPTIONS.some((c) => c.value !== 'other' && c.value === draft.country);
@@ -166,16 +162,19 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
   const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(fromProfile(profile));
 
   return (
-    <form onSubmit={onSave} className="max-w-[820px] space-y-5">
-      <div className={`${styles.card} p-5 sm:p-6`}>
-        <p className="text-sm text-[var(--doc-muted)]">Organisation code</p>
-        <p className="mt-1 text-[17px] font-semibold tracking-wider">{profile.code}</p>
-        <p className="mt-3 text-sm text-[var(--doc-muted)]">
-          {profile.completion.profileComplete
-            ? 'Organisation profile complete'
-            : `Missing: ${profile.completion.missingFields.map((f) => FIELD_LABELS[f] ?? f).join(', ')}`}
-        </p>
-        <div className="mt-4 flex items-center gap-3">
+    <form onSubmit={onSave} className="flex flex-col gap-[18px] lg:gap-[22px]">
+      <section className={`${styles.card} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5 sm:p-6`}>
+        <div className="min-w-0 max-w-[640px]">
+          <h2 className="text-[16px] font-semibold">
+            Organisation code: <span className="tracking-wider">{profile.code}</span>
+          </h2>
+          <p className="mt-1 text-pretty text-[13px] text-[var(--doc-muted)]">
+            {profile.completion.profileComplete
+              ? 'Organisation profile complete'
+              : `Missing: ${describeMissingFields(profile.completion.missingFields)}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
           {profile.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.logoUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
@@ -184,7 +183,9 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
               No logo
             </div>
           )}
-          <label className={`${styles.secondaryBtn} relative focus-within:outline focus-within:outline-2 focus-within:outline-[var(--doc-primary)]`}>
+          <label
+            className={`${styles.secondaryBtn} relative focus-within:outline focus-within:outline-2 focus-within:outline-[var(--doc-primary)]`}
+          >
             {logoBusy ? 'Uploading…' : 'Upload logo'}
             <input
               type="file"
@@ -212,7 +213,7 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
           {profile.logoPath ? (
             <button
               type="button"
-              className="text-sm text-[var(--doc-error-text)]"
+              className="cursor-pointer text-[13px] font-semibold text-[var(--doc-error-text)]"
               onClick={() =>
                 void (async () => {
                   try {
@@ -229,88 +230,88 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
             </button>
           ) : null}
         </div>
-      </div>
+      </section>
 
-      <div className={`${styles.card} grid items-end gap-5 p-5 sm:grid-cols-2 sm:p-6`}>
-        <FloatingLabelInput scale="golden" label="Organisation name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
-        <FloatingLabelInput scale="golden"
-          label="Contact email"
-          value={draft.contactEmail}
-          onChange={(v) => setDraft({ ...draft, contactEmail: v })}
-        />
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-[var(--doc-text)]">Organisation type</span>
-          <select
-            value={draft.organizationType}
-            onChange={(e) => setDraft({ ...draft, organizationType: e.target.value })}
-            className={SELECT_CLASS}
-          >
-            <option value="">Select…</option>
-            {ORGANIZATION_TYPE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <FloatingLabelInput scale="golden"
-          label="Contact phone (E.164)"
-          value={draft.contactPhone}
-          onChange={(v) => setDraft({ ...draft, contactPhone: v })}
-        />
-        <FloatingLabelInput scale="golden"
-          label="Address line 1"
-          value={draft.addressLine1}
-          onChange={(v) => setDraft({ ...draft, addressLine1: v })}
-          className="sm:col-span-2"
-        />
-        <FloatingLabelInput scale="golden"
-          label="Address line 2 (optional)"
-          value={draft.addressLine2}
-          onChange={(v) => setDraft({ ...draft, addressLine2: v })}
-          className="sm:col-span-2"
-        />
-        <FloatingLabelInput scale="golden" label="City" value={draft.city} onChange={(v) => setDraft({ ...draft, city: v })} />
-        <FloatingLabelInput scale="golden" label="State" value={draft.state} onChange={(v) => setDraft({ ...draft, state: v })} />
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-[var(--doc-text)]">Country</span>
-          <select
-            value={showCountryCode ? 'other' : draft.country}
-            onChange={(e) => {
-              const isOther = e.target.value === 'other';
-              setOtherCountry(isOther);
-              setDraft({ ...draft, country: isOther ? '' : e.target.value });
-            }}
-            className={SELECT_CLASS}
-          >
-            <option value="">Select…</option>
-            {PROFILE_COUNTRY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {showCountryCode ? (
-          <FloatingLabelInput scale="golden"
-            label="Country code (ISO-2)"
-            value={draft.country}
-            onChange={(v) => setDraft({ ...draft, country: v.toUpperCase() })}
+      <section className={`${styles.card} p-5 sm:p-6`}>
+        <h2 className="text-[16px] font-semibold">Details</h2>
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          <FloatingLabelInput
+            scale="golden"
+            label="Organisation name"
+            value={draft.name}
+            onChange={(v) => setDraft({ ...draft, name: v })}
           />
-        ) : null}
-        <FloatingLabelInput scale="golden"
-          label="Website (https, optional)"
-          value={draft.website}
-          onChange={(v) => setDraft({ ...draft, website: v })}
-        />
-        <FloatingLabelInput scale="golden"
-          label="Licence number (optional)"
-          value={draft.licenseNumber}
-          onChange={(v) => setDraft({ ...draft, licenseNumber: v })}
-        />
-      </div>
+          <FloatingLabelInput
+            scale="golden"
+            label="Contact email"
+            value={draft.contactEmail}
+            onChange={(v) => setDraft({ ...draft, contactEmail: v })}
+          />
+          <FloatingLabelSelect
+            label="Organisation type"
+            value={draft.organizationType}
+            onChange={(v) => setDraft({ ...draft, organizationType: v })}
+            options={ORGANIZATION_TYPE_OPTIONS}
+          />
+          <FloatingLabelInput
+            scale="golden"
+            label="Licence number (optional)"
+            value={draft.licenseNumber}
+            onChange={(v) => setDraft({ ...draft, licenseNumber: v })}
+          />
+          <FloatingLabelInput
+            scale="golden"
+            label="Contact phone"
+            value={draft.contactPhone}
+            onChange={(v) => setDraft({ ...draft, contactPhone: v })}
+          />
+          <FloatingLabelInput
+            scale="golden"
+            label="Website (https, optional)"
+            value={draft.website}
+            onChange={(v) => setDraft({ ...draft, website: v })}
+          />
+          <FloatingLabelInput
+            scale="golden"
+            label="Address line 1"
+            value={draft.addressLine1}
+            onChange={(v) => setDraft({ ...draft, addressLine1: v })}
+            className="md:col-span-2"
+          />
+          <FloatingLabelInput
+            scale="golden"
+            label="Address line 2 (optional)"
+            value={draft.addressLine2}
+            onChange={(v) => setDraft({ ...draft, addressLine2: v })}
+          />
+          <FloatingLabelInput scale="golden" label="City" value={draft.city} onChange={(v) => setDraft({ ...draft, city: v })} />
+          <FloatingLabelInput
+            scale="golden"
+            label="State"
+            value={draft.state}
+            onChange={(v) => setDraft({ ...draft, state: v })}
+          />
+          <FloatingLabelSelect
+            label="Country"
+            value={showCountryCode ? 'other' : draft.country}
+            onChange={(v) => {
+              setOtherCountry(v === 'other');
+              setDraft({ ...draft, country: v === 'other' ? '' : v });
+            }}
+            options={PROFILE_COUNTRY_OPTIONS}
+          />
+          {showCountryCode ? (
+            <FloatingLabelInput
+              scale="golden"
+              label="Country code (ISO-2)"
+              value={draft.country}
+              onChange={(v) => setDraft({ ...draft, country: v.toUpperCase() })}
+            />
+          ) : null}
+        </div>
+      </section>
 
-      {error ? <p className="text-sm font-medium text-[var(--doc-error-text)]">{error}</p> : null}
+      {error ? <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{error}</p> : null}
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={saving} className={styles.primaryBtn}>
@@ -325,7 +326,9 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
           {completing ? 'Completing…' : 'Mark profile complete'}
         </button>
         {hasUnsavedChanges && !profile.completion.profileComplete && (
-          <p className="self-center text-[13px] text-[var(--doc-muted)]">Save your changes before marking the profile complete.</p>
+          <p className="self-center text-[13px] text-[var(--doc-muted)]">
+            Save your changes before marking the profile complete.
+          </p>
         )}
       </div>
     </form>

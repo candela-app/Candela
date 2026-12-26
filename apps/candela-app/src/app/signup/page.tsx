@@ -7,7 +7,7 @@ import { AuthShell, Field, PrimaryButton } from '@/components/auth/AuthForm';
 import { AuthDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { ScreenLoader } from '@/components/common/ScreenLoader';
 import type { SessionUser } from '@candela/shared';
-import { isGoogleAuthInvitationRequired } from '@candela/shared';
+import { PHONE_ERROR_MESSAGE, isE164Phone, isGoogleAuthInvitationRequired, normalizePhoneInput } from '@candela/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { storeGoogleInvitationAcceptance } from '@/lib/google-invitation';
@@ -33,9 +33,20 @@ export default function SignupPage() {
     }
   }, [loading, session, router]);
 
+  /** One problem at a time, in the order of the form. */
+  function firstProblem(): string {
+    if (!name.trim()) return 'Enter your name';
+    if (!isE164Phone(normalizePhoneInput(phone))) return PHONE_ERROR_MESSAGE;
+    if (!email.trim()) return 'Enter your email address';
+    if (password.length < 8) return 'Use at least 8 characters for the password';
+    return '';
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setError('');
+    const problem = firstProblem();
+    setError(problem);
+    if (problem) return;
     setSubmitting(true);
     try {
       const next = await api<SessionUser>('/api/auth/signup', {
@@ -108,14 +119,14 @@ export default function SignupPage() {
           onChange={setPassword}
           autoComplete="new-password"
         />
-        {error && <p className="text-sm text-red-600 font-medium mb-3">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-600 font-medium mb-3">{error}</p>}
         <PrimaryButton disabled={submitting || googleBusy}>{submitting ? 'Creating…' : 'Create account'}</PrimaryButton>
       </form>
       <AuthDivider />
       <GoogleSignInButton disabled={submitting} busy={googleBusy} onAccessToken={onGoogle} />
-      <p className="text-sm text-gray-500 mt-6 text-center">
+      <p className="text-sm text-shell-muted mt-6 text-center">
         Already have an account?{' '}
-        <Link href="/login" className="text-shell-blue font-semibold hover:underline">
+        <Link href="/login" className="text-brand font-semibold hover:underline">
           Sign in
         </Link>
       </p>

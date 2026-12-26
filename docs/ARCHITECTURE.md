@@ -119,7 +119,7 @@ Notable backend modules: `auth`, `profiles`, `memberships`, `docid`, `prescripti
 
 | Role | Code value | Responsibility |
 |---|---|---|
-| **Super Admin** | `super_admin` | Platform health, create organisations, platform metrics/announcements. Emergency intervention with reason + audit. Does **not** perform routine hospital administration. |
+| **Super Admin** | `super_admin` | Create, invite and pause organisations, platform totals, trials, games on/off, account recovery, announcements, audit log. Interventions need a reason and are audited. Does **not** perform routine hospital administration. |
 | **Hospital Admin** | `admin` | Own organisation only: doctors, memberships, org profile, internal reassignment requests, org-scoped patients. |
 | **Doctor** | `doctor` | Treat assigned patients, prescribe, analytics. May belong to multiple organisations. One account, one DocID (`doctors.referral_code`). |
 | **Patient** | `patient` | Play permitted exercises, view own progress. May be doctor-assigned and/or org-owned. |
@@ -363,7 +363,11 @@ Do not merge these into one generic process.
 
 ## 9. Super Admin emergency access
 
-Sensitive Super Admin operations require header `X-Emergency-Reason` (server-validated, non-empty). Ordinary platform operations (list/create organisations, metrics, announcements) do not.
+Sensitive Super Admin operations require header `X-Emergency-Reason` (server-validated, non-empty). Ordinary platform operations (list/create organisations, metrics, activity, insights, announcements) do not. Creating an organisation and changing an announcement are audited without a reason.
+
+**Privacy boundary (server-enforced):** Super Admin responses never contain a doctor's organisations, membership counts, statuses or dates, doctor–patient assignments, or activity of one organisation. `/api/admin/*` and the membership routes are hospital-admin only, except `DELETE /api/admin/doctors/:id`, which is Super Admin only. `organization_audit_logs` and the before/after JSON of `emergency_audit_logs` are not shown to Super Admin. One approved exception: `GET /api/super-admin/patients` (follow-up calls) includes the patient's organisation name, not the doctor.
+
+**Games:** a row in `disabled_games` turns a catalog game off. `/api/auth/me` leaves it out of `allowedModuleIds` and lists it in `disabledModuleIds`; prescribing it returns 409. Existing prescriptions and results stay.
 
 ### Diagram 7 — Emergency intervention
 

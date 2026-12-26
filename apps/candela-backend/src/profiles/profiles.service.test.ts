@@ -214,6 +214,21 @@ describe('ProfilesService', () => {
     expect(row.identityProfileCompletedAt).toBeNull();
   });
 
+  it('lets a patient change the date of birth, but not remove it or enter an impossible one', async () => {
+    const u = user({ role: 'patient' });
+    const row = patientRow({ user: u, dateOfBirth: '1990-01-01' });
+    const service = serviceWith({
+      users: { save: async (x) => x as User },
+      patients: { findOne: async () => row, save: async (p) => p as PatientProfile },
+    });
+    for (const bad of [null, '', '2999-01-01', '0199-01-01']) {
+      await expect(service.patchMeProfile(u, { dateOfBirth: bad })).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(row.dateOfBirth).toBe('1990-01-01');
+    await service.patchMeProfile(u, { dateOfBirth: '1991-02-03' });
+    expect(row.dateOfBirth).toBe('1991-02-03');
+  });
+
   it('rejects patient profile updates that attempt to change doctorId', async () => {
     const u = user({ role: 'patient' });
     const service = serviceWith({
@@ -288,7 +303,7 @@ describe('ProfilesService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects invalid E.164 phone numbers', async () => {
+  it('rejects invalid phone numbers', async () => {
     const u = user({ role: 'patient' });
     const service = serviceWith({
       users: { save: async (x) => x as User },
@@ -297,7 +312,7 @@ describe('ProfilesService', () => {
         save: async (p) => p as PatientProfile,
       },
     });
-    await expect(service.patchMeProfile(u, { phone: '9876543210' })).rejects.toBeInstanceOf(
+    await expect(service.patchMeProfile(u, { phone: '98765' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
@@ -313,6 +328,8 @@ describe('ProfilesService', () => {
       },
     });
     await service.patchMeProfile(u, { phone: '+919876543210' });
+    expect(u.phone).toBe('+919876543210');
+    await expect(service.patchMeProfile(u, { phone: '' })).rejects.toThrow('not remove it');
     expect(u.phone).toBe('+919876543210');
   });
 

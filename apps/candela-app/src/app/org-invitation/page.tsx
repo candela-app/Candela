@@ -117,9 +117,9 @@ function OrgInvitationInner() {
   if (!token) {
     return (
       <AuthShell title="Organisation invitation" subtitle="This invitation link is incomplete.">
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-shell-muted">
           Ask your hospital administrator to resend the invitation, or{' '}
-          <Link href="/login" className="font-semibold text-shell-blue hover:underline">
+          <Link href="/login" className="font-semibold text-brand hover:underline">
             sign in
           </Link>
           .
@@ -131,10 +131,10 @@ function OrgInvitationInner() {
   if (session && session.user.role !== 'doctor') {
     return (
       <AuthShell title="Organisation invitation" subtitle="Wrong account type">
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-shell-muted">
           Sign in with the invited doctor account to respond to this invitation.
         </p>
-        <Link href={roleHomePath(session.user.role)} className="mt-4 block text-center text-sm font-semibold text-shell-blue">
+        <Link href={roleHomePath(session.user.role)} className="mt-4 block text-center text-sm font-semibold text-brand">
           Go to your dashboard
         </Link>
       </AuthShell>
@@ -154,7 +154,7 @@ function OrgInvitationInner() {
         <button
           type="button"
           onClick={() => router.replace('/doctor')}
-          className="w-full rounded-xl bg-shell-blue px-4 py-3 text-sm font-semibold text-white"
+          className="w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white"
         >
           Open doctor workspace
         </button>
@@ -172,15 +172,15 @@ function OrgInvitationInner() {
       }
     >
       {preview ? (
-        <div className="mb-4 space-y-2 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+        <div className="mb-4 space-y-2 rounded-xl border border-shell-border bg-shell-subtle px-4 py-3 text-sm text-shell-muted">
           <p>
-            <span className="font-semibold text-gray-900">Organisation:</span> {preview.organizationName}
+            <span className="font-semibold text-shell-text">Organisation:</span> {preview.organizationName}
           </p>
           <p>
-            <span className="font-semibold text-gray-900">Status:</span> {preview.status}
+            <span className="font-semibold text-shell-text">Status:</span> {preview.status}
           </p>
           <p>
-            <span className="font-semibold text-gray-900">Expires:</span>{' '}
+            <span className="font-semibold text-shell-text">Expires:</span>{' '}
             {new Date(preview.expiresAt).toLocaleString()}
           </p>
         </div>
@@ -194,7 +194,7 @@ function OrgInvitationInner() {
             type="button"
             disabled={busy || !session}
             onClick={() => void onAccept()}
-            className="w-full rounded-xl bg-shell-blue px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+            className="w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
           >
             {busy ? 'Working…' : 'Accept invitation'}
           </button>
@@ -202,15 +202,15 @@ function OrgInvitationInner() {
             type="button"
             disabled={busy || !session}
             onClick={() => void onDecline()}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 hover:border-gray-300 disabled:opacity-50"
+            className="w-full rounded-xl border border-shell-border px-4 py-3 text-sm font-semibold text-shell-muted hover:border-shell-strong disabled:opacity-50"
           >
             Decline
           </button>
         </div>
       ) : preview ? (
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-shell-muted">
           This invitation is already {preview.status}.{' '}
-          <Link href="/doctor" className="font-semibold text-shell-blue hover:underline">
+          <Link href="/doctor" className="font-semibold text-brand hover:underline">
             Open doctor workspace
           </Link>
         </p>
@@ -223,7 +223,7 @@ export default function OrgInvitationPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-page">
+        <div className="flex min-h-screen items-center justify-center page-wash">
           <p className="text-sm font-semibold text-shell-muted">Loading…</p>
         </div>
       }

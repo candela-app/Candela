@@ -1,25 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { isE164Phone, normalizePhoneInput } from './phone';
 
-describe('E.164 phone', () => {
-  it('accepts valid E.164 numbers', () => {
-    expect(isE164Phone('+919876543210')).toBe(true);
-    expect(isE164Phone('+14155552671')).toBe(true);
-    expect(isE164Phone('+442071838750')).toBe(true);
+describe('phone numbers', () => {
+  it.each(['+919876543210', '+14155552671', '+442071838750'])('accepts %s', (value) => {
+    expect(isE164Phone(value)).toBe(true);
   });
 
-  it('rejects invalid numbers', () => {
-    expect(isE164Phone('9876543210')).toBe(false);
-    expect(isE164Phone('+0123')).toBe(false);
-    expect(isE164Phone('+91 98765 43210')).toBe(false);
-    expect(isE164Phone('')).toBe(false);
-    expect(isE164Phone(null)).toBe(false);
-    expect(isE164Phone('+123')).toBe(false);
+  it.each(['9876543210', '+0123', '+91 98765 43210', '', null, '+123', '+91987654321', '+9198765432101'])(
+    'refuses %s',
+    (value) => {
+      expect(isE164Phone(value)).toBe(false);
+    },
+  );
+
+  it.each([
+    '8464916478',
+    ' 84649 16478 ',
+    '84649-16478',
+    '08464916478',
+    '918464916478',
+    '+918464916478',
+    '+91 84649 16478',
+    '00918464916478',
+  ])('saves %s as one Indian number', (value) => {
+    expect(normalizePhoneInput(value)).toBe('+918464916478');
   });
 
-  it('normalizePhoneInput clears blanks', () => {
+  it('keeps numbers from other countries', () => {
+    expect(normalizePhoneInput('+1 (415) 555-2671')).toBe('+14155552671');
+    expect(normalizePhoneInput('0044 20 7183 8750')).toBe('+442071838750');
+  });
+
+  it('clears blanks', () => {
     expect(normalizePhoneInput('')).toBeNull();
     expect(normalizePhoneInput('  ')).toBeNull();
-    expect(normalizePhoneInput('+919876543210')).toBe('+919876543210');
+    expect(normalizePhoneInput(null)).toBeNull();
+  });
+
+  it.each(['12345', '846491647', '84649164789', 'call me', '+84649x16478'])('does not repair %s', (value) => {
+    expect(isE164Phone(normalizePhoneInput(value))).toBe(false);
   });
 });

@@ -14,7 +14,8 @@ export type EmergencyAuditInput = {
   resourceType: string;
   resourceId?: string | null;
   action: string;
-  reason: string;
+  /** Null for routine actions, which do not ask for a reason. */
+  reason: string | null;
   outcome: 'success' | 'failure';
   correlationId?: string | null;
   errorMessage?: string | null;
@@ -62,6 +63,19 @@ export class EmergencyAuditService {
     }
 
     return row;
+  }
+
+  /** Runs the action and records whether it worked. */
+  async run<T>(input: Omit<EmergencyAuditInput, 'outcome' | 'errorMessage'>, action: () => Promise<T>): Promise<T> {
+    let result: T;
+    try {
+      result = await action();
+    } catch (err) {
+      await this.record({ ...input, outcome: 'failure', errorMessage: err instanceof Error ? err.message : 'failed' });
+      throw err;
+    }
+    await this.record({ ...input, outcome: 'success' });
+    return result;
   }
 
   private async notifyOrgAdmins(

@@ -26,9 +26,9 @@ const ACTIONS = new Set<OrganizationAuditAction>([
   'doctor_membership_reactivated', 'patient_initially_assigned', 'patient_reassigned', 'patient_bulk_reassigned',
   'docid_request_cancelled_by_reassignment', 'doctor_emergency_suspended',
   'blocked_membership_change', 'blocked_patient_reassignment',
-  'blocked_emergency_suspension', 'blocked_docid_request_cancellation',
+  'blocked_emergency_suspension', 'blocked_docid_request_cancellation', 'admin_added', 'admin_removed',
 ]);
-const TARGETS = new Set<OrganizationAuditTargetType>(['doctor', 'membership', 'patient', 'docid_request', 'operation']);
+const TARGETS = new Set<OrganizationAuditTargetType>(['doctor', 'membership', 'patient', 'docid_request', 'operation', 'admin']);
 const METADATA_FIELDS: Partial<Record<OrganizationAuditAction, readonly string[]>> = {
   patient_reassigned: ['previous_doctor_id', 'new_doctor_id'],
   patient_initially_assigned: ['previous_doctor_id', 'new_doctor_id'],

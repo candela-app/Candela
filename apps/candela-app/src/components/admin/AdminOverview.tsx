@@ -3,7 +3,8 @@
 import { ArrowLeftRight, ChevronRight, PauseCircle, Stethoscope, UserPlus, UserX, Users } from 'lucide-react';
 import type { PatientSummary } from '@candela/shared';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
-import { doctorDisplayName, initials, type AdminDoctorSummary } from './admin-types';
+import { BarChart, NAVY } from '@/components/super-admin/Charts';
+import { doctorDisplayName, type AdminDoctorSummary } from './admin-types';
 
 export type DoctorFilter = 'all' | 'active' | 'suspended' | 'ended';
 export type PatientFilter = 'all' | 'assigned' | 'unassigned';
@@ -12,7 +13,6 @@ interface AdminOverviewProps {
   doctors: AdminDoctorSummary[];
   patients: PatientSummary[];
   patientCounts: Map<string, number>;
-  isSuperAdmin: boolean;
   onOpenDoctors: (filter: DoctorFilter) => void;
   onOpenPatients: (filter: PatientFilter) => void;
   onOpenTransfers: () => void;
@@ -24,7 +24,6 @@ export function AdminOverview({
   doctors,
   patients,
   patientCounts,
-  isSuperAdmin,
   onOpenDoctors,
   onOpenPatients,
   onOpenTransfers,
@@ -37,24 +36,13 @@ export function AdminOverview({
   const busiest = doctors
     .filter((d) => d.organizationMembershipStatus !== 'ended')
     .sort((a, b) => (patientCounts.get(b.id) ?? 0) - (patientCounts.get(a.id) ?? 0))
-    .slice(0, 5);
+    .slice(0, 8);
 
   const metrics = [
-    isSuperAdmin
-      ? { label: 'Doctors', value: doctors.length, icon: Stethoscope, onClick: () => onOpenDoctors('all') }
-      : { label: 'Active doctors', value: active, icon: Stethoscope, onClick: () => onOpenDoctors('active') },
+    { label: 'Active doctors', value: active, icon: Stethoscope, onClick: () => onOpenDoctors('active') },
     { label: 'Patients', value: patients.length, icon: Users, onClick: () => onOpenPatients('all') },
     { label: 'Patients without a doctor', value: unassigned, icon: UserX, onClick: () => onOpenPatients('unassigned') },
-    ...(isSuperAdmin
-      ? []
-      : [
-          {
-            label: 'Suspended doctors',
-            value: suspended,
-            icon: PauseCircle,
-            onClick: () => onOpenDoctors('suspended'),
-          },
-        ]),
+    { label: 'Suspended doctors', value: suspended, icon: PauseCircle, onClick: () => onOpenDoctors('suspended') },
   ];
 
   const actions = [
@@ -94,39 +82,17 @@ export function AdminOverview({
               No doctors yet. Add one to get started.
             </p>
           ) : (
-            <ul className="mt-2 divide-y divide-[var(--doc-border)]">
-              {busiest.map((doctor) => {
-                const count = patientCounts.get(doctor.id) ?? 0;
-                return (
-                  <li key={doctor.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenDoctor(doctor.id)}
-                      className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[var(--doc-surface-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary-soft)] text-[12px] font-semibold text-[var(--doc-primary)]"
-                        >
-                          {initials(doctor.name)}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-[14px] font-semibold">
-                            {doctorDisplayName(doctor.name)}
-                          </span>
-                          <span className="block truncate text-[12px] text-[var(--doc-muted)]">{doctor.email}</span>
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2 text-[12px] tabular-nums text-[var(--doc-muted)]">
-                        {count} {count === 1 ? 'patient' : 'patients'}
-                        <ChevronRight className="size-4 text-[var(--doc-muted-soft)] group-hover:text-[var(--doc-primary)]" />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <BarChart
+              series={[{ label: 'Patients', color: NAVY }]}
+              rows={busiest.map((doctor) => ({
+                id: doctor.id,
+                label: doctorDisplayName(doctor.name),
+                values: [patientCounts.get(doctor.id) ?? 0],
+                note: doctor.email,
+                onOpen: () => onOpenDoctor(doctor.id),
+              }))}
+              empty="No doctor has patients yet."
+            />
           )}
         </section>
 

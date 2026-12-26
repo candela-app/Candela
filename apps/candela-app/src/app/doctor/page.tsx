@@ -7,6 +7,7 @@ import {
   readRecentlyViewedPatients,
   type RecentPatientEntry,
 } from '@/lib/doctor-recent-patients';
+import { sortByName } from '@candela/shared';
 import type {
   CreateDoctorPatientResponse,
   DoctorDashboardSummary,
@@ -14,11 +15,25 @@ import type {
   IncomingDocIdRequest,
   PatientSummary,
 } from '@candela/shared';
+import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { DoctorCaseloadAnalytics } from '@/components/doctor/DoctorCaseloadAnalytics';
 import { DoctorHeader } from '@/components/doctor/DoctorHeader';
 import { DoctorOverview } from '@/components/doctor/DoctorOverview';
-import { DoctorSidebar, type DoctorSection } from '@/components/doctor/DoctorSidebar';
+import { DoctorClinics } from '@/components/doctor/DoctorClinics';
+import { DoctorHospitalRecords } from '@/components/doctor/DoctorHospitalRecords';
+import { DoctorInsights } from '@/components/doctor/DoctorInsights';
+import { DoctorInvitations } from '@/components/doctor/DoctorInvitations';
+import { DoctorPrescriptions } from '@/components/doctor/DoctorPrescriptions';
+import { DoctorRecentPractice } from '@/components/doctor/DoctorRecentPractice';
+import { DoctorReview } from '@/components/doctor/DoctorReview';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
+import { GamesGuide } from '@/components/doctor/GamesGuide';
+import { DOCTOR_HELP } from '@/components/doctor/doctor-help';
+import { doctorPath, readDoctorSection, type DoctorSection } from '@/components/doctor/sections';
+import { HelpPage } from '@/components/patient/HelpPage';
+import { PatientAnnouncementsPage } from '@/components/patient/PatientAnnouncementsPage';
+import { useAnnouncements } from '@/lib/use-announcements';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ArrowRightIcon, PlusIcon, SearchIcon, UsersIcon, XIcon } from '@/components/icons/VectorIcons';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
@@ -28,17 +43,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 
 const ORG_STORAGE_KEY = 'candela.doctor.activeOrganizationId';
-const NAV_EXPANDED_KEY = 'candela.doctor.navExpanded';
-
-const SECTIONS = ['overview', 'patients', 'prescriptions', 'transfers', 'analytics', 'account'] as const;
-
-function readSection(value: string | null): DoctorSection {
-  if (value === 'settings' || value === 'account') return 'account';
-  if (value && (SECTIONS as readonly string[]).includes(value)) {
-    return value as DoctorSection;
-  }
-  return 'overview';
-}
 
 function patientInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -70,7 +74,7 @@ export default function DoctorPage() {
 function DoctorDashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { session, loading, logout } = useAuth();
+  const { session, loading } = useAuth();
   const toast = useToast();
 
   const [patients, setPatients] = useState<PatientSummary[]>([]);
@@ -94,28 +98,7 @@ function DoctorDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [listTab, setListTab] = useState<'create' | 'patients'>('patients');
-  const [navOpen, setNavOpen] = useState(false);
-  const [navExpanded, setNavExpanded] = useState(false);
-
-  useEffect(() => {
-    try {
-      setNavExpanded(window.localStorage.getItem(NAV_EXPANDED_KEY) === '1');
-    } catch {
-      setNavExpanded(false);
-    }
-  }, []);
-
-  const toggleNavExpanded = useCallback(() => {
-    setNavExpanded((current) => {
-      const next = !current;
-      try {
-        window.localStorage.setItem(NAV_EXPANDED_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+  const announcements = useAnnouncements();
 
   const [createError, setCreateError] = useState('');
   const [name, setName] = useState('');
@@ -123,7 +106,7 @@ function DoctorDashboard() {
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const section = readSection(searchParams.get('section'));
+  const section = readDoctorSection(searchParams.get('section'));
 
   const activeMemberships = useMemo(
     () => memberships.filter((m) => m.membershipStatus === 'active'),
@@ -131,7 +114,7 @@ function DoctorDashboard() {
   );
 
   const filteredPatients = useMemo(
-    () => filterPatients(patients, searchQuery, searchOpen),
+    () => sortByName(filterPatients(patients, searchQuery, searchOpen)),
     [patients, searchQuery, searchOpen],
   );
 
@@ -228,11 +211,12 @@ function DoctorDashboard() {
   }, [section, session?.user.id]);
 
   function openSection(next: DoctorSection) {
-    if (next === 'overview') {
-      router.replace('/doctor');
-      return;
-    }
-    router.replace(`/doctor?section=${next}`);
+    router.push(doctorPath(next));
+  }
+
+  function openCreatePatient() {
+    setListTab('create');
+    openSection('patients');
   }
 
   function handleSelectOrganization(nextOrgId: string) {
@@ -307,44 +291,30 @@ function DoctorDashboard() {
     }
   }
 
-  async function onSignOut() {
-    await logout();
-    toast.info('Signed out successfully.');
-    router.replace('/');
-  }
-
   if (loading || !session || session.user.role !== 'doctor') {
     return <DoctorDashboardSkeleton />;
   }
 
   return (
-    <div className={styles.doctorShell}>
-      <div className={styles.layoutFrame}>
-        <DoctorSidebar
-          activeSection={section}
-          pendingTransferCount={incoming.length}
-          doctorName={session.user.name}
-          referralCode={session.doctor?.referralCode ?? null}
-          activeMemberships={activeMemberships}
-          selectedOrganizationId={organizationId}
-          onSelectOrganization={handleSelectOrganization}
-          onSelectSection={openSection}
-          onSignOut={() => void onSignOut()}
-          expanded={navExpanded}
-          onToggleExpanded={toggleNavExpanded}
-          mobileOpen={navOpen}
-          onCloseMobile={() => setNavOpen(false)}
+    <DoctorShell
+      session={session}
+      active={section}
+      pendingTransfers={incoming.length}
+      header={(nav) => (
+        <DoctorHeader
+          {...nav}
+          announcements={announcements}
+          patients={patients}
+          patientsLoading={patientsLoading}
+          patientsError={patientsError}
         />
-
-        <div className={styles.mainColumn}>
-          <DoctorHeader
-            patients={patients}
-            patientsLoading={patientsLoading}
-            patientsError={patientsError}
-            navOpen={navOpen}
-            onToggleMobileNav={() => setNavOpen((open) => !open)}
-          />
-
+      )}
+    >
+      {section === 'announcements' ? (
+        <PatientAnnouncementsPage feed={announcements} />
+      ) : section === 'help' ? (
+        <HelpPage questions={DOCTOR_HELP} contactNote="Send us a message about the app, an account or a problem." />
+      ) : (
           <main className={styles.mainContainer}>
             {section === 'overview' && (
               <DoctorOverview
@@ -361,21 +331,20 @@ function DoctorDashboard() {
                 recentEntries={recentEntries}
                 canCreatePatient={activeMemberships.length > 0}
                 onNavigateSection={openSection}
-                onAddNewPatient={() => {
-                  setListTab('create');
-                  openSection('patients');
-                }}
+                onAddNewPatient={openCreatePatient}
                 onRetryPatients={() => void loadPatients()}
                 onRetryIncoming={() => void loadIncoming()}
                 onRetrySummary={() => void loadSummary()}
               />
             )}
 
+            {section === 'insights' && <DoctorInsights />}
+
             {section === 'patients' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My Patients</h1>
+                    <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My patients</h1>
                     <span className="rounded-full border border-[var(--doc-border)] bg-white px-3 py-1 text-[12px] font-semibold tabular-nums text-[var(--doc-muted)]">
                       {patients.length}
                     </span>
@@ -456,7 +425,7 @@ function DoctorDashboard() {
                         )}
                         <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
                         <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
-                        <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required scale="golden" />
+                        <FloatingLabelInput label="Phone" type="tel" value={phone} onChange={setPhone} required scale="golden" />
                         <p className="text-[12px] text-pretty text-[var(--doc-muted)]">
                           We email the patient a link to set their own password.
                         </p>
@@ -519,7 +488,7 @@ function DoctorDashboard() {
                             }}
                             className={`flex size-[34px] shrink-0 items-center justify-center rounded-[10px] border transition ${
                               searchOpen
-                                ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white'
+                                ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)]'
                                 : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
                             }`}
                             title={searchOpen ? 'Close search' : 'Search patients'}
@@ -531,10 +500,10 @@ function DoctorDashboard() {
 
                         {patientsLoading ? (
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 animate-pulse">
-                            <div className="h-[58px] rounded-xl bg-slate-100" />
-                            <div className="h-[58px] rounded-xl bg-slate-100" />
-                            <div className="h-[58px] rounded-xl bg-slate-100" />
-                            <div className="h-[58px] rounded-xl bg-slate-100" />
+                            <div className="h-[58px] rounded-xl bg-shell-hover" />
+                            <div className="h-[58px] rounded-xl bg-shell-hover" />
+                            <div className="h-[58px] rounded-xl bg-shell-hover" />
+                            <div className="h-[58px] rounded-xl bg-shell-hover" />
                           </div>
                         ) : patients.length === 0 ? (
                           <div>
@@ -556,16 +525,17 @@ function DoctorDashboard() {
                             </p>
                           </div>
                         ) : (
+                          <AlphabetList names={filteredPatients.map((patient) => patient.name)}>
                           <ul className="grid grid-cols-1 gap-[10px] sm:grid-cols-2">
                             {filteredPatients.map((patient) => (
-                              <li key={patient.id} className="min-w-0">
+                              <li key={patient.id} {...letterRow(patient.name)} className="min-w-0 rounded-xl">
                                 <Link
                                   href={`/doctor/patients/${patient.id}`}
                                   className="group flex min-w-0 items-center gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] font-semibold text-[var(--doc-text)] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
                                 >
                                   <span
                                     aria-hidden
-                                    className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary)] text-[12px] font-bold uppercase text-white"
+                                    className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-accent)] text-[12px] font-bold uppercase text-[var(--doc-on-accent)]"
                                   >
                                     {patientInitials(patient.name)}
                                   </span>
@@ -575,6 +545,7 @@ function DoctorDashboard() {
                               </li>
                             ))}
                           </ul>
+                          </AlphabetList>
                         )}
                       </>
                     )}
@@ -583,24 +554,16 @@ function DoctorDashboard() {
               </div>
             )}
 
-            {section === 'prescriptions' && (
-              <div className="space-y-5">
-                <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">Prescriptions</h1>
-                <PatientShortcutList
-                  title="Prescribe"
-                  empty="Invite a patient before prescribing."
-                  patients={patients}
-                  loading={patientsLoading}
-                  error={patientsError}
-                  onRetry={() => void loadPatients()}
-                  hrefFor={(patient) => `/doctor/patients/${patient.id}?view=prescription`}
-                  actionLabel="Prescribe"
-                  onCreate={() => {
-                    setListTab('create');
-                    openSection('patients');
-                  }}
-                />
-              </div>
+            {section === 'invitations' && (
+              <DoctorInvitations canInvite={activeMemberships.length > 0} onInvite={openCreatePatient} />
+            )}
+            {section === 'prescriptions' && <DoctorPrescriptions />}
+            {section === 'review' && <DoctorReview />}
+            {section === 'sessions' && <DoctorRecentPractice />}
+            {section === 'records' && <DoctorHospitalRecords />}
+            {section === 'games' && <GamesGuide />}
+            {section === 'clinics' && (
+              <DoctorClinics selectedId={organizationId} onSelect={handleSelectOrganization} />
             )}
 
             {section === 'transfers' && (
@@ -609,7 +572,7 @@ function DoctorDashboard() {
                 {incomingLoading ? (
                   <div className={`${styles.card} p-6 animate-pulse space-y-3`}>
                     <div className="h-5 w-40 rounded bg-slate-200/80" />
-                    <div className="h-16 rounded-xl bg-slate-100" />
+                    <div className="h-16 rounded-xl bg-shell-hover" />
                   </div>
                 ) : incomingError ? (
                   <section className={`${styles.card} p-6`}>
@@ -651,14 +614,13 @@ function DoctorDashboard() {
 
             {section === 'account' && (
               <div className="space-y-5">
-                <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My Profile</h1>
+                <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My profile</h1>
                 <DoctorAccountCard session={session} />
               </div>
             )}
           </main>
-        </div>
-      </div>
-    </div>
+      )}
+    </DoctorShell>
   );
 }
 
@@ -717,140 +679,6 @@ function TransferQueue({
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function PatientShortcutList({
-  title,
-  patients,
-  loading,
-  error,
-  onRetry,
-  empty,
-  hrefFor,
-  actionLabel,
-  onCreate,
-}: {
-  title: string;
-  patients: PatientSummary[];
-  loading: boolean;
-  error: string;
-  onRetry: () => void;
-  empty: string;
-  hrefFor: (patient: PatientSummary) => string;
-  actionLabel: string;
-  onCreate?: () => void;
-}) {
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    setSearchOpen(false);
-    setSearchQuery('');
-  }, [title]);
-
-  const filtered = useMemo(
-    () => filterPatients(patients, searchQuery, searchOpen),
-    [patients, searchQuery, searchOpen],
-  );
-
-  return (
-    <section className={`${styles.card} p-5 sm:p-6`}>
-      <div className="flex items-center gap-[13px]">
-        {searchOpen ? (
-          <div className="min-w-0 flex-1">
-            <FloatingLabelInput
-              label="Search name, email, or phone"
-              value={searchQuery}
-              onChange={setSearchQuery}
-              autoFocus
-              scale="golden"
-            />
-          </div>
-        ) : (
-          <h2 className="min-w-0 flex-1 text-balance text-[18px] font-semibold text-[var(--doc-text)]">
-            {title}
-          </h2>
-        )}
-        {!loading && !error && patients.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (searchOpen) {
-                setSearchOpen(false);
-                setSearchQuery('');
-              } else {
-                setSearchOpen(true);
-              }
-            }}
-            className={`flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] border transition ${
-              searchOpen
-                ? 'border-[var(--doc-primary)] bg-[var(--doc-primary)] text-white'
-                : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
-            }`}
-            title={searchOpen ? 'Close search' : 'Search patients'}
-            aria-label={searchOpen ? 'Close search' : 'Search patients'}
-          >
-            {searchOpen ? <XIcon className="size-4" /> : <SearchIcon className="size-4" />}
-          </button>
-        ) : null}
-      </div>
-      {loading ? (
-        <div className="mt-[21px] space-y-2 animate-pulse">
-          <div className="h-[58px] rounded-xl bg-slate-100" />
-          <div className="h-[58px] rounded-xl bg-slate-100" />
-        </div>
-      ) : error ? (
-        <div className="mt-[21px] rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
-          <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{error}</p>
-          <button type="button" onClick={onRetry} className={`${styles.secondaryBtn} mt-3`}>
-            Retry
-          </button>
-        </div>
-      ) : patients.length === 0 ? (
-        <div className="mt-[21px]">
-          <p className="text-[13px] text-pretty text-[var(--doc-muted)]">{empty}</p>
-          {onCreate ? (
-            <button type="button" onClick={onCreate} className={`mt-[13px] ${styles.primaryBtn}`}>
-              Invite a patient
-            </button>
-          ) : null}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="py-[34px] text-center">
-          <SearchIcon className="mx-auto mb-[8px] size-8 text-gray-300" />
-          <p className="text-[13px] font-semibold text-[var(--doc-text)]">No matches</p>
-          <p className="mt-[4px] text-[13px] text-[var(--doc-muted)]">
-            Nothing for &quot;{searchQuery}&quot;
-          </p>
-        </div>
-      ) : (
-        <ul className="mt-[21px] space-y-[8px]">
-          {filtered.map((patient) => (
-            <li key={patient.id}>
-              <Link
-                href={hrefFor(patient)}
-                className="group flex items-center justify-between gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
-              >
-                <span className="flex min-w-0 items-center gap-[13px]">
-                  <span
-                    aria-hidden
-                    className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary)] text-[12px] font-bold uppercase text-white"
-                  >
-                    {patientInitials(patient.name)}
-                  </span>
-                  <span className="truncate font-semibold text-[var(--doc-text)]">{patient.name}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-[8px] font-semibold text-[var(--doc-muted)] transition group-hover:text-[var(--doc-primary)]">
-                  {actionLabel}
-                  <ArrowRightIcon className="size-[14px]" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

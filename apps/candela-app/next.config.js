@@ -29,11 +29,13 @@ const nextConfig = {
   },
   // Links to these pages were shared before the website had its own address.
   async redirects() {
-    return ['/blog', '/contact', '/privacy', '/terms'].map((source) => ({
+    const website = ['/blog', '/contact', '/privacy', '/terms'].map((source) => ({
       source,
       destination: `${websiteUrl}${source}`,
       permanent: false,
     }));
+    // Here rather than only in app/page.tsx, so the browser goes straight to sign-in without a blank page.
+    return [{ source: '/', destination: '/login', permanent: false }, ...website];
   },
   async rewrites() {
     return [

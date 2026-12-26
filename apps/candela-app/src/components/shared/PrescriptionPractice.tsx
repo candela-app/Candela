@@ -30,9 +30,9 @@ import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 import { Skeleton } from '@/components/common/Skeleton';
 import { getMyPrescriptionPractice, getPatientPrescriptionAnalytics } from '@/lib/api';
 
-const CARD = 'rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+const CARD = 'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
 const CHEVRON =
-  'mt-[8px] size-4 shrink-0 text-gray-500 transition-transform duration-300 ease-out motion-reduce:transition-none';
+  'mt-[8px] size-4 shrink-0 text-shell-muted transition-transform duration-300 ease-out motion-reduce:transition-none';
 
 function SkeletonBar({ className = '' }: { className?: string }) {
   return <Skeleton className={`rounded-[13px] ${className}`} />;
@@ -50,7 +50,7 @@ function ActivitiesHistorySkeleton() {
         <SkeletonBar className="h-[37px] w-[88px]" />
       </div>
       {[0, 1, 2].map((index) => (
-        <div key={index} className="overflow-hidden rounded-[13px] border border-gray-200">
+        <div key={index} className="overflow-hidden rounded-[13px] border border-shell-border">
           <div className="flex items-start gap-[13px] px-[13px] py-[13px]">
             <SkeletonBar className="mt-[6px] h-[34px] w-[5px] rounded-full" />
             <div className="min-w-0 flex-1 space-y-[8px]">
@@ -61,7 +61,7 @@ function ActivitiesHistorySkeleton() {
             <SkeletonBar className="mt-[8px] size-4 rounded-full" />
           </div>
           {index === 0 ? (
-            <div className="space-y-[13px] border-t border-gray-100 p-[13px]">
+            <div className="space-y-[13px] border-t border-shell-border p-[13px]">
               <SkeletonBar className="h-[13px] w-[120px]" />
               <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">
                 <SkeletonBar className="h-[89px] w-full" />
@@ -148,16 +148,16 @@ function ActivityCard({
         : `${activity.sessionCount} saved`;
 
   return (
-    <div className="rounded-[13px] border border-gray-200 px-[13px] py-[13px]">
-      <p className="text-[13px] font-semibold text-gray-900">{activity.levelName}</p>
-      <p className="mt-[4px] text-[13px] text-gray-600">{sessionLine}</p>
+    <div className="rounded-[13px] border border-shell-border px-[13px] py-[13px]">
+      <p className="text-[13px] font-semibold text-shell-text">{activity.levelName}</p>
+      <p className="mt-[4px] text-[13px] text-shell-muted">{sessionLine}</p>
       {!showPerformance && activity.lastRecordedAt ? (
-        <p className="mt-[4px] text-[13px] text-gray-500">Latest {formatWhen(activity.lastRecordedAt, timeZone)}</p>
+        <p className="mt-[4px] text-[13px] text-shell-muted">Latest {formatWhen(activity.lastRecordedAt, timeZone)}</p>
       ) : null}
-      {performance ? <p className="mt-[4px] text-[13px] text-gray-600">{performance}</p> : null}
-      {reaction ? <p className="mt-[4px] text-[13px] text-gray-600">{reaction}</p> : null}
+      {performance ? <p className="mt-[4px] text-[13px] text-shell-muted">{performance}</p> : null}
+      {reaction ? <p className="mt-[4px] text-[13px] text-shell-muted">{reaction}</p> : null}
       {periodActivity?.daily.map((day) => (
-        <p key={day.date} className="mt-[4px] text-[13px] text-gray-500">
+        <p key={day.date} className="mt-[4px] text-[13px] text-shell-muted">
           {day.date}: {day.sessionCount} saved
           {day.performance == null ? ' · Performance not available' : ` · ${day.performance}%`}
         </p>
@@ -200,7 +200,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   }
 
   if (groups.length === 0) {
-    return emptyLabel ? <p className="text-[13px] text-gray-500">{emptyLabel}</p> : null;
+    return emptyLabel ? <p className="text-[13px] text-shell-muted">{emptyLabel}</p> : null;
   }
 
   return (
@@ -217,7 +217,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
             onClick={() => onFilterChange('all')}
             aria-pressed={filter === 'all'}
             className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-              filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
+              filter === 'all' ? 'border-gray-900 bg-gray-900 text-white' : 'border-shell-border bg-white text-shell-text'
             }`}
           >
             All families
@@ -234,7 +234,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
               aria-pressed={selected}
               aria-label={selected && !showAllFamilies ? 'Show activities from all families' : `Show ${group.title} activities`}
               className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-                selected ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-900'
+                selected ? 'border-gray-900 bg-gray-900 text-white' : 'border-shell-border bg-white text-shell-text'
               }`}
             >
               {group.title}
@@ -244,12 +244,12 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
         })}
       </div>
       {compactFamilyFilters ? (
-        <p className="text-[11px] text-gray-500 sm:hidden">
+        <p className="text-[11px] text-shell-muted sm:hidden">
           Swipe to browse families. Tap the selected family again to show all activities.
         </p>
       ) : null}
 
-      {visible.length === 0 ? <p className="text-[13px] text-gray-500">No activities in this family.</p> : null}
+      {visible.length === 0 ? <p className="text-[13px] text-shell-muted">No activities in this family.</p> : null}
 
       {visible.map((group) => {
         const key = familyKey(group);
@@ -260,7 +260,7 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
         return (
           <section
             key={key}
-            className="overflow-hidden rounded-[13px] border border-gray-200 bg-white"
+            className="overflow-hidden rounded-[13px] border border-shell-border bg-white"
           >
             <h3 className="m-0">
               <button
@@ -268,15 +268,15 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => toggleFamily(key)}
-                className="flex w-full cursor-pointer items-start gap-[13px] px-[13px] py-[13px] text-left hover:bg-gray-50"
+                className="flex w-full cursor-pointer items-start gap-[13px] px-[13px] py-[13px] text-left hover:bg-shell-subtle"
               >
                 <span className="mt-[6px] h-[34px] w-[5px] shrink-0 rounded-full" style={{ backgroundColor: accent }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold text-gray-900">{group.title}</span>
+                  <span className="block text-[16px] font-semibold text-shell-text">{group.title}</span>
                   {group.body ? (
-                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-gray-500">{group.body}</span>
+                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-shell-muted">{group.body}</span>
                   ) : null}
-                  <span className="mt-[4px] block text-[13px] font-semibold tabular-nums text-gray-500">
+                  <span className="mt-[4px] block text-[13px] font-semibold tabular-nums text-shell-muted">
                     {group.items.length} {group.items.length === 1 ? 'level' : 'levels'}
                   </span>
                 </span>
@@ -284,10 +284,10 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
               </button>
             </h3>
             {open ? (
-              <div id={panelId} className="space-y-[21px] border-t border-gray-100 p-[13px]">
+              <div id={panelId} className="space-y-[21px] border-t border-shell-border p-[13px]">
                 {modules.map((module) => (
                   <div key={module.moduleId} className="space-y-[8px]">
-                    <p className="text-[13px] font-semibold text-gray-700">{module.moduleName}</p>
+                    <p className="text-[13px] font-semibold text-shell-muted">{module.moduleName}</p>
                     <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">{module.items.map(renderItem)}</div>
                   </div>
                 ))}
@@ -321,13 +321,13 @@ function NoteFamilyBoard<T extends { moduleId: string }>({
 
   return (
     <section className="space-y-[13px]">
-      <h3 className="text-[13px] font-semibold text-gray-900">{title}</h3>
+      <h3 className="text-[13px] font-semibold text-shell-text">{title}</h3>
       {groups.map((group) => {
         const key = familyKey(group);
         const open = openKeys.includes(key);
         const panelId = `note-family-panel-${title}-${key}`.replace(/\s+/g, '-').toLowerCase();
         return (
-          <div key={key} className="overflow-hidden rounded-[13px] border border-gray-200">
+          <div key={key} className="overflow-hidden rounded-[13px] border border-shell-border">
             <button
               type="button"
               aria-expanded={open}
@@ -335,16 +335,16 @@ function NoteFamilyBoard<T extends { moduleId: string }>({
               onClick={() =>
                 setOpenKeys((prev) => (prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]))
               }
-              className="flex w-full cursor-pointer items-center justify-between gap-[13px] px-[13px] py-[13px] text-left hover:bg-gray-50"
+              className="flex w-full cursor-pointer items-center justify-between gap-[13px] px-[13px] py-[13px] text-left hover:bg-shell-subtle"
             >
-              <span className="text-[13px] font-semibold text-gray-700">
+              <span className="text-[13px] font-semibold text-shell-muted">
                 {group.title}
-                <span className="ml-[8px] tabular-nums text-gray-500">{group.items.length}</span>
+                <span className="ml-[8px] tabular-nums text-shell-muted">{group.items.length}</span>
               </span>
-              <ChevronDownIcon className={`size-4 shrink-0 text-gray-500 transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : 'rotate-0'}`} />
+              <ChevronDownIcon className={`size-4 shrink-0 text-shell-muted transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : 'rotate-0'}`} />
             </button>
             {open ? (
-              <div id={panelId} className="space-y-[8px] border-t border-gray-100 px-[13px] py-[13px]">
+              <div id={panelId} className="space-y-[8px] border-t border-shell-border px-[13px] py-[13px]">
                 {group.items.map(renderItem)}
               </div>
             ) : null}
@@ -405,7 +405,7 @@ export function PrescriptionPractice({
     family: FamilyFilter;
   }) {
     const params = new URLSearchParams(searchParams.toString());
-    if (audience === 'patient') params.set('page', 'activities');
+    if (audience === 'patient') params.set('page', 'plan');
     if (audience === 'patient') {
       params.delete('range');
       params.delete('from');
@@ -553,10 +553,13 @@ export function PrescriptionPractice({
     [patientModulesWithoutLevels, period?.modulesWithoutLevels],
   );
 
+  // The plan above already names the games, so an empty list would only look like a contradiction.
+  if (patientPractice && patientActivities.length === 0 && patientModulesWithoutLevels.length === 0) return null;
+
   return (
     <section className={`${CARD} space-y-[13px]`}>
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
-        <h2 className="text-[21px] font-semibold text-gray-900">
+        <h2 className="text-[21px] font-semibold text-shell-text">
           {audience === 'patient' ? 'Your activities' : 'Activities history'}
         </h2>
         {audience === 'doctor' ? <div className="flex flex-wrap gap-[8px]">
@@ -573,7 +576,7 @@ export function PrescriptionPractice({
               type="button"
               onClick={() => selectRange(id)}
               className={`rounded-[13px] border px-[13px] py-[8px] text-[13px] font-semibold ${
-                choice === id ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-200 bg-white text-gray-900'
+                choice === id ? 'border-brand bg-brand text-white' : 'border-shell-border bg-white text-shell-text'
               }`}
             >
               {label}
@@ -583,29 +586,29 @@ export function PrescriptionPractice({
       </div>
       {audience === 'doctor' && choice === 'custom' ? (
         <div className="flex flex-wrap items-end gap-[13px]">
-          <label className="flex flex-col gap-[8px] text-[13px] font-semibold text-gray-500">
+          <label className="flex flex-col gap-[8px] text-[13px] font-semibold text-shell-muted">
             From
             <input
               type="date"
               value={draftFrom}
               onChange={(event) => setDraftFrom(event.target.value)}
-              className="rounded-[13px] border border-gray-200 px-[13px] py-[8px] text-gray-900"
+              className="rounded-[13px] border border-shell-border px-[13px] py-[8px] text-shell-text"
             />
           </label>
-          <label className="flex flex-col gap-[8px] text-[13px] font-semibold text-gray-500">
+          <label className="flex flex-col gap-[8px] text-[13px] font-semibold text-shell-muted">
             To
             <input
               type="date"
               value={draftTo}
               onChange={(event) => setDraftTo(event.target.value)}
-              className="rounded-[13px] border border-gray-200 px-[13px] py-[8px] text-gray-900"
+              className="rounded-[13px] border border-shell-border px-[13px] py-[8px] text-shell-text"
             />
           </label>
           <button
             type="button"
             onClick={applyCustomRange}
             disabled={!draftReady}
-            className="rounded-[13px] border border-blue-600 bg-blue-600 px-[13px] py-[8px] text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-200 disabled:text-gray-500"
+            className="rounded-[13px] border border-brand bg-brand px-[13px] py-[8px] text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:border-shell-border disabled:bg-shell-hover disabled:text-shell-muted"
           >
             Apply
           </button>
@@ -617,14 +620,14 @@ export function PrescriptionPractice({
       {patientPractice ? (
         <div className="space-y-[21px]">
           {patientPractice.emptyLabel ? (
-            <p className="text-[13px] leading-[21px] text-gray-500">{patientPractice.emptyLabel}</p>
+            <p className="text-[13px] leading-[21px] text-shell-muted">{patientPractice.emptyLabel}</p>
           ) : null}
           {modulesWithoutLevelsGroups.length > 0 ? (
             <NoteFamilyBoard
               title="Modules without specific levels"
               items={patientModulesWithoutLevels}
               renderItem={(module) => (
-                <p key={module.moduleId} className="text-[13px] leading-[21px] text-gray-600">
+                <p key={module.moduleId} className="text-[13px] leading-[21px] text-shell-muted">
                   {module.moduleName}: {module.label}
                 </p>
               )}
@@ -651,7 +654,7 @@ export function PrescriptionPractice({
             )}
           />
           {patientPeriod?.truncated ? (
-            <p className="text-[13px] leading-[21px] text-gray-600">{TRUNCATED_HISTORY_NOTE}</p>
+            <p className="text-[13px] leading-[21px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>
           ) : null}
         </div>
       ) : null}
@@ -663,7 +666,7 @@ export function PrescriptionPractice({
               title="Modules without specific levels"
               items={period.modulesWithoutLevels}
               renderItem={(module) => (
-                <p key={module.moduleId} className="text-[13px] leading-[21px] text-gray-600">
+                <p key={module.moduleId} className="text-[13px] leading-[21px] text-shell-muted">
                   {module.moduleName}: {module.label}
                 </p>
               )}
@@ -671,7 +674,7 @@ export function PrescriptionPractice({
           ) : null}
 
           <div className="space-y-[13px]">
-            <h3 className="text-[13px] font-semibold text-gray-900">Current assignment</h3>
+            <h3 className="text-[13px] font-semibold text-shell-text">Current assignment</h3>
             <FamilyBoard
               groups={currentGroups}
               filter={doctorFamilyFilter}
@@ -690,7 +693,7 @@ export function PrescriptionPractice({
 
           {previous.length > 0 ? (
             <div className="space-y-[13px]">
-              <h3 className="text-[13px] font-semibold text-gray-900">No longer prescribed</h3>
+              <h3 className="text-[13px] font-semibold text-shell-text">No longer prescribed</h3>
               <FamilyBoard
                 groups={previousGroups}
                 filter={previousFamilyFilter}
@@ -708,16 +711,16 @@ export function PrescriptionPractice({
           ) : null}
 
           {period.truncated ? (
-            <p className="text-[13px] leading-[21px] text-gray-600">{TRUNCATED_HISTORY_NOTE}</p>
+            <p className="text-[13px] leading-[21px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>
           ) : null}
 
           <section className="space-y-[8px]">
-            <h3 className="text-[13px] font-semibold text-gray-900">Assignment history</h3>
+            <h3 className="text-[13px] font-semibold text-shell-text">Assignment history</h3>
             {doctorAnalytics?.revisions.length === 0 ? (
-              <p className="text-[13px] text-gray-500">No assignment history</p>
+              <p className="text-[13px] text-shell-muted">No assignment history</p>
             ) : null}
             {doctorAnalytics?.revisions.map((revision) => (
-              <div key={revision.id} className="text-[13px] leading-[21px] text-gray-600">
+              <div key={revision.id} className="text-[13px] leading-[21px] text-shell-muted">
                 <p>
                   {formatWhen(revision.effectiveFrom, timeZone)}
                   {revision.effectiveTo ? ` to ${formatWhen(revision.effectiveTo, timeZone)}` : ' onward'} ·{' '}
@@ -750,7 +753,7 @@ export function PrescriptionPractice({
                 moduleName: moduleLabel(session.gameId),
               }))}
               renderItem={(session) => (
-                <p key={session.id} className="text-[13px] leading-[21px] text-gray-600">
+                <p key={session.id} className="text-[13px] leading-[21px] text-shell-muted">
                   {session.levelName} · {formatWhen(session.recordedAt, timeZone)} · {session.label}
                   {session.note ? ` ${session.note}` : ''}
                 </p>
@@ -767,7 +770,7 @@ export function PrescriptionPractice({
                 moduleName: moduleLabel(session.gameId),
               }))}
               renderItem={(session) => (
-                <p key={session.id} className="text-[13px] leading-[21px] text-gray-600">
+                <p key={session.id} className="text-[13px] leading-[21px] text-shell-muted">
                   {session.levelName} · {formatWhen(session.recordedAt, timeZone)} · {session.label}
                 </p>
               )}

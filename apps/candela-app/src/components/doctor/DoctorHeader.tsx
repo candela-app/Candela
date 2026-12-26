@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { PatientSummary } from '@candela/shared';
-import { useAnnouncements } from '@/lib/use-announcements';
+import type { useAnnouncements } from '@/lib/use-announcements';
 import { SearchIcon, XIcon } from '@/components/icons/VectorIcons';
 import {
   AnnouncementBanners,
@@ -18,29 +18,22 @@ function patientInitials(name: string): string {
 }
 
 interface DoctorHeaderProps {
+  announcements: ReturnType<typeof useAnnouncements>;
   patients: PatientSummary[];
   patientsLoading: boolean;
   patientsError: string;
   navOpen: boolean;
-  onToggleMobileNav: () => void;
+  onOpenNav: () => void;
 }
 
 export function DoctorHeader({
+  announcements: { announcements, unreadCount, topBanners, dismissBanner, markRead, markAllRead },
   patients,
   patientsLoading,
   patientsError,
   navOpen,
-  onToggleMobileNav,
+  onOpenNav,
 }: DoctorHeaderProps) {
-  const {
-    announcements,
-    unreadCount,
-    topBanners,
-    dismissBanner,
-    markRead,
-    markAllRead,
-  } = useAnnouncements();
-
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -101,9 +94,9 @@ export function DoctorHeader({
           >
             <button
               type="button"
-              onClick={onToggleMobileNav}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100/80"
-              aria-label={navOpen ? 'Close sidebar' : 'Open sidebar'}
+              onClick={onOpenNav}
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-shell-muted hover:bg-gray-100/80"
+              aria-label="Open sidebar"
               aria-expanded={navOpen}
             >
               <svg
@@ -150,7 +143,7 @@ export function DoctorHeader({
                   disabled={Boolean(patientsError) && patients.length === 0}
                   aria-label="Search patients"
                   title="Search patients"
-                  className="flex size-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 shadow-xs transition-all hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:hidden cursor-pointer"
+                  className="flex size-9 items-center justify-center rounded-xl border border-shell-border bg-white text-shell-muted shadow-xs transition-all hover:border-shell-strong hover:bg-shell-subtle disabled:cursor-not-allowed disabled:opacity-60 sm:hidden cursor-pointer"
                 >
                   <SearchIcon className="size-4" />
                 </button>
@@ -169,7 +162,7 @@ export function DoctorHeader({
                   placeholder="Search patients..."
                   aria-label="Search patients"
                   disabled={Boolean(patientsError) && patients.length === 0}
-                  className="w-full rounded-xl border border-gray-200 bg-white py-1.5 pl-9 pr-8 text-sm text-[var(--doc-text)] placeholder:text-gray-400 shadow-2xs transition-all focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-xl border border-shell-border bg-white py-1.5 pl-9 pr-8 text-sm text-[var(--doc-text)] placeholder:text-gray-400 shadow-2xs transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 {(query || mobileSearchOpen) && (
                   <button
@@ -179,7 +172,7 @@ export function DoctorHeader({
                       setMobileSearchOpen(false);
                       setSearchFocused(false);
                     }}
-                    className={`absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 ${
+                    className={`absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-gray-400 transition-colors hover:bg-shell-hover hover:text-shell-muted ${
                       query ? '' : 'sm:hidden'
                     }`}
                     title={mobileSearchOpen && !query ? 'Close search' : 'Clear search'}
@@ -194,7 +187,7 @@ export function DoctorHeader({
                 <div
                   role="listbox"
                   aria-label="Patient search results"
-                  className="absolute right-0 left-0 sm:left-auto z-50 mt-2 sm:w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+                  className="absolute right-0 left-0 sm:left-auto z-50 mt-2 sm:w-full overflow-hidden rounded-2xl border border-shell-border bg-white shadow-xl"
                 >
                   {patientsLoading ? (
                     <p className="px-3.5 py-3 text-xs text-[var(--doc-muted)]">
@@ -209,7 +202,7 @@ export function DoctorHeader({
                       No assigned patients match &quot;{query.trim()}&quot;.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-gray-100">
+                    <ul className="divide-y divide-shell-border">
                       {matches.map((patient) => (
                         <li key={patient.id}>
                           <Link

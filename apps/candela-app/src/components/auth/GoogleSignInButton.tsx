@@ -91,10 +91,10 @@ export function GoogleSignInButton({
         type="button"
         onClick={onClick}
         disabled={disabled || busy || !ready}
-        className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white py-3 text-sm font-bold text-gray-900 min-h-[48px] mt-1 disabled:opacity-80"
+        className="flex w-full items-center justify-center gap-3 rounded-[10px] border border-shell-strong bg-white py-3 text-[14px] font-semibold transition-colors hover:bg-shell-subtle text-shell-text min-h-[48px] mt-1 disabled:opacity-80"
       >
         {busy ? (
-          <span className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-gray-800 animate-spin" aria-label="Signing in" />
+          <span className="h-5 w-5 rounded-full border-2 border-shell-strong border-t-gray-800 animate-spin" aria-label="Signing in" />
         ) : (
           <>
             <GoogleMark />
@@ -109,9 +109,9 @@ export function GoogleSignInButton({
 export function AuthDivider() {
   return (
     <div className="flex items-center gap-3 my-5">
-      <div className="flex-1 h-px bg-gray-200" />
-      <span className="text-xs font-semibold text-gray-400 uppercase">or</span>
-      <div className="flex-1 h-px bg-gray-200" />
+      <div className="flex-1 h-px bg-shell-border" />
+      <span className="text-xs font-medium text-shell-muted">or</span>
+      <div className="flex-1 h-px bg-shell-border" />
     </div>
   );
 }

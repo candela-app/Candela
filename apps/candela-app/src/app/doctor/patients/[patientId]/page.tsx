@@ -13,7 +13,9 @@ import {
   type SavedPracticeSummary,
   type TherapyModuleId,
 } from '@candela/shared';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { AdminHeader } from '@/components/admin/AdminHeader';
+import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Skeleton } from '@/components/common/Skeleton';
 import { DoctorPatientPrescribe } from '@/components/doctor/DoctorPatientPrescribe';
 import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
@@ -30,7 +32,6 @@ import {
   SlidersIcon,
   VerifiedBadgeIcon,
 } from '@/components/icons/VectorIcons';
-import { CopyButton } from '@/components/ui/CopyButton';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -63,7 +64,7 @@ const PAGE_SHADOW = 'shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
 
 function ProfileSkeleton() {
   return (
-    <main className="mx-auto max-w-[987px] space-y-[34px] px-[21px] py-[34px]" aria-busy>
+    <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6" aria-busy>
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
         <Skeleton className="h-[34px] w-[144px] rounded-[8px]" />
         <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
@@ -75,7 +76,7 @@ function ProfileSkeleton() {
       </div>
 
       <div className="space-y-[21px]">
-        <div className={`rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
+        <div className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
           <div className="flex flex-col gap-[21px] lg:flex-row lg:items-stretch lg:justify-between">
             <div className="flex flex-col gap-[21px] sm:flex-row sm:items-start">
               <Skeleton className="mx-auto h-[330px] w-full max-w-none shrink-0 rounded-[13px] sm:mx-0 sm:aspect-[2/3] sm:h-auto sm:w-[220px] sm:max-w-[220px]" />
@@ -100,7 +101,7 @@ function ProfileSkeleton() {
           {Array.from({ length: 3 }).map((_, group) => (
             <div
               key={group}
-              className={`min-w-0 space-y-[8px] rounded-[13px] border border-gray-200 bg-white p-[21px] ${PAGE_SHADOW}`}
+              className={`min-w-0 space-y-[8px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}
             >
               <Skeleton className="h-[13px] w-[89px]" />
               {Array.from({ length: 4 }).map((__, i) => (
@@ -126,16 +127,8 @@ function goToPreviousPage(router: ReturnType<typeof useRouter>) {
 }
 
 export default function DoctorPatientProfilePage() {
-  const router = useRouter();
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen page-wash">
-          <AppHeader onBack={() => goToPreviousPage(router)} />
-          <ProfileSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<DoctorDashboardSkeleton />}>
       <DoctorPatientProfile />
     </Suspense>
   );
@@ -332,6 +325,24 @@ function DoctorPatientProfile() {
     }
   }
 
+  async function setGamesPerDay(gamesPerDay: number) {
+    if (!patient) return;
+    setError('');
+    try {
+      setPatient(
+        await api<PatientSummary>(`/api/doctors/me/patients/${patient.id}/games-per-day`, {
+          method: 'PUT',
+          body: JSON.stringify({ gamesPerDay }),
+        }),
+      );
+      toast.success(`${patient.name} now gets ${gamesPerDay} ${gamesPerDay === 1 ? 'game' : 'games'} a day.`);
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Could not change the games a day';
+      setError(msg);
+      toast.error(msg);
+    }
+  }
+
   async function toggleLevel(moduleId: TherapyModuleId, levelId: string, enabled: boolean) {
     if (!patient) {
       return;
@@ -369,36 +380,22 @@ function DoctorPatientProfile() {
     }
   }
 
-  if (loading || dataLoading || !session || session.user.role !== 'doctor') {
-    return (
-      <div className="min-h-screen page-wash">
-        <AppHeader onBack={() => goToPreviousPage(router)} />
-        <ProfileSkeleton />
-      </div>
-    );
-  }
+  if (loading || !session || session.user.role !== 'doctor') return <DoctorDashboardSkeleton />;
 
   return (
-    <div className="min-h-screen page-wash">
-      <AppHeader
-        onBack={() => goToPreviousPage(router)}
-        extra={
-          session.doctor ? (
-            <div className="flex items-center gap-[8px] rounded-[8px] border border-blue-200/60 bg-blue-50 px-[13px] py-[8px]">
-              <span className="font-mono text-[13px] font-semibold text-blue-700">
-                {session.doctor.referralCode}
-              </span>
-              <CopyButton text={session.doctor.referralCode} label="DocID" iconSize={13} />
-            </div>
-          ) : null
-        }
-      />
-
-      <main className="mx-auto max-w-[987px] space-y-[34px] px-[21px] py-[34px]">
+    <DoctorShell
+      session={session}
+      active="patients"
+      header={(nav) => <AdminHeader {...nav} onBack={() => goToPreviousPage(router)} />}
+    >
+      {dataLoading ? (
+        <ProfileSkeleton />
+      ) : (
+      <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6">
         {!patient && (
-          <section className={`rounded-[13px] border border-gray-100 bg-white p-[21px] text-center ${PAGE_SHADOW}`}>
-            <h1 className="text-[21px] font-semibold text-gray-900">Patient not found</h1>
-            <p className="mt-[8px] text-[13px] leading-[21px] text-gray-500">
+          <section className={`rounded-[13px] border border-shell-border bg-white p-[21px] text-center ${PAGE_SHADOW}`}>
+            <h1 className="text-[21px] font-semibold text-shell-text">Patient not found</h1>
+            <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
               {error || 'This patient is not on your list.'}
             </p>
           </section>
@@ -423,11 +420,13 @@ function DoctorPatientProfile() {
             openWorkspace={openWorkspace}
             onResendInvitation={() => void onResendInvitation()}
             onToggleModule={(moduleId, enabled) => void toggleModule(moduleId, enabled)}
+            onSetGamesPerDay={(gamesPerDay) => void setGamesPerDay(gamesPerDay)}
             onToggleLevel={(moduleId, levelId, enabled) => void toggleLevel(moduleId, levelId, enabled)}
           />
         )}
       </main>
-    </div>
+      )}
+    </DoctorShell>
   );
 }
 
@@ -450,6 +449,7 @@ function PatientWorkspace({
   onResendInvitation,
   onToggleModule,
   onToggleLevel,
+  onSetGamesPerDay,
 }: {
   patient: PatientSummary;
   workspace: WorkspacePane;
@@ -469,6 +469,7 @@ function PatientWorkspace({
   onResendInvitation: () => void;
   onToggleModule: (moduleId: TherapyModuleId, enabled: boolean) => void;
   onToggleLevel: (moduleId: TherapyModuleId, levelId: string, enabled: boolean) => void;
+  onSetGamesPerDay: (gamesPerDay: number) => void;
 }) {
   const [prescriptionView, setPrescriptionView] = useState<'prescribe' | 'history'>('prescribe');
 
@@ -520,11 +521,11 @@ function PatientWorkspace({
             aria-current={active ? 'page' : undefined}
             className={`inline-flex h-[55px] min-w-[55px] cursor-pointer items-center justify-center gap-[8px] rounded-[13px] border px-[13px] text-[13px] font-semibold leading-none transition ${
               active
-                ? 'border-blue-200 bg-blue-50 text-blue-800'
-                : 'border-gray-200 bg-white text-gray-800 hover:border-blue-200'
+                ? 'border-brand-border bg-brand-soft text-brand'
+                : 'border-shell-border bg-white text-shell-text hover:border-brand-border'
             }`}
           >
-            <Icon className="size-[13px] shrink-0 text-blue-600" aria-hidden />
+            <Icon className="size-[13px] shrink-0 text-brand" aria-hidden />
             <span className="hidden sm:inline">{item.label}</span>
           </button>
         );
@@ -541,10 +542,10 @@ function PatientWorkspace({
           className="flex items-center gap-[8px] text-left"
           title="Back to overview"
         >
-          <h1 className="text-[34px] font-semibold leading-none text-gray-900">{patient.name}</h1>
+          <h1 className="text-[34px] font-semibold leading-none text-shell-text">{patient.name}</h1>
           {profileComplete ? (
             <VerifiedBadgeIcon
-              className="size-[21px] shrink-0 text-blue-600"
+              className="size-[21px] shrink-0 text-brand"
               aria-label="Profile complete"
             />
           ) : null}
@@ -601,7 +602,7 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'analytics' ? (
-          <div className={`rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
+          <div className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
             <DoctorPatientAnalytics patientId={patient.id} patientName={patient.name} />
           </div>
         ) : null}
@@ -611,8 +612,8 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'prescription' ? (
-          <div className={`space-y-5 rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
-            <div role="tablist" aria-label="Prescription sections" className="flex gap-1 border-b border-gray-100">
+          <div className={`space-y-5 rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
+            <div role="tablist" aria-label="Prescription sections" className="flex gap-1 border-b border-shell-border">
               <button
                 type="button"
                 role="tab"
@@ -621,8 +622,8 @@ function PatientWorkspace({
                 onClick={() => setPrescriptionView('prescribe')}
                 className={`-mb-px cursor-pointer border-b-2 px-4 py-3 text-[13px] font-semibold transition-colors ${
                   prescriptionView === 'prescribe'
-                    ? 'border-blue-600 text-blue-700'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-shell-muted hover:text-shell-text'
                 }`}
               >
                 Prescribe
@@ -635,8 +636,8 @@ function PatientWorkspace({
                 onClick={() => setPrescriptionView('history')}
                 className={`-mb-px cursor-pointer border-b-2 px-4 py-3 text-[13px] font-semibold transition-colors ${
                   prescriptionView === 'history'
-                    ? 'border-blue-600 text-blue-700'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-shell-muted hover:text-shell-text'
                 }`}
               >
                 History
@@ -651,6 +652,7 @@ function PatientWorkspace({
                 patient={patient}
                 onToggleModule={onToggleModule}
                 onToggleLevel={onToggleLevel}
+                onSetGamesPerDay={onSetGamesPerDay}
               />
             </div>
             <div
@@ -668,10 +670,10 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'invitation' ? (
-          <div className={`space-y-[13px] rounded-[13px] border border-gray-100 bg-white p-[21px] ${PAGE_SHADOW}`}>
+          <div className={`space-y-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
             <div>
-              <h2 className="text-[21px] font-semibold text-gray-900">Invitation</h2>
-              <p className="mt-[8px] text-[13px] leading-[21px] text-gray-600">
+              <h2 className="text-[21px] font-semibold text-shell-text">Invitation</h2>
+              <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
                 Resend only works before the patient activates their account. They set their own
                 password from the email link.
               </p>
@@ -707,7 +709,7 @@ function PatientWorkspace({
               type="button"
               onClick={onResendInvitation}
               disabled={resendBusy}
-              className="cursor-pointer rounded-[13px] bg-blue-600 px-[21px] py-[13px] text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="cursor-pointer rounded-[13px] bg-brand px-[21px] py-[13px] text-[13px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
             >
               {resendBusy ? 'Resending…' : 'Resend invitation'}
             </button>

@@ -242,6 +242,7 @@ describe('H2 Google invitation Option C', () => {
       { get: () => undefined } as unknown as ConfigService,
       {} as MembershipsService,
       {
+        manager: { getRepository: () => ({ find: async () => [] }) },
         transaction: async (fn: (m: { getRepository: (e: { name?: string }) => unknown }) => Promise<unknown>) =>
           fn({
             getRepository: (entity) => {
@@ -323,6 +324,7 @@ describe('H2 Google invitation Option C', () => {
       { get: () => undefined } as unknown as ConfigService,
       {} as MembershipsService,
       {
+        manager: { getRepository: () => ({ find: async () => [] }) },
         transaction: async (fn: (m: { getRepository: (e: { name?: string }) => unknown }) => Promise<unknown>) =>
           fn({
             getRepository: () => ({
@@ -361,6 +363,7 @@ describe('H2 Google invitation Option C', () => {
       { get: () => undefined } as unknown as ConfigService,
       {} as MembershipsService,
       {
+        manager: { getRepository: () => ({ find: async () => [] }) },
         transaction: async (fn: (m: { getRepository: (e: { name?: string }) => unknown }) => Promise<unknown>) =>
           fn({
             getRepository: (entity) => {
@@ -455,6 +458,7 @@ describe('H2 Google invitation Option C', () => {
       { get: () => undefined } as unknown as ConfigService,
       {} as MembershipsService,
       {
+        manager: { getRepository: () => ({ find: async () => [] }) },
         transaction: async (fn: (m: { getRepository: (e: { name?: string }) => unknown }) => Promise<unknown>) =>
           fn({
             getRepository: (entity) => (entity.name === 'User'

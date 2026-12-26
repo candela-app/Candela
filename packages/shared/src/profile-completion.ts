@@ -35,6 +35,16 @@ export function ageFromIsoDate(dateOfBirth: string, now = new Date()): number | 
   return age;
 }
 
+const OLDEST_AGE = 120;
+
+/** What is wrong with a date of birth, in words for the person, or null when it is fine. */
+export function birthDateProblem(value: string | null | undefined, now = new Date()): string | null {
+  if (!value?.trim()) return 'Enter the date of birth.';
+  const age = ageFromIsoDate(value, now);
+  if (age === null || age < 0 || age > OLDEST_AGE) return 'Check the date of birth. It must be a real date in the past.';
+  return null;
+}
+
 export function isBlank(value: string | null | undefined): boolean {
   return value == null || value.trim() === '';
 }
@@ -50,11 +60,7 @@ export function missingPatientIdentityFields(
   const missing: string[] = [];
   if (!present(fields.name)) missing.push('name');
   if (!present(fields.phone)) missing.push('phone');
-  if (!present(fields.dateOfBirth)) {
-    missing.push('dateOfBirth');
-  } else if (!isIsoDateString(fields.dateOfBirth!) || isFutureIsoDate(fields.dateOfBirth!, now)) {
-    missing.push('dateOfBirth');
-  }
+  if (birthDateProblem(fields.dateOfBirth, now)) missing.push('dateOfBirth');
   if (!present(fields.preferredLanguage)) missing.push('preferredLanguage');
   if (!present(fields.city)) missing.push('city');
   if (!present(fields.state)) missing.push('state');
@@ -98,6 +104,30 @@ export function missingOrganizationIdentityFields(fields: OrganizationIdentityFi
     missing.push('country');
   }
   return missing;
+}
+
+const PROFILE_FIELD_LABELS: Record<string, string> = {
+  dateOfBirth: 'date of birth',
+  preferredLanguage: 'preferred language',
+  guardianName: 'guardian name',
+  guardianPhone: 'guardian phone',
+  guardianRelationship: 'guardian relationship',
+  professionalTitle: 'professional title',
+  specialization: 'specialisation',
+  contactEmail: 'contact email',
+  contactPhone: 'contact phone',
+  organizationType: 'organisation type',
+  addressLine1: 'address line 1',
+};
+
+/** "date of birth, city and state", or "date of birth, city and 3 more" when there are more than `limit`. */
+export function describeMissingFields(missingFields: string[], limit = Infinity): string {
+  const labels = missingFields.map((field) => PROFILE_FIELD_LABELS[field] ?? field);
+  // Never "and 1 more": naming the field is just as short.
+  const parts =
+    labels.length > limit + 1 ? labels.slice(0, limit).concat(`${labels.length - limit} more`) : labels;
+  if (parts.length < 2) return parts[0] ?? '';
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
 export function toCompletionStatus(

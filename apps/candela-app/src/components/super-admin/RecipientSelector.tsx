@@ -94,11 +94,11 @@ export function RecipientSelector({
     <div className="relative w-full space-y-2" ref={wrapperRef}>
       {/* Selected Chips without icons */}
       {selectedItems.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-xl min-h-[42px]">
+        <div className="flex flex-wrap gap-1.5 p-2 bg-shell-subtle border border-shell-border rounded-xl min-h-[42px]">
           {selectedItems.map((item) => (
             <span
               key={item.id}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-shell-strong rounded-lg text-xs font-semibold text-shell-text shadow-2xs"
             >
               <span className="truncate max-w-[200px]">{item.label}</span>
               <button
@@ -130,16 +130,16 @@ export function RecipientSelector({
               ? 'Search and select hospitals...'
               : 'Search and select specific users...')
           }
-          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400 transition-all"
+          className="w-full px-3.5 py-2.5 bg-white border border-shell-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/25 placeholder-slate-400 transition-all"
         />
 
         {isOpen && (
-          <div className="absolute left-0 right-0 top-full mt-1.5 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl z-50 py-1 divide-y divide-slate-100">
+          <div className="absolute left-0 right-0 top-full mt-1.5 max-h-60 overflow-y-auto bg-white border border-shell-border rounded-2xl shadow-xl z-50 py-1 divide-y divide-shell-border">
             {loading && (
               <div className="px-4 py-3 text-xs text-slate-400">Searching options...</div>
             )}
             {!loading && availableOptions.length === 0 && (
-              <div className="px-4 py-3 text-xs text-slate-500 text-center">
+              <div className="px-4 py-3 text-xs text-shell-muted text-center">
                 {search ? 'No matches found.' : 'All available options are selected.'}
               </div>
             )}
@@ -149,15 +149,15 @@ export function RecipientSelector({
                   type="button"
                   key={opt.id}
                   onClick={() => handleSelect(opt)}
-                  className="w-full text-left px-4 py-2.5 hover:bg-blue-50/70 transition-colors flex items-center justify-between group cursor-pointer"
+                  className="w-full text-left px-4 py-2.5 hover:bg-brand-soft transition-colors flex items-center justify-between group cursor-pointer"
                 >
                   <div className="truncate min-w-0 pr-2">
-                    <p className="text-xs font-bold text-slate-800 truncate">{opt.label}</p>
+                    <p className="text-xs font-bold text-shell-text truncate">{opt.label}</p>
                     {opt.sublabel && (
-                      <p className="text-[11px] text-slate-500 truncate">{opt.sublabel}</p>
+                      <p className="text-[11px] text-shell-muted truncate">{opt.sublabel}</p>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <span className="text-xs font-bold text-brand opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                     + Add
                   </span>
                 </button>

@@ -59,7 +59,7 @@ function DetailRow({
 }) {
   return (
     <div className="flex flex-col gap-[4px] py-[8px] sm:flex-row sm:items-start sm:justify-between sm:gap-[13px]">
-      <dt className="shrink-0 text-[13px] text-gray-500">{label}</dt>
+      <dt className="shrink-0 text-[13px] text-shell-muted">{label}</dt>
       <dd className="flex min-w-0 items-center justify-start gap-[8px] sm:max-w-[70%] sm:justify-end">
         <span
           className={`min-w-0 break-words text-[13px] font-semibold leading-[21px] text-gray-950 sm:text-right ${valueClassName}`}
@@ -82,14 +82,14 @@ function InfoGroup({
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
+    <div className="min-w-0 rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
       <h3 className="flex items-center justify-center gap-[8px] text-center text-[13px] font-semibold uppercase text-gray-400">
-        <span className="inline-flex size-[14px] shrink-0 items-center justify-center text-gray-500" aria-hidden>
+        <span className="inline-flex size-[14px] shrink-0 items-center justify-center text-shell-muted" aria-hidden>
           {icon}
         </span>
         {title}
       </h3>
-      <dl className="mt-[8px] divide-y divide-gray-100">{children}</dl>
+      <dl className="mt-[8px] divide-y divide-shell-border">{children}</dl>
     </div>
   );
 }
@@ -101,7 +101,7 @@ function SkeletonBar({ className = '' }: { className?: string }) {
 function MetaChip({
   icon,
   children,
-  className = 'bg-gray-100 text-gray-700',
+  className = 'bg-shell-hover text-shell-muted',
 }: {
   icon: ReactNode;
   children: ReactNode;
@@ -157,33 +157,33 @@ function SummaryStatCard({ label, value, hint, index, onClick }: IdentitySummary
   const content = (
     <>
       <div className="min-w-0">
-        <p className="text-[13px] leading-[21px] text-gray-900">
+        <p className="text-[13px] leading-[21px] text-shell-text">
           <span className="kpi-draw" style={{ '--kpi-delay': `${index * 120}ms` } as CSSProperties}>
             {label}
           </span>
         </p>
-        <p className="mt-[8px] truncate text-[13px] leading-[21px] text-gray-500">{hint}</p>
+        <p className="mt-[8px] truncate text-[13px] leading-[21px] text-shell-muted">{hint}</p>
       </div>
       <div className="flex shrink-0 items-center gap-[8px]">
-        <p className="whitespace-nowrap text-[34px] font-semibold leading-none tabular-nums text-gray-900">
+        <p className="whitespace-nowrap text-[34px] font-semibold leading-none tabular-nums text-shell-text">
           {value}
         </p>
         {onClick ? (
-          <ArrowRightIcon className="size-[14px] text-gray-400 transition group-hover:text-blue-600" />
+          <ArrowRightIcon className="size-[14px] text-gray-400 transition group-hover:text-brand-hover" />
         ) : null}
       </div>
     </>
   );
 
   const layout =
-    'flex h-full w-full items-center justify-between gap-[13px] rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
+    'flex h-full w-full items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
 
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
-        className={`group ${layout} text-left transition hover:border-blue-200 hover:bg-blue-50/40`}
+        className={`group ${layout} text-left transition hover:border-brand-border hover:bg-brand-soft`}
       >
         {content}
       </button>
@@ -210,14 +210,14 @@ function PhotoBlock({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[13px] border border-gray-100 bg-slate-100 ${className ?? ''}`}
+      className={`relative overflow-hidden rounded-[13px] border border-shell-border bg-shell-hover ${className ?? ''}`}
     >
       {loading && !photoUrl ? (
-        <div className="absolute inset-0 animate-pulse bg-slate-200" />
+        <div className="absolute inset-0 animate-pulse bg-shell-hover" />
       ) : photoUrl ? (
         <>
           {!photoLoaded ? (
-            <div className="absolute inset-0 animate-pulse bg-slate-200" aria-hidden />
+            <div className="absolute inset-0 animate-pulse bg-shell-hover" aria-hidden />
           ) : null}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -234,7 +234,7 @@ function PhotoBlock({
         </>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-[8px] text-slate-400">
-          <div className="flex size-[55px] items-center justify-center rounded-full bg-white text-[21px] font-semibold text-slate-500 shadow-sm">
+          <div className="flex size-[55px] items-center justify-center rounded-full bg-white text-[21px] font-semibold text-shell-muted shadow-sm">
             {initial}
           </div>
           <UserIcon className="absolute bottom-[13px] right-[13px] size-[21px] opacity-40" />
@@ -332,7 +332,7 @@ export function DoctorPatientIdentityPanel({
   return (
     <div className="space-y-[21px]" aria-busy={loading}>
       {/* Hero: photo + identity | KPIs */}
-      <section className="rounded-[13px] border border-gray-100 bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
+      <section className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
         <div className="flex flex-col gap-[21px] lg:flex-row lg:items-stretch lg:justify-between">
           <div className="flex min-w-0 flex-col gap-[21px] sm:flex-row sm:items-start">
             <PhotoBlock
@@ -345,8 +345,8 @@ export function DoctorPatientIdentityPanel({
             />
 
             <div className="min-w-0 flex-1 space-y-[13px] text-center sm:text-left">
-              <div className="inline-flex max-w-full items-center gap-[8px] rounded-[8px] border border-blue-200/60 bg-blue-50 px-[13px] py-[8px]">
-                <span className="truncate text-[13px] font-semibold text-blue-800">
+              <div className="inline-flex max-w-full items-center gap-[8px] rounded-[8px] border border-brand-border bg-brand-soft px-[13px] py-[8px]">
+                <span className="truncate text-[13px] font-semibold text-brand">
                   Patient ID <span className="font-mono">{code}</span>
                 </span>
                 <CopyButton text={code} label="Patient ID" iconSize={13} />
@@ -421,7 +421,7 @@ export function DoctorPatientIdentityPanel({
             {Array.from({ length: 3 }).map((_, group) => (
               <div
                 key={group}
-                className="min-w-0 space-y-[8px] rounded-[13px] border border-gray-200 bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]"
+                className="min-w-0 space-y-[8px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]"
               >
                 <SkeletonBar className="h-[13px] w-[89px]" />
                 {Array.from({ length: 4 }).map((__, i) => (
@@ -477,7 +477,7 @@ export function DoctorPatientIdentityPanel({
                 value={trialValue}
                 valueClassName={
                   profile.trial.active
-                    ? 'rounded-full bg-blue-50 px-[10px] py-[2px] text-blue-800'
+                    ? 'rounded-full bg-brand-soft px-[10px] py-[2px] text-brand'
                     : ''
                 }
               />

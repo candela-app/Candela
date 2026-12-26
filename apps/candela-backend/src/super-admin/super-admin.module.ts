@@ -2,30 +2,27 @@ import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EmergencyAuditModule } from '../audit/emergency-audit.module';
 import { AuthModule } from '../auth/auth.module';
-import { Organization } from '../entities/organization.entity';
-import { User } from '../entities/user.entity';
-import { DoctorProfile } from '../entities/doctor-profile.entity';
-import { PatientProfile } from '../entities/patient-profile.entity';
-import { GameSession } from '../entities/game-session.entity';
+import { DisabledGame } from '../entities/disabled-game.entity';
+import { PatientFollowUp } from '../entities/patient-follow-up.entity';
+import { HospitalAdminModule } from '../hospital-admin/hospital-admin.module';
 import { MembershipsModule } from '../memberships/memberships.module';
+import { PlatformAccountsService } from './platform-accounts.service';
+import { PlatformInsightsService } from './platform-insights.service';
+import { PlatformPatientsService } from './platform-patients.service';
+import { PlatformReportsService } from './platform-reports.service';
 import { SuperAdminController } from './super-admin.controller';
 import { SuperAdminService } from './super-admin.service';
 
 @Module({
+  // Entities listed nowhere else must be here, or the running app does not know them.
   imports: [
-    TypeOrmModule.forFeature([
-      Organization,
-      User,
-      DoctorProfile,
-      PatientProfile,
-      GameSession,
-    ]),
+    TypeOrmModule.forFeature([PatientFollowUp, DisabledGame]),
     MembershipsModule,
     EmergencyAuditModule,
+    HospitalAdminModule,
     forwardRef(() => AuthModule),
   ],
   controllers: [SuperAdminController],
-  providers: [SuperAdminService],
-  exports: [SuperAdminService],
+  providers: [SuperAdminService, PlatformPatientsService, PlatformAccountsService, PlatformReportsService, PlatformInsightsService],
 })
 export class SuperAdminModule {}

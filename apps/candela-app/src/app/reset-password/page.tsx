@@ -52,8 +52,8 @@ function ResetPasswordForm() {
   if (!token) {
     return (
       <AuthShell title="Reset password" subtitle="This reset link is missing or incomplete.">
-        <p className="text-sm text-gray-500 text-center">
-          <Link href="/forgot-password" className="text-shell-blue font-semibold hover:underline">
+        <p className="text-sm text-shell-muted text-center">
+          <Link href="/forgot-password" className="text-brand font-semibold hover:underline">
             Request a new link
           </Link>
         </p>
@@ -66,7 +66,7 @@ function ResetPasswordForm() {
       {done ? (
         <p className="text-sm text-shell-muted text-center">
           Your password is updated.{' '}
-          <Link href="/login" className="text-shell-blue font-semibold hover:underline">
+          <Link href="/login" className="text-brand font-semibold hover:underline">
             Sign in
           </Link>
         </p>

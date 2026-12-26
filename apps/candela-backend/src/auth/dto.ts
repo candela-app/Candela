@@ -1,9 +1,12 @@
-import { IsEmail, IsOptional, IsString, MinLength, ValidateIf } from 'class-validator';
+import { MAX_GAMES_PER_DAY } from '@candela/shared';
+import { IsEmail, IsInt, IsOptional, IsString, Max, Min, MinLength, ValidateIf } from 'class-validator';
 import { IsE164Phone } from '../common/is-e164.decorator';
 import { Trim } from '../common/trim.decorator';
 
+const PASSWORD_MESSAGE = 'Use at least 8 characters for the password';
+
 export class LoginDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   email: string;
 
   @IsString()
@@ -13,17 +16,17 @@ export class LoginDto {
 export class SignupDto {
   @Trim()
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Enter a name' })
   name: string;
 
   @IsE164Phone()
   phone: string;
 
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   email: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   password: string;
 }
 
@@ -31,20 +34,20 @@ export class SignupDto {
 export class CreatePatientDto {
   @Trim()
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Enter a name' })
   name: string;
 
   @IsE164Phone()
   phone: string;
 
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   email: string;
 
   /** When set (≥8 chars), patient can log in immediately; invitation email is skipped. */
   @IsOptional()
   @ValidateIf((_, value) => value != null && value !== '')
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   password?: string;
 }
 
@@ -57,7 +60,7 @@ export class AcceptPatientInvitationDto {
   token: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   password: string;
 }
 
@@ -71,7 +74,7 @@ export class AcceptGooglePatientInvitationDto {
 export class UpdateDoctorDto {
   @IsOptional()
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Enter a name' })
   name?: string;
 
   @IsOptional()
@@ -79,12 +82,12 @@ export class UpdateDoctorDto {
   phone?: string;
 
   @IsOptional()
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   email?: string;
 
   @IsOptional()
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   password?: string;
 }
 
@@ -97,6 +100,13 @@ export class AddPrescriptionDto {
   levels?: string[];
 }
 
+export class GamesPerDayDto {
+  @IsInt()
+  @Min(1)
+  @Max(MAX_GAMES_PER_DAY)
+  gamesPerDay: number;
+}
+
 export class RefreshDto {
   @IsOptional()
   @IsString()
@@ -104,7 +114,7 @@ export class RefreshDto {
 }
 
 export class ForgotPasswordDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   email: string;
 }
 
@@ -114,7 +124,7 @@ export class ResetPasswordDto {
   token: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   password: string;
 }
 
@@ -123,7 +133,7 @@ export class ChangePasswordDto {
   currentPassword: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: PASSWORD_MESSAGE })
   newPassword: string;
 }
 
@@ -142,7 +152,7 @@ export class GoogleAuthDto {
 export class UpdateProfileDto {
   @Trim()
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Enter a name' })
   name: string;
 }
 
@@ -155,16 +165,18 @@ export class CreateOrganizationDto {
   @MinLength(2)
   code: string;
 
-  @IsEmail()
+  @IsEmail({}, { message: 'Enter a valid email address' })
   contactEmail: string;
 
   @IsString()
   @MinLength(1)
   adminName: string;
 
+  /** Older apps send one. Without it, the administrator gets an email to set their own. */
+  @IsOptional()
   @IsString()
-  @MinLength(8)
-  adminPassword: string;
+  @MinLength(8, { message: PASSWORD_MESSAGE })
+  adminPassword?: string;
 
   @IsOptional()
   @IsE164Phone()
