@@ -23,7 +23,7 @@ Game walkthroughs live next to modules under `apps/candela-app/src/components/*/
 | [`docs/AUTH_AND_ROLES_FLOW.md`](docs/AUTH_AND_ROLES_FLOW.md) | Roles, login, invitations, Option C, scoping |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end, transfers |
 | [`docs/DEPLOYMENT_AND_ENV.md`](docs/DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status |
-| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–005) |
+| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–006) |
 | [`docs/SESSION_METRICS_AND_ANALYTICS.md`](docs/SESSION_METRICS_AND_ANALYTICS.md) | Scoring and analytics |
 
 ## Local development (typical)
@@ -64,3 +64,5 @@ GitHub runs these, both builds and the PostgreSQL integration tests on every pul
 ## Implementation status
 
 Identity profiles, memberships, patient ownership, invitations (password + Google Option C), doctor org invitations, seven-day trial on first login, Super Admin emergency audit, and related hardening are implemented in code (change log Entries 002–004). Documentation consolidation: Entry 005.
+
+Entry 006 adds the hospital admin panel, suspend / end / invite back for doctors, sessions that close on sign-out and password change, a login limit, retained history, and live email. Still to build: bulk reassignment, activity history for hospital admins, and Super Admin health and audit screens.

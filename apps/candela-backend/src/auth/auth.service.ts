@@ -44,6 +44,7 @@ import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import { Organization } from '../entities/organization.entity';
 import { MailService } from '../mail/mail.service';
+import { hoursLabel, mailBaseUrl, mailLink, renderMail } from '../mail/mail-template';
 import { DoctorOrganizationMembership } from '../entities/doctor-organization-membership.entity';
 import { PatientAssignmentHistoryService } from '../historical-records/patient-assignment-history.service';
 import { OrganizationAuditService } from '../historical-records/organization-audit.service';
@@ -179,19 +180,23 @@ export class AuthService implements OnModuleInit {
       }),
     );
 
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(
-      /\/$/,
-      '',
-    );
-    const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
-    const hourLabel = ttlHours === 1 ? '1 hour' : `${ttlHours} hours`;
+    const resetUrl = mailLink(this.config, '/reset-password', rawToken);
     let emailSent = false;
     try {
       emailSent = await this.mail.send({
         to: user.email,
         subject: 'Reset your Kandela password',
-        text: `Use this link to choose a new password (expires in ${hourLabel}):\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
-        html: `<p>Use this link to choose a new password (expires in ${hourLabel}):</p><p><a href="${resetUrl}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>`,
+        ...renderMail(this.config, {
+          preview: 'Choose a new password for your Kandela account.',
+          heading: 'Reset your password',
+          greeting: `Hello ${user.name},`,
+          paragraphs: ['We received a request to reset the password for your Kandela account. Choose a new one below.'],
+          action: { label: 'Reset password', url: resetUrl },
+          notes: [
+            `This link works once and expires in ${hoursLabel(ttlHours)}. If you asked more than once, use the newest email.`,
+            'If you did not request this, ignore this email. Your password stays the same.',
+          ],
+        }),
       });
     } catch {
       emailSent = false;
@@ -385,8 +390,10 @@ export class AuthService implements OnModuleInit {
     return this.toSession(user);
   }
 
+  /** Without a password the doctor is emailed a link to set their own. */
   async createDoctor(dto: CreateAccountDto, actorId: string, organizationId: string | null = null) {
-    const user = await this.createUser({ ...dto, role: 'doctor', organizationId });
+    const password = dto.password || null;
+    const user = await this.createUser({ ...dto, password, role: 'doctor', organizationId });
     const referralCode = await this.uniqueReferralCode();
     await this.doctors.save(
       this.doctors.create({
@@ -397,10 +404,41 @@ export class AuthService implements OnModuleInit {
     if (organizationId) {
       await this.memberships.ensureActiveMembership(user.id, organizationId, { primary: true, actorId });
     }
+    const invitation = password
+      ? null
+      : await this.issueDoctorInvitation(user, await this.organizationName(organizationId));
     return {
       ...this.toPublicUser(user),
       referralCode,
+      invitation,
     };
+  }
+
+  /** Admins may resend only for a doctor with an active membership in their own organisation. */
+  async resendDoctorInvitation(
+    actor: User,
+    doctorId: string,
+    organizationId: string | null,
+  ): Promise<PatientInvitationIssueResult> {
+    const user = await this.users.findOne({ where: { id: doctorId } });
+    const inScope =
+      actor.role === 'super_admin' ||
+      (organizationId !== null &&
+        (await this.dataSource.getRepository(DoctorOrganizationMembership).exists({
+          where: { doctorId, organizationId, membershipStatus: 'active' },
+        })));
+    if (!user || user.role !== 'doctor' || !inScope) {
+      throw new NotFoundException('Doctor not found');
+    }
+    if (user.passwordHash || user.googleId) {
+      throw new ConflictException('This doctor has already activated their account. Ask them to sign in instead.');
+    }
+    return this.issueDoctorInvitation(user, await this.organizationName(organizationId));
+  }
+
+  private async organizationName(organizationId: string | null): Promise<string | null> {
+    if (!organizationId) return null;
+    return (await this.orgs.findOne({ where: { id: organizationId } }))?.name ?? null;
   }
 
   /**
@@ -544,8 +582,8 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * Public invitation acceptance — sets password for an unactivated patient account.
-   * Strictly purpose=patient_invitation; never accepts password_reset tokens.
+   * Public invitation acceptance — sets the first password for an invited patient or doctor.
+   * Strictly invitation purposes; never accepts password_reset tokens.
    */
   async acceptPatientInvitation(dto: AcceptPatientInvitationDto): Promise<{ ok: true }> {
     const tokenHash = hashToken(dto.token.trim());
@@ -561,7 +599,7 @@ export class AuthService implements OnModuleInit {
       });
       if (
         !row ||
-        row.purpose !== 'patient_invitation' ||
+        (row.purpose !== 'patient_invitation' && row.purpose !== 'doctor_invitation') ||
         row.usedAt != null ||
         row.expiresAt.getTime() < Date.now()
       ) {
@@ -574,10 +612,23 @@ export class AuthService implements OnModuleInit {
         where: { id: row.userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!user || user.role !== 'patient') {
+      if (!user || user.role !== (row.purpose === 'doctor_invitation' ? 'doctor' : 'patient')) {
         throw new BadRequestException(
           'This invitation link is invalid or has expired. Ask your clinic to send a new invitation.',
         );
+      }
+
+      if (row.purpose === 'doctor_invitation') {
+        if (user.passwordHash) {
+          throw new ConflictException('This account is already activated. Sign in with your password.');
+        }
+        user.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+        await userRepo.save(user);
+        await tokenRepo.update(
+          { userId: user.id, purpose: 'doctor_invitation', usedAt: IsNull() },
+          { usedAt: new Date() },
+        );
+        return;
       }
 
       const patient = await patientRepo.findOne({
@@ -831,6 +882,7 @@ export class AuthService implements OnModuleInit {
       return {
         ...this.toPublicUser(d.user),
         referralCode: d.referralCode,
+        invitationPending: Boolean(d.user) && !d.user.passwordHash && !d.user.googleId,
         organizationName: organizationId !== null
           ? latestMembership?.organization?.name ?? null
           : primary?.organization?.name ?? d.user?.organization?.name ?? null,
@@ -1241,35 +1293,25 @@ export class AuthService implements OnModuleInit {
     rawToken: string,
     ttlHours: number,
   ): Promise<boolean> {
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(
-      /\/$/,
-      '',
-    );
-    const inviteUrl = `${frontendUrl}/accept-invitation?token=${rawToken}`;
-    const hourLabel = ttlHours === 1 ? '1 hour' : `${ttlHours} hours`;
     let emailSent = false;
     try {
       emailSent = await this.mail.send({
         to: user.email,
         subject: 'Activate your Kandela account',
-        text: [
-          `Hello ${user.name},`,
-          '',
-          'Your clinician has created a Kandela account for you.',
-          `Use this secure link to set your password and activate your account (expires in ${hourLabel}):`,
-          inviteUrl,
-          '',
-          'If you were not expecting this invitation, contact your clinic and ignore this email.',
-          'Never share this link. Kandela will never email you a password.',
-        ].join('\n'),
-        html: [
-          `<p>Hello ${escapeHtml(user.name)},</p>`,
-          `<p>Your clinician has created a <strong>Kandela</strong> account for you.</p>`,
-          `<p>Use this secure link to set your password and activate your account (expires in ${hourLabel}):</p>`,
-          `<p><a href="${inviteUrl}">Activate your account</a></p>`,
-          `<p>If you were not expecting this invitation, contact your clinic and ignore this email.</p>`,
-          `<p>Never share this link. Kandela will never email you a password.</p>`,
-        ].join(''),
+        ...renderMail(this.config, {
+          preview: 'Set a password to activate your account.',
+          heading: 'Activate your account',
+          greeting: `Hello ${user.name},`,
+          paragraphs: [
+            'Your clinician has created a Kandela account for you. Set a password to activate it and sign in.',
+          ],
+          details: [{ label: 'Sign-in email', value: user.email }],
+          action: { label: 'Activate account', url: mailLink(this.config, '/accept-invitation', rawToken) },
+          notes: [
+            `This link works once and expires in ${hoursLabel(ttlHours)}. Do not share it.`,
+            'If you were not expecting this invitation, contact your clinic and ignore this email.',
+          ],
+        }),
       });
     } catch {
       emailSent = false;
@@ -1277,10 +1319,58 @@ export class AuthService implements OnModuleInit {
 
     if (!emailSent && (this.config.get<string>('MAIL_TRANSPORT') || 'log').trim().toLowerCase() === 'log') {
       console.log('[mail] Patient invitation link (MAIL_TRANSPORT=log) — token omitted from logs');
-      console.log(`${frontendUrl}/accept-invitation?token=<redacted>`);
+      console.log(`${mailBaseUrl(this.config)}/accept-invitation?token=<redacted>`);
     }
 
     return emailSent;
+  }
+
+  /** Invalidates earlier links, stores a new one, then emails it. */
+  private async issueDoctorInvitation(user: User, organizationName: string | null): Promise<PatientInvitationIssueResult> {
+    await this.passwordResets.update(
+      { userId: user.id, purpose: 'doctor_invitation', usedAt: IsNull() },
+      { usedAt: new Date() },
+    );
+    const rawToken = randomBytes(32).toString('hex');
+    const ttlHours = this.invitationTtlHours();
+    const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+    await this.passwordResets.save(
+      this.passwordResets.create({
+        userId: user.id,
+        tokenHash: hashToken(rawToken),
+        purpose: 'doctor_invitation',
+        expiresAt,
+        usedAt: null,
+      }),
+    );
+
+    let emailSent = false;
+    try {
+      emailSent = await this.mail.send({
+        to: user.email,
+        subject: 'Activate your Kandela doctor account',
+        ...renderMail(this.config, {
+          preview: 'Set a password to activate your doctor account.',
+          heading: 'Activate your doctor account',
+          greeting: `Hello ${user.name},`,
+          paragraphs: [
+            `${organizationName ?? 'Your hospital'} has created a Kandela doctor account for you. Set a password to activate it and sign in.`,
+          ],
+          details: [
+            ...(organizationName ? [{ label: 'Hospital', value: organizationName }] : []),
+            { label: 'Sign-in email', value: user.email },
+          ],
+          action: { label: 'Activate account', url: mailLink(this.config, '/accept-invitation', rawToken) },
+          notes: [
+            `This link works once and expires in ${hoursLabel(ttlHours)}. Do not share it.`,
+            'If you were not expecting this invitation, contact your hospital and ignore this email.',
+          ],
+        }),
+      });
+    } catch {
+      emailSent = false;
+    }
+    return { emailSent, expiresAt: expiresAt.toISOString() };
   }
 
   private resetTtlHours(): number {
@@ -1581,14 +1671,6 @@ function isUniqueViolation(err: unknown): boolean {
   if (code === '23505') return true;
   const driver = (err as { driverError?: { code?: string } }).driverError;
   return driver?.code === '23505';
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 export function readRefreshCookie(cookies: Record<string, string | undefined> | undefined): string | undefined {

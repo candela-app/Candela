@@ -9,7 +9,9 @@ import { BeeTracingGame } from '@/components/beeTrackingModule/BeeTracingGame';
 import { PursuitGame } from '@/components/pursuitModule/PursuitGame';
 import { MobileTargetGame } from '@/components/mobileTargetModule/MobileTargetGame';
 import { GeoboardGame } from '@/components/geoboardModule/GeoboardGame';
-import { PeripheralViewGame } from '@/components/peripheralViewModule/PeripheralViewGame';
+// Letter version, switched off. PeripheralBlinkGame takes its place. The file is kept for later use.
+// import { PeripheralViewGame } from '@/components/peripheralViewModule/PeripheralViewGame';
+import { PeripheralBlinkGame } from '@/components/peripheralViewModule/PeripheralBlinkGame';
 import { NumberSearchGame } from '@/components/numberSearchModule/NumberSearchGame';
 import { PatternMatchGame } from '@/components/patternMatchModule/PatternMatchGame';
 import { LocationMemoryGame } from '@/components/locationMemoryModule/LocationMemoryGame';
@@ -56,7 +58,9 @@ import {
   resolvePursuitPattern,
   resolveLookPursuitPattern,
   resolveFamiliarFacesLevelId,
-  resolvePeripheralField,
+  resolveBlinkField,
+  latestPeripheralStyleOnly,
+  pediatricOnlyModuleIds,
   directionSensePrescribedAllows,
   normalizeDirectionSenseLevelId,
   buildLevelAnalytics,
@@ -67,7 +71,7 @@ import {
   TRUNCATED_HISTORY_NOTE,
   resolvedTimeZone,
   type PursuitMovementPattern,
-  type PeripheralField,
+  type BlinkField,
   type TherapyModuleId,
   type SavedPracticeSummary,
   type StoredGameSession,
@@ -560,7 +564,7 @@ function RecentWindowNote({ show }: { show: boolean }) {
 }
 
 function loadedGameCounts(sessions: StoredGameSessionRecord[]) {
-  const pediatricIds = new Set<string>(PEDIATRIC_GAME_FAMILIES.flatMap((family) => family.moduleIds));
+  const pediatricIds = pediatricOnlyModuleIds();
   const normal = new Set<string>();
   const pediatric = new Set<string>();
   for (const row of sessions) {
@@ -1248,7 +1252,7 @@ function MainContent() {
   const [beePathType, setBeePathType] = useState<string>('straight');
   const [pursuitPattern, setPursuitPattern] = useState<PursuitMovementPattern>('linear_bounce');
   const [geoboardBoardId, setGeoboardBoardId] = useState<GeoboardBoardId>(1);
-  const [peripheralField, setPeripheralField] = useState<PeripheralField>('both');
+  const [peripheralField, setPeripheralField] = useState<BlinkField>('both');
   const [patternMatchLevelId, setPatternMatchLevelId] = useState<string>('standard');
   const [locationMemoryLevelId, setLocationMemoryLevelId] = useState<string>('standard');
   const [directionSenseLevelId, setDirectionSenseLevelId] = useState<string>('face');
@@ -1330,7 +1334,7 @@ function MainContent() {
       setSelectedFamily(familyParam || 'trace_build');
       setView('play_geoboard');
     } else if (gameParam === 'peripheral_view' || gameParam === 'peripheral') {
-      setPeripheralField(resolvePeripheralField(variantParam));
+      setPeripheralField(resolveBlinkField(variantParam));
       setSelectedTherapy('vision');
       setSelectedModule('peripheral');
       setSelectedFamily(familyParam || 'look_jumps');
@@ -1704,7 +1708,7 @@ function MainContent() {
     });
   };
 
-  const handleLaunchPeripheral = (field: PeripheralField) => {
+  const handleLaunchPeripheral = (field: BlinkField) => {
     requestFullScreenSafe();
     updateQueryParams({
       page: null,
@@ -1863,7 +1867,11 @@ function MainContent() {
     );
   const normalPrescribedCount = prescribedIn(GAME_FAMILIES);
   const pediatricPrescribedCount = prescribedIn(PEDIATRIC_GAME_FAMILIES);
-  const totalPrescribedCount = normalPrescribedCount + pediatricPrescribedCount;
+  // A game listed in both groups is one assigned game.
+  const pediatricOnlyIds = pediatricOnlyModuleIds();
+  const totalPrescribedCount =
+    normalPrescribedCount +
+    Array.from(pediatricOnlyIds).filter((id) => canPlayUiModule(CATALOG_TO_UI_MODULE[id as TherapyModuleId])).length;
   const todayKey = calendarDayKey(new Date().toISOString(), resolvedTimeZone());
   const homePlanItems: HomePlanItem[] = MODULE_CARDS.filter((card) => canPlayUiModule(card.uiId)).map((card) => {
     const catalogId = UI_MODULE_TO_CATALOG[card.uiId] ?? card.uiId;
@@ -1925,7 +1933,7 @@ function MainContent() {
         gameId: selectedCatalogId,
         levelId: id,
         timeZone: resolvedTimeZone(),
-        rows: matching,
+        rows: latestPeripheralStyleOnly(matching),
       }),
     );
   };
@@ -2080,6 +2088,7 @@ function MainContent() {
                     { id: 'analytics', label: 'Analytics', icon: AnalyticsIcon, active: view === 'analytics', onClick: navigateToAnalytics },
                     { id: 'activities', label: 'Activities', icon: CheckCheckIcon, active: view === 'activities', onClick: () => openWorkspace('activities') },
                     { id: 'history', label: 'Sessions', icon: HistoryIcon, active: view === 'history', onClick: () => openWorkspace('history') },
+                    { id: 'records', label: 'Hospital records', icon: CheckCheckIcon, active: false, onClick: () => router.push('/my-records') },
                   ],
                 },
                 {
@@ -2639,7 +2648,7 @@ function MainContent() {
               {selectedModule === 'pursuit' && 'Select a movement pattern to begin'}
               {selectedModule === 'mobile_target' && 'Select an exercise mode to begin'}
               {selectedModule === 'geoboard' && 'Select a board to begin'}
-              {selectedModule === 'peripheral' && 'Select a visual field · designed for landscape'}
+              {selectedModule === 'peripheral' && 'Choose where the blinks appear · played with the screen sideways'}
               {selectedModule === 'number_search' && 'Find digits in a crowded letter field'}
               {selectedModule === 'pattern_match' && 'Hold a code — tap every exact match'}
               {selectedModule === 'location_memory' && 'Explore the grid, then find each number from memory'}
@@ -2780,7 +2789,7 @@ function MainContent() {
             <main className="grid content-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 px-4 sm:px-8 py-4 max-w-6xl mx-auto w-full">
               {MODULE_LEVELS.peripheral_view.map((level) =>
                 isLevelAllowed('peripheral', level.id)
-                  ? renderLevelTile(level.name, level.id, () => handleLaunchPeripheral(level.id as PeripheralField))
+                  ? renderLevelTile(level.name, level.id, () => handleLaunchPeripheral(level.id as BlinkField))
                   : null,
               )}
               {MODULE_LEVELS.peripheral_view.every((level) => !isLevelAllowed('peripheral', level.id)) && (
@@ -2943,7 +2952,12 @@ function MainContent() {
       )}
 
       {view === 'play_peripheral_view' && canPlayUiModule('peripheral') && isLevelAllowed('peripheral', peripheralField) && (
-        <PeripheralViewGame field={peripheralField} onExit={handleExitGame} />
+        // <PeripheralViewGame field={peripheralField} onExit={handleExitGame} />
+        <PeripheralBlinkGame
+          field={peripheralField}
+          pediatric={selectedFamily === 'young_look'}
+          onExit={handleExitGame}
+        />
       )}
 
       {view === 'play_number_search' && canPlayUiModule('number_search') && isLevelAllowed('number_search', 'standard') && (

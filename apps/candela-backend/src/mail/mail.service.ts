@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
 import nodemailer, { Transporter } from 'nodemailer';
 
 export type MailPayload = {
@@ -7,6 +8,7 @@ export type MailPayload = {
   subject: string;
   text: string;
   html: string;
+  replyTo?: string;
 };
 
 /**
@@ -40,9 +42,12 @@ export class MailService {
       await transporter.sendMail({
         from: this.fromAddress(),
         to: payload.to,
+        replyTo: payload.replyTo,
         subject: payload.subject,
         text: payload.text,
         html: payload.html,
+        // Stops mail apps grouping repeats of one email and hiding the newer one as a duplicate.
+        headers: { 'X-Entity-Ref-ID': randomUUID() },
       });
       return true;
     } catch (err) {

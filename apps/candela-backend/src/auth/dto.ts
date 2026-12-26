@@ -27,8 +27,6 @@ export class SignupDto {
   password: string;
 }
 
-export class CreateAccountDto extends SignupDto {}
-
 /** Doctor-created patient — optional password activates immediately; omit → invitation email. */
 export class CreatePatientDto {
   @Trim()
@@ -49,6 +47,9 @@ export class CreatePatientDto {
   @MinLength(8)
   password?: string;
 }
+
+/** Same shape for doctors: omit the password and they set their own from the email. */
+export class CreateAccountDto extends CreatePatientDto {}
 
 export class AcceptPatientInvitationDto {
   @IsString()

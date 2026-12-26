@@ -5,9 +5,11 @@ export type AdminDoctorSummary = DoctorSummary & {
   organizationMembershipJoinedAt?: string;
   organizationMembershipEndedAt?: string | null;
   organizationMembershipNeedsReview?: boolean;
+  /** The doctor has not set a password or signed in with Google yet. */
+  invitationPending?: boolean;
 };
 
-export const ADMIN_SECTIONS = ['overview', 'doctors', 'patients', 'transfers', 'organization'] as const;
+export const ADMIN_SECTIONS = ['overview', 'doctors', 'patients', 'transfers', 'devices', 'organization'] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
 export function initials(name: string): string {

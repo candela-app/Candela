@@ -1,6 +1,7 @@
 import { calendarDayKey, calendarMonthKey, shiftUtcDateKey } from './game-session';
 import { ALL_MODULE_IDS, GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId } from './game-registry';
 import { buildLevelAnalytics, type LevelAnalytics, type LevelContextMatch, type LevelDailyPoint } from './level-analytics';
+import { latestPeripheralStyleOnly } from './peripheral-blink-logic';
 import { round1 } from './session-metrics';
 import type { SessionDetail } from './session-detail';
 
@@ -436,7 +437,12 @@ export function buildPatientOverview(
         gameId,
         levelId,
         levelRows,
-        buildLevelAnalytics({ gameId, levelId, timeZone: options.timeZone, rows: levelRows }),
+        buildLevelAnalytics({
+          gameId,
+          levelId,
+          timeZone: options.timeZone,
+          rows: latestPeripheralStyleOnly(levelRows),
+        }),
       ),
     );
     if (unrecorded.length > 0) levels.push(unrecordedLevel(gameId, unrecorded));

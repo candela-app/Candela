@@ -50,7 +50,7 @@ export const GAME_CATALOG: Record<TherapyModuleId, GameRegistryEntry> = {
   peripheral_view: {
     id: 'peripheral_view',
     name: 'Peripheral View',
-    description: 'Hex-hive peripheral field awareness — pop A–Z stimuli on left, right, or both sides.',
+    description: 'Side-vision practice. Notice cues on the left, center, right, or both sides while looking at the center.',
     supportedDevices: ['mobile', 'tablet', 'tv'],
     recommendedDevices: ['tablet', 'tv'],
   },
@@ -190,6 +190,7 @@ export const MODULE_LEVELS: Record<TherapyModuleId, GameLevelDef[]> = {
   ],
   peripheral_view: [
     { id: 'left', name: 'Left Field' },
+    { id: 'center', name: 'Center Field' },
     { id: 'right', name: 'Right Field' },
     { id: 'both', name: 'Both Fields' },
   ],
@@ -302,10 +303,27 @@ export const GAME_FAMILIES: GameFamily[] = [
 ];
 
 /**
- * Pediatric prescription families. Add a GameFamily here when its modules are in the catalog.
- * The doctor prescription tab reads this list and stays empty until then.
+ * Pediatric prescription families. A game may be listed here and in the standard
+ * families: it is one game with one assignment, shown in both places.
  */
-export const PEDIATRIC_GAME_FAMILIES: GameFamily[] = [];
+export const PEDIATRIC_GAME_FAMILIES: GameFamily[] = [
+  {
+    id: 'young_look',
+    title: 'Look & Notice',
+    body: 'Notice things to the side. No reading needed',
+    accent: '#7C3AED',
+    bar: '#A78BFA',
+    moduleIds: ['peripheral_view'],
+  },
+];
+
+/** Games found only in the pediatric families. Shared games count once, as standard. */
+export function pediatricOnlyModuleIds(): Set<string> {
+  const standard = new Set<string>(GAME_FAMILIES.flatMap((family) => family.moduleIds));
+  return new Set<string>(
+    PEDIATRIC_GAME_FAMILIES.flatMap((family) => family.moduleIds).filter((id) => !standard.has(id)),
+  );
+}
 
 function allGameFamilies(): GameFamily[] {
   return [...GAME_FAMILIES, ...PEDIATRIC_GAME_FAMILIES];

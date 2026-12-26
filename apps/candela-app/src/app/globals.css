@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@300;400;500;600;700&family=Montserrat:wght@100..900&family=Poppins:wght@100..900&family=Open+Sans:wght@300..800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -16,8 +14,9 @@
   --shell-blue: #2563EB;
   --shell-red: #DC2626;
   --bg-wheel: #000000;
-  --font-main: 'Poppins', system-ui, sans-serif;
-  --font-display: 'Poppins', system-ui, sans-serif;
+  /* --font-poppins is the copy of Poppins served by the app itself (layout.tsx). */
+  --font-main: var(--font-poppins), system-ui, sans-serif;
+  --font-display: var(--font-poppins), system-ui, sans-serif;
   --heading: 50px;
 }
 
@@ -29,7 +28,7 @@ html, body {
   overflow-x: clip;
   overscroll-behavior-y: none;
   background-color: var(--bg-main);
-  font-family: 'Poppins', var(--font-main), system-ui, sans-serif;
+  font-family: var(--font-main);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

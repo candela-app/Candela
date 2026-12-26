@@ -21,7 +21,7 @@
      - [5. Gaze Hold / Look Pursuit (`computer_vision`)](#5-gaze-hold--look-pursuit-computer_vision)
    - [Look Jumps Family](#73-look-jumps-family)
      - [6. Crowded Search (`number_search`)](#6-crowded-search-number_search)
-     - [7. Hex-Hive Peripheral View (`peripheral_view`)](#7-hex-hive-peripheral-view-peripheral_view)
+     - [7. Peripheral View (`peripheral_view`)](#7-peripheral-view-peripheral_view)
    - [Glimpse Hold Family](#74-glimpse-hold-family)
      - [8. Hold the Code (`pattern_match`)](#8-hold-the-code-pattern_match)
      - [9. Location Memory & Match Pairs (`location_memory`)](#9-location-memory--match-pairs-location_memory)
@@ -398,22 +398,31 @@ This guarantees monotonic incrementing of `session_number` per patient without r
 
 ---
 
-#### 7. Hex-Hive Peripheral View (`peripheral_view`)
-- **Module ID:** `peripheral_view` | **Family:** `look_jumps` | **CTA Color:** `#818CF8` (Ink: `#0F172A`)
-- **Recommended Devices:** Tablet, TV.
-- **Clinical Intent:** Peripheral field awareness, hemianopia rehabilitation, and parafoveal stimulus detection.
-- **Catalog Levels:**
-  1. `left`: Stimuli presented exclusively in the Left visual hemifield.
-  2. `right`: Stimuli presented exclusively in the Right visual hemifield.
-  3. `both`: Stimuli randomly distributed across Both visual hemifields.
-- **Core Rules & Flow:**
-  1. **Fixation Anchor:** A bright central fixation marker (white glowing triangle) anchors foveal gaze at the screen center.
-  2. A hexagonal tessellation grid (axial coordinates $q, r$) radiates outwards.
-  3. Letters (A–Z) flash inside peripheral hex cells.
-  4. **Central Deadzone:** Hex cells within $2\%$ of center are suppressed to guarantee peripheral eccentricity.
-  5. **Batches & Timeouts:** Each session presents 4–10 batches. Each batch presents 2–12 peripheral stimuli (device tiered).
-  6. Per-target response timeout: Configurable 0 (off), 4s, 5s, or 6s.
-  7. Every trial logs: `batchIndex`, `targetLetter`, `outcome` (`correct` | `wrong` | `timeout` | `miss`), `reactionMs`, and `atMs`.
+#### 7. Peripheral View (`peripheral_view`)
+- **Module ID:** `peripheral_view` | **Families:** `look_jumps` (standard) and `young_look` (pediatric). One game and one assignment, shown in both groups.
+- **Recommended Devices:** Tablet, TV. Landscape only.
+- **Clinical Intent:** Practises noticing things to the side while looking at the center. It does not claim to restore lost vision.
+- **Versions:** the website plays the **blink** version. The phone app still plays the older **letter** version (hexagons, A–Z). `PeripheralViewGame.tsx` is kept in the website code but switched off.
+- **Catalog Levels:** the screen is split into three equal parts.
+  1. `left`: blinks only in the left third.
+  2. `center`: blinks only in the middle third, around the center mark. Website only.
+  3. `right`: blinks only in the right third.
+  4. `both`: left and right thirds, mixed.
+- **Core Rules & Flow (blink version):**
+  1. The player looks at a center mark. For `left` and `right` it can sit at the far side of the screen for a wider reach.
+  2. After a random quiet wait of 1–2.8 s, one triangle blinks and **keeps blinking until it is tapped**. The honeycomb it belongs to is not drawn. Both are settings: *Blinking* (until tapped, or a set number) and *Triangle outlines* (hidden or shown).
+  3. The player taps it. The triangle, or the place of one sharing an edge with it, counts. A tap elsewhere is a wrong tap and the blinking goes on. With a set number of blinks, a tap elsewhere ends the round and no tap within 3 s is a missed blink.
+  4. Every side and distance (near, middle, far) gets an equal share of blinks.
+  5. **Center checks:** about one extra round per six blinks turns the center mark into a star, which the player taps.
+  6. **No-blink rounds:** about one extra round per ten blinks shows nothing. A tap there, or during a wait, is a tap with no blink.
+  7. A pause, a hidden tab, or a turned phone replays the current round.
+- **Difficulty (starting values, to be confirmed by a vision specialist):** Gentle (250 ms, near and middle; three blinks when the number is set), Standard (500 ms), Challenge (250 ms, middle and far), Adaptive (800 down to 100 ms: shorter after two hits, longer after a miss; when blinking until tapped, a hit is a tap within two blinks with no wrong tap).
+- **Blink sound (can be switched off):** one soft tone per blink, the same for every place on the screen. It also plays in no-blink rounds, so a tap must come from seeing the blink. Whether it was on is saved with the session, and sessions with and without it are not treated as the same setup.
+- **Vibration (Android only, can be switched off):** one short buzz for a hit, a double pulse for a wrong place, a quick double tap for a tap with no blink, and one soft buzz for a missed blink. The blink, the star, and no-blink rounds never vibrate, so they give no hint.
+- **Safety:** never more than two blinks a second, and a warning before the start for people affected by flashing lights.
+- **Limits:** near and far are places on the screen, not degrees of visual angle, because viewing distance is not measured. The game cannot see where the eyes point; the center checks are only an indirect sign.
+- **Every blink logs:** `round`, `zone`, `ring`, `blinkMs`, `blinksShown` (blinks up to the tap, counting the first), `wrongTaps`, `outcome` (`correct` | `wrong` | `timeout`), `reactionMs`, `tapOffset` (in triangle sides), `atMs`.
+- **Old sessions:** letter sessions stay saved. A chart shows only the version played most recently, because the two practise different skills.
 
 ---
 
@@ -552,7 +561,7 @@ This guarantees monotonic incrementing of `session_number` per patient without r
 | **Pursuit** | Click on moving target | Touch interception | Gamepad joystick tracking |
 | **Gaze Hold** | WebEyeTrack / MediaPipe | ML Kit Face Mesh front camera | Remote eye tracker / USB cam |
 | **Crowded Search** | Click on glyph | Direct finger tap | D-pad grid navigation |
-| **Hex Peripheral** | Keyboard space / Click | Tap left/right screen zones | Left/Right remote buttons |
+| **Peripheral View** | Click where the blink was | Tap where the blink was | Not built |
 | **Hold the Code** | Click card in grid | Direct card tap | D-Pad navigation with focus |
 | **Location Memory**| Click grid cells | Direct cell tap | 2D D-Pad grid selector |
 | **Direction Sense**| Click multiple-choice | Tap choice card | 1-2-3-4 remote number keys |

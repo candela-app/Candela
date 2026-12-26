@@ -35,6 +35,7 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 | `JWT_ACCESS_SECRET` | Yes | Access JWT signing secret |
 | `JWT_REFRESH_SECRET` | Recommended | Refresh-related secret where used |
 | `FRONTEND_URL` | Yes | Web origin for CORS and email links |
+| `MAIL_LINK_BASE_URL` | No | Website address for email links, when it differs from `FRONTEND_URL`. Useful on a developer machine, where `localhost` links do not open on other devices |
 | `ADMIN_1_EMAIL` / `ADMIN_1_PASSWORD` / `ADMIN_1_NAME` | Seed | First admin; `ADMIN_2_*` optional |
 | `ORG_ADMIN_PASSWORD` | No | Creates the Test Hospital admin if missing. Existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | No | `true` only when rotating seeded passwords |
@@ -42,9 +43,10 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | If smtp | Brevo: `smtp-relay.brevo.com`, `2525`, the SMTP login and an SMTP key |
 | `SMTP_SECURE` | No | `false` for Brevo on 2525; `true` for port 465 |
 | `MAIL_FROM` | No | Sender people see. Must be verified in Brevo. Set it: the default, `SMTP_USER`, is only a login |
+| `CONTACT_INBOX_EMAIL` | No | Inbox that receives messages from the Contact us page. `MAIL_FROM` is used when it is not set |
 | `DOC_ID_REQUEST_TTL_HOURS` | No | Default 48 |
 | `PASSWORD_RESET_TTL_HOURS` | No | Default 1 |
-| `PATIENT_INVITATION_TTL_HOURS` | No | Default 72 |
+| `PATIENT_INVITATION_TTL_HOURS` | No | Default 72. Used for patient and doctor invitations |
 | `ORG_INVITE_TTL_HOURS` | No | Default 72 |
 | `GOOGLE_INVITATION_ACCEPT_TTL_MINUTES` | No | Default 15 |
 | `GOOGLE_CLIENT_ID_WEB` | Google | Web OAuth client ID |

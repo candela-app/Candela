@@ -22,6 +22,7 @@ const FAMILY_ICONS: Record<TherapyFamilyId, React.ComponentType<{ className?: st
   spin_field: RotatoryIcon,
   tap_timing: TargetIcon,
   look_jumps: PeripheralIcon,
+  young_look: PeripheralIcon,
   glimpse_hold: SearchIcon,
   trace_build: BeePathIcon,
 };

@@ -1,0 +1,313 @@
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.field {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* No transition: the blink must switch on and off at once. */
+.blink {
+  opacity: 0;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+.barButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menuButton {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hint {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 34px;
+  text-align: center;
+  background: #06070d;
+  color: #fff;
+}
+
+.gate h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.gate p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.gate button {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 21px;
+  border-radius: 999px;
+  border: 1px solid #475569;
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.safety {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #94a3b8;
+}
+
+/* Settings */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px;
+  background: rgba(3, 7, 18, 0.8);
+}
+
+.panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100dvh - 26px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+  border: 1px solid #1f2937;
+  background: #111827;
+  color: #e5e7eb;
+  overflow: hidden;
+}
+
+.panelHead,
+.panelFoot {
+  padding: 16px 21px;
+  flex-shrink: 0;
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.panelHead p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color-scheme: dark;
+  padding: 0 21px 21px;
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  border-radius: 13px;
+  border: 1px solid #1f2937;
+}
+
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #9ca3af;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.choicesWide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 13px;
+  border: 1px solid #374151;
+  background: #1f2937;
+  color: #e5e7eb;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: #818cf8;
+  background: #312e81;
+  color: #fff;
+}
+
+.choice span {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: #cbd5e1;
+}
+
+.choice:focus-visible,
+.menuButton:focus-visible,
+.panelFoot button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.panelFoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #1f2937;
+}
+
+.panelFoot p {
+  margin: 0 auto 0 0;
+  font-size: 13px;
+  color: #fcd34d;
+}
+
+.cancel,
+.apply {
+  min-height: 44px;
+  padding: 0 21px;
+  border-radius: 999px;
+  border: 1px solid #374151;
+  background: transparent;
+  color: #e5e7eb;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.apply {
+  border-color: #818cf8;
+  background: #818cf8;
+  color: #0f172a;
+}
+
+/* The body scrolls. Without this the preview is squeezed flat instead. */
+.panelBody > * {
+  flex-shrink: 0;
+}
+
+/* A phone on its side: leave most of the height to the choices. */
+@media (max-height: 480px) {
+  .panelHead,
+  .panelFoot {
+    padding: 8px 16px;
+  }
+
+  .panelHead {
+    display: flex;
+    align-items: baseline;
+    gap: 13px;
+  }
+
+  .panelHead h2 {
+    font-size: 16px;
+  }
+
+  .preview {
+    max-height: 110px;
+  }
+}

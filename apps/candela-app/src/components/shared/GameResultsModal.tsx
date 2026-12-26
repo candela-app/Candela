@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toPng } from 'html-to-image';
-import { SessionResultData, exportSessionCSV, startResultsCelebrationAudio, ClinicalLookBadge, isRotatorySessionResult, isMobileTargetSessionResult, formatReactionMsFromSec, parentSummaryCells, pursuitPatternName, sessionErrorCounts } from '@candela/shared';
+import { SessionResultData, exportSessionCSV, startResultsCelebrationAudio, ClinicalLookBadge, isRotatorySessionResult, isMobileTargetSessionResult, isPeripheralBlinkSessionResult, summarizeBlinkTrials, averageBlinks, formatReactionMsFromSec, parentSummaryCells, pursuitPatternName, sessionErrorCounts } from '@candela/shared';
 import { playApplauseClip, preloadApplauseClip, stopApplauseClip } from '@/lib/applause';
 import { useSavedSessionNumber } from '@/lib/use-saved-session-number';
+import { PeripheralBlinkMap } from '../peripheralViewModule/PeripheralBlinkMap';
 import { ResultsConfetti } from './ResultsConfetti';
 
 interface GameResultsModalProps {
@@ -54,6 +55,7 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
   const isGeoboard = 'boardId' in beeData && 'leftHalfAccuracy' in beeData;
   const isRotatory = isRotatorySessionResult(data);
   const rotatory = isRotatory ? data : null;
+  const blink = isPeripheralBlinkSessionResult(data) ? data : null;
   const mobileTarget = isMobileTargetSessionResult(data) ? data : null;
 
   const currentRound =
@@ -581,6 +583,36 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
           </div>
         )}
 
+        {blink && (
+          <div className="rounded-2xl border border-indigo-400/25 bg-indigo-950/20 p-4 mb-5 relative z-10 flex flex-col gap-4">
+            <PeripheralBlinkMap spots={summarizeBlinkTrials(blink.trials, blink.untilTapped).spots} tone="dark" />
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] text-gray-300">
+              {[
+                ['Center checks passed', `${blink.centerChecksPassed} of ${blink.centerChecksShown}`],
+                ['Taps with no blink', String(blink.falseTaps)],
+                blink.untilTapped
+                  ? [
+                      'Average blinks before the tap',
+                      String(averageBlinks(blink.trials.map((trial) => trial.blinksShown)) ?? '–'),
+                    ]
+                  : [
+                      'Shortest blink caught reliably',
+                      blink.shortestReliableMs == null ? 'Not enough hits yet' : `${blink.shortestReliableMs} ms`,
+                    ],
+                ['Difficulty', blink.speed],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3 rounded-xl bg-slate-900/60 px-3 py-2">
+                  <dt>{label}</dt>
+                  <dd className="whitespace-nowrap font-semibold text-white tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[12px] leading-relaxed text-gray-400">
+              Near and far are places on this screen, not measured angles. Compare sessions played on a similar screen.
+            </p>
+          </div>
+        )}
+
         {mobileTarget && (
           <div className="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-4 mb-5 relative z-10 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -658,11 +690,11 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
                 Wrong taps {errors.wrongTaps}
               </span>
               <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-300">
-                Misses {errors.misses}
+                {blink ? 'Taps with no blink' : 'Misses'} {errors.misses}
               </span>
               {errors.timeouts > 0 && (
                 <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-bold text-sky-300">
-                  Timeouts {errors.timeouts}
+                  {blink ? 'Blinks missed' : 'Timeouts'} {errors.timeouts}
                 </span>
               )}
             </div>

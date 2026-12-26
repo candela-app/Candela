@@ -72,7 +72,7 @@ export const MODULE_CARDS: ModuleCard[] = [
   {
     uiId: 'peripheral',
     title: 'Peripheral View',
-    body: 'Hex-hive peripheral field awareness — left, right, or both',
+    body: 'Notice blinks at the side while you look at the center',
     badge: 'Landscape only',
     accent: '#4338CA',
     bar: '#818CF8',

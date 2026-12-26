@@ -1,0 +1,244 @@
+/* Shares its colours, type and buttons with the landing page. */
+.shell {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 55% 60% at 12% 30%, rgb(37 99 235 / 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 92% 75%, rgb(6 182 212 / 0.12), transparent 70%),
+    var(--night);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 21px;
+}
+
+.logo {
+  width: auto;
+  height: 48px;
+  margin-left: -34px;
+}
+
+.headerLink {
+  border-radius: 13px;
+  padding: 8px 13px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.headerLink:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.main {
+  display: grid;
+  flex: 1;
+  gap: 34px;
+  align-content: start;
+  padding-block: 34px 55px;
+}
+
+.notes {
+  margin-top: 34px;
+}
+
+.notes > div {
+  border-top: 1px solid var(--line);
+  padding-block: 21px;
+}
+
+.notes dt {
+  font-weight: 700;
+}
+
+.notes dd {
+  max-width: 46ch;
+  margin-top: 5px;
+  line-height: var(--phi);
+  color: var(--body);
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: var(--surface);
+  padding: 21px;
+}
+
+.card form {
+  display: grid;
+  gap: 21px;
+}
+
+.pair {
+  display: grid;
+  gap: 21px;
+}
+
+.card label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.card :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid #64748b;
+  border-radius: 13px;
+  background: #030917;
+  padding: 13px;
+  font: inherit;
+  color: #fff;
+  color-scheme: dark;
+}
+
+.card textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.card :is(input, select, textarea):hover {
+  border-color: var(--muted);
+}
+
+.card :is(input, select, textarea):focus-visible {
+  border-color: var(--sky);
+  outline: 3px solid rgb(147 197 253 / 0.45);
+  outline-offset: 0;
+}
+
+.card [aria-invalid='true'] {
+  border-color: #fca5a5;
+}
+
+.error,
+.failure {
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+
+.failure {
+  border: 1px solid rgb(252 165 165 / 0.5);
+  border-radius: 13px;
+  background: rgb(239 68 68 / 0.12);
+  padding: 13px;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  line-height: var(--phi);
+  color: var(--body);
+}
+
+/* Kept off screen rather than hidden, because form fillers skip hidden fields. */
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px 21px;
+}
+
+.actions .hint {
+  margin-top: 0;
+}
+
+.actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.sent {
+  display: flex;
+  min-height: 377px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.sentLight {
+  width: 34px;
+  height: 34px;
+  margin: 8px;
+  border-radius: 50%;
+  background: var(--target);
+  box-shadow: 0 0 0 8px rgb(52 211 153 / 0.2);
+}
+
+.sent h2 {
+  margin-top: 21px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  outline: none;
+}
+
+.sent p {
+  max-width: 46ch;
+  margin-block: 13px 34px;
+  line-height: var(--phi);
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+
+.sent strong {
+  color: #fff;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 13px 34px;
+  border-top: 1px solid var(--line);
+  padding-block: 21px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.footer nav {
+  display: flex;
+  gap: 21px;
+}
+
+.footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 34px;
+  }
+
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+    gap: 55px;
+    align-items: start;
+  }
+}

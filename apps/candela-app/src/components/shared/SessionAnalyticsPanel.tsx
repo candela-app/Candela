@@ -21,11 +21,13 @@ import {
   formatPlotAxisName,
   formatPlotTick,
   formatPlotTooltip,
+  latestPeripheralStyleOnly,
   levelsForTherapyModule,
   resolvedTimeZone,
   shouldDrawPlotTick,
   plotPointsForScale,
   formatDoctorDetail,
+  peripheralBlinkSpots,
   formatPatientSummary,
   formatReportSeconds,
   formatSessionReport,
@@ -49,6 +51,7 @@ import {
   type StoredGameSession,
   type TherapyModuleId,
 } from '@candela/shared';
+import { PeripheralBlinkMap } from '../peripheralViewModule/PeripheralBlinkMap';
 import { listMyGameSessionOverview, listPatientGameSessionOverview, type StoredGameSessionRecord } from '@/lib/api';
 
 export function toStored(row: StoredGameSessionRecord): StoredGameSession {
@@ -451,6 +454,7 @@ export function DoctorSessionList({
                       {line.label}: {line.value}
                     </p>
                   ))}
+                  <PeripheralBlinkMap spots={peripheralBlinkSpots(rows[index]?.detail)} tone="light" />
                 </div>
               ) : null}
             </li>
@@ -713,7 +717,7 @@ export function SessionAnalyticsPanel({
     };
   }, [patientId, activeGameId, activeLevelId, from, to, requestKey, timeZone]);
 
-  const stored = useMemo(() => (activeGameId ? rows.map(toStored) : []), [rows, activeGameId]);
+  const stored = useMemo(() => (activeGameId ? latestPeripheralStyleOnly(rows.map(toStored)) : []), [rows, activeGameId]);
   const analytics = useMemo(
     () => buildGameSessionAnalytics(stored, { timeZone }),
     [stored, timeZone],

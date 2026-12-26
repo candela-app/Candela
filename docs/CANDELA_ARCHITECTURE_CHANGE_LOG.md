@@ -1,5 +1,55 @@
 # Candela Architecture Change Log
 
+## Entry 006 — Hospital admin panel, membership lifecycle, account security, retained history, live email
+
+**Date:** 2026-12-24  
+**Status:** Implementation completed (unit tests, PostgreSQL integration tests, browser checks). Accepting an "Invite back" invitation from its emailed link, and patient invitation and DocID emails, still need a live check.
+
+### Problem
+
+A hospital admin could not pause a doctor quickly, could edit a doctor's global account, and had no clear panel. Signing out left a copied access token usable, nothing slowed password guessing, and deleting a doctor or organisation erased history.
+
+### Hospital admin panel
+
+- `/admin` is a sidebar dashboard: Overview, Doctors, Patients, Transfers, Organisation profile.
+- Doctors own their identity. `PATCH /api/admin/doctors/:id` is always refused; doctors change their own details.
+
+### Membership lifecycle
+
+- **Suspend** is allowed while patients remain. Access stops at once, patients stay listed under the doctor, and they can be transferred away.
+- **End** still returns 409 until every patient is transferred. Ended rows are never reopened.
+- **Invite back** sends an organisation invitation. Accepting it creates a new membership row.
+- `GET /api/organizations/:id/memberships` is hospital admin only. An emergency reason does not unlock it for a Super Admin.
+
+### Sessions and passwords
+
+- Access tokens carry `sv` (account session version) and `sid` (session). Changing or resetting a password raises `sv` and closes every session; signing out revokes one `sid`.
+- `POST /api/auth/change-password` for doctors. The web and mobile forms are built but not released.
+- Failed logins over 15 minutes: 10 per account and address, 50 per account, 200 per address, then 429 with `Retry-After`. In memory, single instance.
+
+### History
+
+- New tables: `organization_audit_logs`, `patient_assignment_history`, `platform_audit_logs`, `admin_operations` (foundation only, no caller yet).
+- Membership and DocID history keep their ids when a doctor or organisation is deleted.
+- Deleting a doctor (Super Admin only) leaves their patients unassigned and ends open memberships.
+
+### Other rules
+
+- Uploads are checked by image content. Malformed ids and whitespace-only names return 400.
+- The Test Hospital admin is created only from `ORG_ADMIN_PASSWORD` and is not reset on restart.
+- Email goes out through Brevo SMTP. See [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md).
+
+### Schema
+
+Migrations `1801000000000` to `1809000000000`.
+
+### Not built
+
+- Moving a patient without their confirmation, and bulk reassignment.
+- Screens to read the audit and history tables.
+
+---
+
 ## Entry 005 — Documentation consolidation (post-hardening)
 
 **Date:** 2026-11-15  

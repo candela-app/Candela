@@ -1,10 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { Repository } from 'typeorm';
 import { EmergencyAuditLog } from '../entities/emergency-audit-log.entity';
 import { User } from '../entities/user.entity';
 import { MailService } from '../mail/mail.service';
+import { renderMail } from '../mail/mail-template';
 
 export type EmergencyAuditInput = {
   actor: User;
@@ -29,6 +31,7 @@ export class EmergencyAuditService {
     private readonly logs: Repository<EmergencyAuditLog>,
     @InjectRepository(User) private readonly users: Repository<User>,
     @Inject(MailService) private readonly mail: MailService,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
 
   async record(input: EmergencyAuditInput): Promise<EmergencyAuditLog> {
@@ -73,35 +76,24 @@ export class EmergencyAuditService {
       try {
         await this.mail.send({
           to: admin.email,
-          subject: 'Candela emergency intervention notice',
-          text: [
-            `Hello ${admin.name},`,
-            '',
-            'A Candela Super Administrator performed an emergency intervention that may affect your organisation.',
-            `Action category: ${action}`,
-            `Reference: ${auditId}`,
-            '',
-            'No clinical session details are included in this notice. Contact Candela support if you need a review.',
-          ].join('\n'),
-          html: [
-            `<p>Hello ${escapeHtml(admin.name)},</p>`,
-            `<p>A Candela Super Administrator performed an emergency intervention that may affect your organisation.</p>`,
-            `<p><strong>Action category:</strong> ${escapeHtml(action)}<br/>`,
-            `<strong>Reference:</strong> ${escapeHtml(auditId)}</p>`,
-            `<p>No clinical session details are included in this notice.</p>`,
-          ].join(''),
+          subject: 'Kandela emergency intervention notice',
+          ...renderMail(this.config, {
+            preview: 'A platform administrator made a change that may affect your organisation.',
+            heading: 'Emergency intervention notice',
+            greeting: `Hello ${admin.name},`,
+            paragraphs: [
+              'A Kandela Super Administrator performed an emergency intervention that may affect your organisation.',
+            ],
+            details: [
+              { label: 'Action', value: action },
+              { label: 'Reference', value: auditId },
+            ],
+            notes: ['No clinical session details are included. Contact Kandela support if you need a review.'],
+          }),
         });
       } catch {
         // Notification failure must not roll back the audited action.
       }
     }
   }
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

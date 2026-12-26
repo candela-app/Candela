@@ -32,6 +32,7 @@ import { DoctorProfile } from '../entities/doctor-profile.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { User } from '../entities/user.entity';
 import { MailService } from '../mail/mail.service';
+import { mailLink, renderMail } from '../mail/mail-template';
 import { MembershipsService } from '../memberships/memberships.service';
 import { resolveFirstAssociationOrganizationId } from '../memberships/patient-organization';
 
@@ -360,9 +361,8 @@ export class DocIdService {
     });
     if (resend.expired) throw new GoneException('Your pending request has expired. Please submit a new request.');
     const recipientRole = resend.recipientRole;
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/$/, '');
-    const confirmUrl = `${frontendUrl}/docid/confirm?token=${rawToken}`;
-    const rejectUrl = `${frontendUrl}/docid/reject?token=${rawToken}`;
+    const confirmUrl = mailLink(this.config, '/docid/confirm', rawToken);
+    const rejectUrl = mailLink(this.config, '/docid/reject', rawToken);
     const mail = this.buildMail({
       source: resend.source,
       recipientRole,
@@ -721,12 +721,8 @@ export class DocIdService {
       };
     });
 
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(
-      /\/$/,
-      '',
-    );
-    const confirmUrl = `${frontendUrl}/docid/confirm?token=${rawToken}`;
-    const rejectUrl = `${frontendUrl}/docid/reject?token=${rawToken}`;
+    const confirmUrl = mailLink(this.config, '/docid/confirm', rawToken);
+    const rejectUrl = mailLink(this.config, '/docid/reject', rawToken);
     const mail = this.buildMail({
       source,
       recipientRole,
@@ -1008,71 +1004,49 @@ export class DocIdService {
       const subject = switching
         ? `Patient requests to switch to your clinic (DocID ${input.targetReferralCode})`
         : `Patient requests to join your clinic (DocID ${input.targetReferralCode})`;
-      const detail = switching
-        ? `${input.patientName} is currently on DocID ${input.fromReferralCode} and wants to switch to your DocID ${input.targetReferralCode}.`
-        : `${input.patientName} wants to attach to your DocID ${input.targetReferralCode}.`;
-      const text = [detail, `Confirm: ${input.confirmUrl}`, `Reject: ${input.rejectUrl}`].join('\n');
       return {
         subject,
-        text,
-        html: this.htmlShell(
-          subject,
-          `<p><strong>${escapeHtml(input.patientName)}</strong> ${
+        ...renderMail(this.config, {
+          preview: `${input.patientName} is waiting for your answer.`,
+          heading: switching ? 'A patient wants to switch to you' : 'A patient wants to join your clinic',
+          paragraphs: [
             switching
-              ? `is currently on DocID <strong>${escapeHtml(input.fromReferralCode || '')}</strong> and wants to switch to your DocID`
-              : 'wants to attach to your DocID'
-          } <strong>${escapeHtml(input.targetReferralCode)}</strong>.</p>
-           <p>If you confirm, they will appear on your patient list. You can then prescribe modules.</p>`,
-          input.confirmUrl,
-          input.rejectUrl,
-        ),
+              ? `${input.patientName} has asked to move from their current doctor to you.`
+              : `${input.patientName} has asked to be linked to you.`,
+            'If you confirm, they appear in your patient list and you can prescribe modules.',
+          ],
+          details: [
+            { label: 'Patient', value: input.patientName },
+            ...(switching ? [{ label: 'Current DocID', value: input.fromReferralCode ?? '' }] : []),
+            { label: 'Your DocID', value: input.targetReferralCode },
+          ],
+          action: { label: 'Confirm', url: input.confirmUrl },
+          secondaryAction: { label: 'Reject', url: input.rejectUrl },
+          notes: ['Nothing changes until you confirm.'],
+        }),
       };
     }
 
-    const fromBit = input.fromReferralCode
-      ? `from DocID ${input.fromReferralCode} to DocID ${input.targetReferralCode}`
-      : `to DocID ${input.targetReferralCode}`;
-    const subject = `Confirm doctor transfer to ${input.targetReferralCode}`;
-    const text = [
-      `An administrator requested transferring you ${fromBit} (Dr. ${input.doctorName}).`,
-      `Confirm: ${input.confirmUrl}`,
-      `Reject: ${input.rejectUrl}`,
-    ].join('\n');
     return {
-      subject,
-      text,
-      html: this.htmlShell(
-        subject,
-        `<p>An administrator requested transferring you <strong>${escapeHtml(fromBit)}</strong> (Dr. ${escapeHtml(input.doctorName)}).</p>
-         <p>Nothing changes until you confirm.</p>`,
-        input.confirmUrl,
-        input.rejectUrl,
-      ),
+      subject: `Confirm doctor transfer to ${input.targetReferralCode}`,
+      ...renderMail(this.config, {
+        preview: 'Your hospital has asked to change your doctor.',
+        heading: 'Confirm your new doctor',
+        greeting: `Hello ${input.patientName},`,
+        paragraphs: ['An administrator has asked to move your care to a different doctor.'],
+        details: [
+          { label: 'New doctor', value: `Dr. ${input.doctorName.trim().replace(/^dr\.?\s+/i, '')}` },
+          ...(input.fromReferralCode ? [{ label: 'Current DocID', value: input.fromReferralCode }] : []),
+          { label: 'New DocID', value: input.targetReferralCode },
+        ],
+        action: { label: 'Confirm', url: input.confirmUrl },
+        secondaryAction: { label: 'Reject', url: input.rejectUrl },
+        notes: ['Nothing changes until you confirm.'],
+      }),
     };
-  }
-
-  private htmlShell(title: string, body: string, confirmUrl: string, rejectUrl: string): string {
-    return `<!doctype html>
-<html><body style="font-family:sans-serif;line-height:1.5;color:#111;padding:24px">
-  <h2 style="margin:0 0 16px">${escapeHtml(title)}</h2>
-  ${body}
-  <p style="margin:24px 0">
-    <a href="${confirmUrl}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:700">Confirm</a>
-    <a href="${rejectUrl}" style="display:inline-block;margin-left:8px;background:#f3f4f6;color:#111;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:700">Reject</a>
-  </p>
-  <p style="font-size:12px;color:#6b7280">If the buttons do not work, copy these links:<br/>${escapeHtml(confirmUrl)}<br/>${escapeHtml(rejectUrl)}</p>
-</body></html>`;
   }
 }
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

@@ -29,31 +29,10 @@ export default function HomePage() {
     router.push(`/dashboard?${params.toString()}`);
   };
 
-  const openPatientFeature = (params: URLSearchParams) => {
-    if (!session) {
-      router.push('/login');
-      return;
-    }
-    if (session.user.role !== 'patient') {
-      router.push(roleHomePath(session.user.role));
-      return;
-    }
-    router.push(`/dashboard?${params.toString()}`);
-  };
-
   return (
     <HomePageContent
       onOpenDashboard={goToDashboard}
       onSelectFamily={selectFamily}
-      onOpenAIGaze={() =>
-        openPatientFeature(
-          new URLSearchParams({
-            therapy: 'vision',
-            family: 'tap_timing',
-            game: 'computer_vision',
-          }),
-        )
-      }
       isAuthenticated={Boolean(session)}
       authLoading={loading}
       userName={session?.user.name}

@@ -21,7 +21,7 @@ import { DoctorOverview } from '@/components/doctor/DoctorOverview';
 import { DoctorSidebar, type DoctorSection } from '@/components/doctor/DoctorSidebar';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ArrowRightIcon, PlusIcon, SearchIcon, UsersIcon, XIcon } from '@/components/icons/VectorIcons';
-import { FloatingLabelInput, FloatingLabelPasswordInput } from '@/components/ui/FloatingLabelInput';
+import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { DoctorAccountCard } from '@/components/profile/DoctorAccountCard';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -121,7 +121,6 @@ function DoctorDashboard() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
   const section = readSection(searchParams.get('section'));
@@ -254,7 +253,6 @@ function DoctorDashboard() {
     }
     setSaving(true);
     const patientName = name.trim();
-    const passwordValue = password.trim();
     try {
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(ORG_STORAGE_KEY, organizationId);
@@ -267,23 +265,14 @@ function DoctorDashboard() {
             name,
             phone,
             email,
-            ...(passwordValue ? { password: passwordValue } : {}),
           }),
         }),
       );
       setName('');
       setPhone('');
       setEmail('');
-      setPassword('');
       await Promise.allSettled([loadPatients(), loadSummary()]);
       setListTab('patients');
-      if (created.activated) {
-        toast.success(
-          `Patient ${patientName} created and activated. They can sign in with the password you set.`,
-        );
-        router.push(`/doctor/patients/${created.patient.id}`);
-        return;
-      }
       if (created.invitation?.emailSent) {
         toast.success(
           `Patient ${patientName} created. Invitation sent to ${created.patient.email} (expires ${new Date(created.invitation.expiresAt).toLocaleString('en-GB')}).`,
@@ -468,18 +457,8 @@ function DoctorDashboard() {
                         <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
                         <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
                         <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required scale="golden" />
-                        <FloatingLabelPasswordInput
-                          label="Password (optional)"
-                          value={password}
-                          onChange={setPassword}
-                          autoComplete="new-password"
-                          minLength={8}
-                          scale="golden"
-                        />
                         <p className="text-[12px] text-pretty text-[var(--doc-muted)]">
-                          {password.trim()
-                            ? 'Account activates immediately — no invitation email.'
-                            : 'Leave blank to email an invitation so the patient sets their own password.'}
+                          We email the patient a link to set their own password.
                         </p>
                         <button
                           type="submit"
@@ -488,9 +467,7 @@ function DoctorDashboard() {
                         >
                           {saving
                             ? 'Creating…'
-                            : password.trim()
-                              ? 'Create patient account'
-                              : 'Create patient & send invitation'}
+                            : 'Create patient & send invitation'}
                         </button>
                       </form>
                     </div>

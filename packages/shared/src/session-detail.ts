@@ -1,5 +1,20 @@
 import { ALPHABETS } from './constants';
 import type { RotatorySessionResultData, RotatoryTrialRecord } from './rotatory-logic';
+import {
+  BLINK_RINGS,
+  BLINK_ZONES,
+  averageBlinks,
+  blinkDifficulty,
+  isPeripheralBlinkSessionResult,
+  summarizeBlinkTrials,
+  type BlinkDifficulty,
+  type BlinkField,
+  type BlinkMarkPlace,
+  type BlinkRing,
+  type BlinkSpotSummary,
+  type BlinkZone,
+  type PeripheralBlinkSessionResultData,
+} from './peripheral-blink-logic';
 import type {
   BeeSessionResultData,
   DirectionSenseSessionResultData,
@@ -114,6 +129,16 @@ export interface GeoboardCompactTrial {
 export interface PeripheralCompactTrial {
   outcome: 'correct' | 'wrong' | 'timeout' | 'miss';
   reactionMs: DetailMeasure | null;
+  /** Blink version only. */
+  zone?: BlinkZone;
+  ring?: BlinkRing;
+  blinkMs?: DetailMeasure;
+  /** Blinks shown up to the tap, counting the first. */
+  blinksShown?: DetailMeasure;
+  /** Taps in another place before this blink was tapped. */
+  wrongTaps?: DetailMeasure;
+  /** Distance from the tap to the blink, in triangle sides. */
+  tapOffset?: DetailMeasure;
 }
 
 export interface BubbleChaseCompactSet {
@@ -184,9 +209,24 @@ export interface GeoboardDetail extends OkBase {
 
 export interface PeripheralDetail extends OkBase {
   gameId: 'peripheral_view';
-  peripheralField: 'left' | 'right' | 'both' | null;
+  /** Set for the blink version. Letter sessions do not have it. */
+  peripheralStyle?: 'blink';
+  peripheralField: BlinkField | null;
   bubbleType: 'solid' | 'boundary' | null;
   targetTimeoutSec?: DetailMeasure;
+  difficulty?: BlinkDifficulty | null;
+  markPlace?: BlinkMarkPlace | null;
+  /** Missing in sessions saved before these settings existed: fixed blinks, outlines drawn. */
+  untilTapped?: boolean;
+  /** Set when a tone played with every blink. */
+  blinkSound?: boolean;
+  outlinesHidden?: boolean;
+  triangleSidePx?: DetailMeasure;
+  centerChecksShown?: DetailMeasure;
+  centerChecksPassed?: DetailMeasure;
+  noBlinkRounds?: DetailMeasure;
+  falseTaps?: DetailMeasure;
+  shortestReliableMs?: DetailMeasure;
   trials?: PeripheralCompactTrial[];
 }
 
@@ -748,19 +788,38 @@ function buildGeoboard(raw: Record<string, unknown>, context: DetailContext, not
   };
 }
 
+function blinkTrialPlace(entry: Record<string, unknown>, notices: NoticeList): Partial<PeripheralCompactTrial> {
+  const place: Partial<PeripheralCompactTrial> = {};
+  const zone = enumValue(entry.zone, BLINK_ZONES, 'Blink zone', notices);
+  const ring = enumValue(entry.ring, BLINK_RINGS, 'Blink distance', notices);
+  const blinkMs = measure(entry.blinkMs, 'ms', 'measured', 'Blink length', notices);
+  const blinksShown = measure(entry.blinksShown, 'count', 'measured', 'Blinks shown', notices);
+  const wrongTaps = measure(entry.wrongTaps, 'count', 'measured', 'Wrong taps before the hit', notices);
+  const tapOffset = measure(entry.tapOffset, 'ratio', 'measured', 'Tap distance', notices);
+  if (zone) place.zone = zone;
+  if (ring) place.ring = ring;
+  if (blinkMs) place.blinkMs = blinkMs;
+  if (blinksShown) place.blinksShown = blinksShown;
+  if (wrongTaps) place.wrongTaps = wrongTaps;
+  if (tapOffset) place.tapOffset = tapOffset;
+  return place;
+}
+
 function buildPeripheral(raw: Record<string, unknown>, context: DetailContext, notices: NoticeList): PeripheralDetail {
+  const blink = raw.peripheralStyle === 'blink';
   const parsed: PeripheralCompactTrial[] = [];
   if (Array.isArray(raw.trials)) {
     for (const entry of raw.trials) {
       if (!isObject(entry)) continue;
       const outcome = enumValue(entry.outcome, ['correct', 'wrong', 'timeout', 'miss'] as const, 'Peripheral outcome', notices);
       if (!outcome) continue;
+      const place = blink ? blinkTrialPlace(entry, notices) : {};
       if (entry.reactionMs == null) {
-        parsed.push({ outcome, reactionMs: null });
+        parsed.push({ outcome, reactionMs: null, ...place });
         continue;
       }
       const reactionMs = measure(entry.reactionMs, 'ms', 'measured', 'Peripheral reaction', notices);
-      if (reactionMs) parsed.push({ outcome, reactionMs });
+      if (reactionMs) parsed.push({ outcome, reactionMs, ...place });
     }
   }
   const trials = Array.isArray(raw.trials) ? capList(parsed, DETAIL_ARRAY_CAPS.peripheralTrials, 'Peripheral trial', notices) : undefined;
@@ -770,9 +829,30 @@ function buildPeripheral(raw: Record<string, unknown>, context: DetailContext, n
     gameId: 'peripheral_view',
     context,
     notices: [],
-    peripheralField: enumValue(raw.peripheralField, ['left', 'right', 'both'] as const, 'Peripheral field', notices),
+    peripheralField: enumValue(raw.peripheralField, ['left', 'center', 'right', 'both'] as const, 'Peripheral field', notices),
     bubbleType: enumValue(raw.bubbleType, ['solid', 'boundary'] as const, 'Bubble type', notices),
     targetTimeoutSec: measure(raw.targetTimeoutSec, 's', 'measured', 'Target timeout', notices),
+    ...(blink
+      ? {
+          peripheralStyle: 'blink' as const,
+          difficulty: enumValue(
+            raw.difficulty,
+            ['gentle', 'standard', 'challenge', 'adaptive'] as const,
+            'Blink difficulty',
+            notices,
+          ),
+          markPlace: enumValue(raw.markPlace, ['middle', 'opposite'] as const, 'Center mark place', notices),
+          ...(raw.untilTapped === true ? { untilTapped: true } : {}),
+          ...(raw.blinkSound === true ? { blinkSound: true } : {}),
+          ...(raw.outlinesHidden === true ? { outlinesHidden: true } : {}),
+          triangleSidePx: measure(raw.triangleSidePx, 'px', 'measured', 'Triangle size', notices),
+          centerChecksShown: measure(raw.centerChecksShown, 'count', 'measured', 'Center checks', notices),
+          centerChecksPassed: measure(raw.centerChecksPassed, 'count', 'measured', 'Center checks passed', notices),
+          noBlinkRounds: measure(raw.noBlinkRounds, 'count', 'measured', 'No-blink rounds', notices),
+          falseTaps: measure(raw.falseTaps, 'count', 'measured', 'False taps', notices),
+          shortestReliableMs: measure(raw.shortestReliableMs, 'ms', 'derived', 'Shortest blink', notices),
+        }
+      : {}),
     trials,
   };
 }
@@ -985,7 +1065,42 @@ function geoboardDraft(data: GeoboardSessionResultData, ctx: DetailExtractContex
   };
 }
 
-function peripheralDraft(data: PeripheralSessionResultData, ctx: DetailExtractContext): Record<string, unknown> {
+function peripheralBlinkDraft(data: PeripheralBlinkSessionResultData, ctx: DetailExtractContext): Record<string, unknown> {
+  return {
+    detailVersion: 1,
+    gameId: 'peripheral_view',
+    context: { deviceTier: ctx.deviceTier ?? data.deviceTier ?? null, levelId: ctx.levelId ?? null },
+    peripheralStyle: 'blink',
+    peripheralField: data.peripheralField,
+    difficulty: data.difficulty,
+    markPlace: data.markPlace,
+    untilTapped: data.untilTapped,
+    blinkSound: data.blinkSound,
+    outlinesHidden: data.outlinesHidden,
+    triangleSidePx: data.triangleSidePx,
+    centerChecksShown: data.centerChecksShown,
+    centerChecksPassed: data.centerChecksPassed,
+    noBlinkRounds: data.noBlinkRounds,
+    falseTaps: data.falseTaps,
+    shortestReliableMs: data.shortestReliableMs ?? undefined,
+    trials: (data.trials || []).map((trial) => ({
+      outcome: trial.outcome,
+      reactionMs: trial.reactionMs,
+      zone: trial.zone,
+      ring: trial.ring,
+      blinkMs: trial.blinkMs,
+      blinksShown: trial.blinksShown,
+      wrongTaps: trial.wrongTaps,
+      tapOffset: trial.tapOffset ?? undefined,
+    })),
+  };
+}
+
+function peripheralDraft(
+  data: PeripheralSessionResultData | PeripheralBlinkSessionResultData,
+  ctx: DetailExtractContext,
+): Record<string, unknown> {
+  if (isPeripheralBlinkSessionResult(data)) return peripheralBlinkDraft(data, ctx);
   return {
     detailVersion: 1,
     gameId: 'peripheral_view',
@@ -1112,6 +1227,22 @@ export function recordedContextMatches(
     case 'geoboard.halfField':
       return left.gameId === 'geoboard' && right.gameId === 'geoboard' && left.boardId != null && left.boardId === right.boardId;
     case 'peripheral.outcome':
+      if (left.gameId !== 'peripheral_view' || right.gameId !== 'peripheral_view') return false;
+      if (left.peripheralStyle !== right.peripheralStyle) return false;
+      if (left.peripheralStyle === 'blink') {
+        return (
+          left.peripheralField != null &&
+          left.peripheralField === right.peripheralField &&
+          left.difficulty != null &&
+          left.difficulty === right.difficulty &&
+          left.markPlace === right.markPlace &&
+          left.untilTapped === right.untilTapped &&
+          left.blinkSound === right.blinkSound &&
+          left.outlinesHidden === right.outlinesHidden &&
+          left.context.deviceTier === right.context.deviceTier &&
+          sameMeasure(left.triangleSidePx, right.triangleSidePx)
+        );
+      }
       return (
         left.gameId === 'peripheral_view' &&
         right.gameId === 'peripheral_view' &&
@@ -1154,6 +1285,65 @@ function formatMeasure(measure: DetailMeasure): string {
 function pushMeasure(lines: DoctorDetailLine[], label: string, value: DetailMeasure | null | undefined): void {
   if (!value) return;
   lines.push({ label, value: formatMeasure(value) });
+}
+
+/** Blinks shown and caught by side and distance. Empty for letter sessions. */
+export function peripheralBlinkSpots(detail: SessionDetail | null | undefined): BlinkSpotSummary[] {
+  if (!detail || detail.status !== 'ok' || detail.gameId !== 'peripheral_view' || detail.peripheralStyle !== 'blink') {
+    return [];
+  }
+  return summarizeBlinkTrials(
+    (detail.trials ?? []).flatMap((trial) =>
+      trial.zone && trial.ring && trial.outcome !== 'miss'
+        ? [
+            {
+              zone: trial.zone,
+              ring: trial.ring,
+              blinkMs: trial.blinkMs?.value ?? 0,
+              outcome: trial.outcome,
+              blinksShown: trial.blinksShown?.value,
+            },
+          ]
+        : [],
+    ),
+    detail.untilTapped,
+  ).spots;
+}
+
+function pushBlinkLines(lines: DoctorDetailLine[], detail: PeripheralDetail): void {
+  lines.push({ label: 'Version', value: 'Blink' });
+  if (detail.difficulty) lines.push({ label: 'Difficulty', value: blinkDifficulty(detail.difficulty).name });
+  if (detail.markPlace) {
+    lines.push({ label: 'Center mark', value: detail.markPlace === 'opposite' ? 'Far side of the screen' : 'Middle of the screen' });
+  }
+  if (detail.centerChecksShown && detail.centerChecksPassed) {
+    lines.push({
+      label: 'Center checks passed',
+      value: `${detail.centerChecksPassed.value} of ${detail.centerChecksShown.value}`,
+    });
+  }
+  pushMeasure(lines, 'Taps with no blink', detail.falseTaps);
+  lines.push({ label: 'Triangle outlines', value: detail.outlinesHidden ? 'Hidden' : 'Shown' });
+  lines.push({ label: 'Blinking', value: detail.untilTapped ? 'Until tapped' : 'Set number of blinks' });
+  lines.push({ label: 'Blink sound', value: detail.blinkSound ? 'On' : 'Off' });
+  if (detail.untilTapped) {
+    const counts = (detail.trials ?? []).flatMap((trial) => (trial.blinksShown ? [trial.blinksShown.value] : []));
+    const average = averageBlinks(counts);
+    if (average != null) {
+      lines.push({ label: 'Average blinks before the tap', value: String(average) });
+      lines.push({ label: 'Blinks before each tap, in order', value: counts.join(', ') });
+    }
+  }
+  pushMeasure(lines, 'Shortest blink caught reliably', detail.shortestReliableMs);
+  for (const spot of peripheralBlinkSpots(detail)) {
+    lines.push({
+      label: `${spot.zone[0].toUpperCase()}${spot.zone.slice(1)}, ${spot.ring}`,
+      value:
+        spot.avgBlinks == null
+          ? `${spot.caught} of ${spot.shown} caught`
+          : `${spot.avgBlinks} blinks on average, ${spot.shown} shown`,
+    });
+  }
 }
 
 /** Doctor-facing lines. Patient summaries do not use this function. */
@@ -1205,6 +1395,10 @@ export function formatDoctorDetail(detail: SessionDetail | null | undefined): Do
       break;
     case 'peripheral_view':
       if (detail.peripheralField) lines.push({ label: 'Field', value: detail.peripheralField });
+      if (detail.peripheralStyle === 'blink') {
+        pushBlinkLines(lines, detail);
+        break;
+      }
       pushMeasure(lines, 'Target timeout', detail.targetTimeoutSec);
       if (detail.trials) lines.push({ label: 'Trials stored', value: String(detail.trials.length) });
       break;

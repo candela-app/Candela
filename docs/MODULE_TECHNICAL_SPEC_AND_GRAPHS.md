@@ -352,9 +352,10 @@ When batch $K$ is cleared, batch $K+1$ animates in until the entire sequence com
 - **Error Rules:** Tapping a letter distractor $\implies$ `wrongTaps`. Tapping empty space between glyphs $\implies$ `misses`.
 - **Time Cap:** When session timer expires, any unfound target digits are logged as `timeouts` in the denominator.
 
-#### 5. Hex-Hive Peripheral View (`peripheral_view`)
-- **Mechanics:** Central fixation target with honeycomb peripheral cells. Patient must maintain central gaze while detecting peripheral flash stimuli.
-- **Outcomes:** Fast periphery tap $\implies$ `correct`; wrong cell $\implies$ `wrongTaps`; missed flash $\implies$ `misses`; timeout $\implies$ `timeouts`.
+#### 5. Peripheral View (`peripheral_view`)
+- **Mechanics (website):** the player looks at a center mark while one triangle in the chosen part of the screen blinks until it is tapped (a setting can limit the number of blinks). The phone app still plays the letter version.
+- **Outcomes:** tap on the blink $\implies$ `correct`; tap elsewhere $\implies$ `wrongTaps`; tap with no blink $\implies$ `misses`; blink not answered $\implies$ `timeouts`.
+- **Doctor detail:** blinks caught by side and distance, center checks passed, taps with no blink, blinks before each tap (blinking until tapped) or shortest blink caught reliably (set number).
 
 ---
 

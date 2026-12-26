@@ -8,8 +8,8 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-/** password_reset = forgot-password; patient_invitation = doctor-created account setup. */
-export type PasswordTokenPurpose = 'password_reset' | 'patient_invitation';
+/** password_reset = forgot-password; the invitations set a first password. */
+export type PasswordTokenPurpose = 'password_reset' | 'patient_invitation' | 'doctor_invitation';
 
 @Entity('password_reset_tokens')
 export class PasswordResetToken {

@@ -7,33 +7,6 @@
   display: none;
 }
 
-.reveal {
-  --reveal-delay: 0ms;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .reveal.reveal {
-    opacity: 0;
-    translate: 0 24px;
-  }
-
-  .revealVisible.revealVisible {
-    animation: revealRise 0.6s ease var(--reveal-delay) forwards;
-  }
-}
-
-@keyframes revealRise {
-  from {
-    opacity: 0;
-    translate: 0 24px;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
 .liquidGlassCard {
   position: relative;
   isolation: isolate;
@@ -69,12 +42,6 @@
   background:
     linear-gradient(120deg, rgba(255, 255, 255, 0.24), transparent 32% 72%, rgba(186, 230, 253, 0.1)),
     radial-gradient(ellipse 24% 12% at 82% 96%, rgba(255, 255, 255, 0.32), transparent 75%);
-}
-
-.solidCard {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #111827;
-  box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
 }
 
 .liquidGlassCardDark {

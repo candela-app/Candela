@@ -25,6 +25,15 @@ export * from './storage-path';
 export * from './referral-code';
 export * from './geoboard-logic';
 export * from './peripheral-hive-logic';
+export * from './peripheral-blink-logic';
+// Named exports win over `export *`, so these replace the website lists on the phone.
+export {
+  MODULE_LEVELS,
+  PEDIATRIC_GAME_FAMILIES,
+  HOW_TO_PLAY,
+  getHowToPlay,
+  levelsForTherapyModule,
+} from './rn-peripheral-letters';
 export * from './number-search-logic';
 export * from './pattern-match-logic';
 export * from './location-memory-logic';
