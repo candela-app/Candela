@@ -21,4 +21,5 @@ export { PatientAssignmentHistory } from './patient-assignment-history.entity';
 export { OrganizationAuditLog } from './organization-audit-log.entity';
 export { EmergencyReassignmentObligation } from './emergency-reassignment-obligation.entity';
 export { PlatformAuditLog } from './platform-audit-log.entity';
-
+export { RecordAccessLog } from './record-access-log.entity';
+export { UserConsent } from './user-consent.entity';

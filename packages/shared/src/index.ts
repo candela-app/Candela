@@ -43,3 +43,6 @@ export * from './clinical-color';
 export * from './ClinicalColorFields';
 export * from './handheld-field';
 export * from './device-records';
+export * from './consent';
+export * from './record-access';
+export * from './pending-sessions';

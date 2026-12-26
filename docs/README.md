@@ -25,6 +25,8 @@ Start here. Each file covers one concern; session scoring lives in [SESSION_METR
 | [DOCTOR_GUIDE.md](./DOCTOR_GUIDE.md) | Onboarding, prescriptions, reading patient analytics |
 | [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end a membership, transfers, organisation profile |
 | [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md) | Attach / change / transfer DocID and confirmation mail |
+| [APP_GAPS_CHECKLIST.md](./APP_GAPS_CHECKLIST.md) | Review checklist: app gaps to close before real patients use Kandela |
+| [GAMES_CLINICAL_CHECKLIST.md](./GAMES_CLINICAL_CHECKLIST.md) | Review checklist: game bugs and gaps to close before scores can be used clinically |
 | [SESSION_METRICS_AND_ANALYTICS.md](./SESSION_METRICS_AND_ANALYTICS.md) | Wrong taps vs misses, formulas, what is saved, session vs visit IDs, charts |
 
 ## App walkthroughs (next to code)

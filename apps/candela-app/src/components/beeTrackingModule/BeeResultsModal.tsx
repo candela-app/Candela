@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import { BeeSessionResultData, exportSessionCSV, parentSummaryCells, sessionErrorCounts } from '@candela/shared';
-import { useSavedSessionNumber } from '@/lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '@/lib/use-saved-session-number';
 
 interface BeeResultsModalProps {
   isOpen: boolean;
@@ -145,7 +145,7 @@ export const BeeResultsModal: React.FC<BeeResultsModalProps> = ({
           <p className="text-xs text-gray-400 mt-1">
             Patient: <span className="text-white font-semibold">{data.patientName || 'Demo Patient'}</span>
             {' · '}
-            Session #: {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+            Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
             {' · '}
             Mode:{' '}
             <span className="text-amber-300 capitalize">{data.tracingMode}</span>

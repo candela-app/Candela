@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { toPng } from 'html-to-image';
 import { SessionResultData, exportSessionCSV, startResultsCelebrationAudio, ClinicalLookBadge, isRotatorySessionResult, isMobileTargetSessionResult, isPeripheralBlinkSessionResult, summarizeBlinkTrials, averageBlinks, formatReactionMsFromSec, parentSummaryCells, pursuitPatternName, sessionErrorCounts } from '@candela/shared';
 import { playApplauseClip, preloadApplauseClip, stopApplauseClip } from '@/lib/applause';
-import { useSavedSessionNumber } from '@/lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '@/lib/use-saved-session-number';
 import { PeripheralBlinkMap } from '../peripheralViewModule/PeripheralBlinkMap';
 import { ResultsConfetti } from './ResultsConfetti';
 
@@ -227,7 +227,7 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
           <div className="text-xs text-gray-400 mt-1.5 font-medium tracking-wide">
             Session #:{' '}
             <span className="text-gray-300">
-              {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+              {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
             </span>
             {' · '}
             Date: <span className="text-gray-300">{formattedDate}</span>
