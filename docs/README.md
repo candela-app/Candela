@@ -14,7 +14,7 @@ Start here. Each file covers one concern; session scoring lives in [SESSION_METR
 |---|---|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Canonical architecture: roles, ownership, profiles, trial, transfers, emergency audit, Mermaid diagrams |
 | [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md) | Auth matrix, sessions, patient/org invitations, Google Option C, scoping, token purpose isolation |
-| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological decisions (Option C, profiles/trial, hardening, docs consolidation) |
+| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological decisions (Option C, profiles/trial, hardening, docs consolidation, hospital admin and account security) |
 | [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status, outstanding external QA |
 
 ## Clinical product
@@ -23,7 +23,7 @@ Start here. Each file covers one concern; session scoring lives in [SESSION_METR
 |---|---|
 | [PATIENT_AND_GAMES_FLOW.md](./PATIENT_AND_GAMES_FLOW.md) | Patient journey, module catalog, settings |
 | [DOCTOR_GUIDE.md](./DOCTOR_GUIDE.md) | Onboarding, prescriptions, reading patient analytics |
-| [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Doctors, transfers, patient groupings |
+| [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end a membership, transfers, organisation profile |
 | [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md) | Attach / change / transfer DocID and confirmation mail |
 | [SESSION_METRICS_AND_ANALYTICS.md](./SESSION_METRICS_AND_ANALYTICS.md) | Wrong taps vs misses, formulas, what is saved, session vs visit IDs, charts |
 

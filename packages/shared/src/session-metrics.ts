@@ -1,4 +1,5 @@
 import { reactionStatsFromMs } from './game-logic';
+import { isPeripheralBlinkSessionResult } from './peripheral-blink-logic';
 import type { MobileTargetSessionResultData, SessionResultData } from './types';
 
 /** One-decimal percent (thesis-style; never rounds a 0.4-point gain to zero). */
@@ -144,6 +145,7 @@ export function sessionCountLabel(data: SessionResultData): string {
   const name = (data.gameName || '').toLowerCase();
   if ('boardId' in data && 'leftHalfAccuracy' in data) return 'Patterns Drawn';
   if ('digitsFound' in data) return 'Digits Found';
+  if (isPeripheralBlinkSessionResult(data)) return 'Blinks Caught';
   if (name.includes('bee')) return 'Rounds';
   if (name.includes('familiar')) return 'Trials';
   if (name.includes('hold the code') || name.includes('pattern')) return 'Matches';
@@ -153,6 +155,9 @@ export function sessionCountLabel(data: SessionResultData): string {
 export function sessionCountValue(data: SessionResultData): string {
   if ('digitsFound' in data) {
     return String((data as { digitsFound?: number }).digitsFound ?? data.correct);
+  }
+  if (isPeripheralBlinkSessionResult(data)) {
+    return `${data.correct}/${data.stimuliCount}`;
   }
   if (isMobileTargetSessionResult(data)) {
     return String(data.correct);

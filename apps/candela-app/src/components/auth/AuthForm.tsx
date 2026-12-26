@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import logoPng from '@candela/shared/assets/updated_Web logo.png';
+import { WEBSITE_URL } from '@/lib/website-url';
 import {
   FloatingLabelInput,
   FloatingLabelPasswordInput,
@@ -21,9 +21,9 @@ export function AuthShell({
   return (
     <div className="min-h-screen bg-page flex flex-col">
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
-        <Link href="/" className="mb-6 flex items-center hover:opacity-80 transition-opacity">
-          <img src={logoSrc} alt="Kandela" className="h-12 w-auto object-contain" />
-        </Link>
+        <a href={WEBSITE_URL} className="mb-6 flex items-center hover:opacity-80 transition-opacity">
+          <img src={logoSrc} alt="Kandela website" className="h-12 w-auto object-contain" />
+        </a>
         <div className="w-full max-w-[420px] bg-white rounded-3xl border border-shell-border p-8 shadow-sm">
           <h1 className="text-2xl font-extrabold text-shell-text tracking-tight">{title}</h1>
           {subtitle ? <p className="text-sm text-shell-muted mt-2 mb-6">{subtitle}</p> : <div className="mb-6" />}

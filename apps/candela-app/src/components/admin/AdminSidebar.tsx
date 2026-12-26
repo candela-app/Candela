@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Building2,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
   PanelLeft,
@@ -33,6 +34,7 @@ const WORKSPACE_NAV: Array<{ id: AdminSection; label: string; icon: typeof Users
   { id: 'doctors', label: 'Doctors', icon: Stethoscope },
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
+  { id: 'devices', label: 'Device records', icon: FolderOpen },
 ];
 
 export function AdminSidebar({
@@ -131,7 +133,7 @@ export function AdminSidebar({
 
         <div className="space-y-1">
           {!collapsed && groupLabel('Workspace')}
-          {WORKSPACE_NAV.map((item) => renderItem(item.id, item.label, item.icon, collapsed))}
+          {WORKSPACE_NAV.filter((item) => item.id !== 'devices' || !isSuperAdmin).map((item) => renderItem(item.id, item.label, item.icon, collapsed))}
         </div>
 
         <div className="space-y-1 border-t border-[var(--doc-border)] pt-3">

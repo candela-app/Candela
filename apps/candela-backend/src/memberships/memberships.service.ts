@@ -25,6 +25,7 @@ import { PatientProfile } from '../entities/patient-profile.entity';
 import { User } from '../entities/user.entity';
 import { OrganizationAuditService } from '../historical-records/organization-audit.service';
 import { MailService } from '../mail/mail.service';
+import { mailLink, renderMail } from '../mail/mail-template';
 import { InviteDoctorDto, UpdateMembershipStatusDto } from './memberships.dto';
 import { decideDoctorPatientOrgAccess } from './patient-organization';
 
@@ -384,27 +385,27 @@ export class MembershipsService {
       throw err;
     }
 
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(
-      /\/$/,
-      '',
-    );
     // Single authenticated acceptance page — membership is never activated by opening the link.
-    const inviteUrl = `${frontendUrl}/org-invitation?token=${rawToken}`;
+    const inviteUrl = mailLink(this.config, '/org-invitation', rawToken);
     let emailSent = false;
     try {
       emailSent = await this.mail.send({
         to: doctor.user.email,
         subject: `Invitation to join ${org.name} on Kandela`,
-        text: [
-          `You have been invited to join ${org.name} on Kandela.`,
-          'Sign in with the invited doctor account, then accept or decline:',
-          inviteUrl,
-        ].join('\n'),
-        html: [
-          `<p>You have been invited to join <strong>${org.name}</strong> on Kandela.</p>`,
-          `<p>Sign in with the invited doctor account, then accept or decline:</p>`,
-          `<p><a href="${inviteUrl}">Review invitation</a></p>`,
-        ].join(''),
+        ...renderMail(this.config, {
+          preview: `${org.name} has invited you to join them.`,
+          heading: `Join ${org.name}`,
+          greeting: `Hello ${doctor.user.name},`,
+          paragraphs: [
+            `${org.name} has invited you to join them on Kandela. Sign in with your doctor account, then accept or decline.`,
+          ],
+          details: [
+            { label: 'Hospital', value: org.name },
+            { label: 'Your account', value: doctor.user.email },
+          ],
+          action: { label: 'Review invitation', url: inviteUrl },
+          notes: ['Opening this link does not accept the invitation.'],
+        }),
       });
     } catch {
       emailSent = false;

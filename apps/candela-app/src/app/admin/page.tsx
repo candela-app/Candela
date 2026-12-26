@@ -6,7 +6,7 @@ import { ApiError, api, withEmergencyReason } from '@/lib/api';
 import type { DoctorMembershipStatus, DocIdRequestResult, PatientSummary } from '@candela/shared';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { SearchInput } from '@/components/common/SearchInput';
-import { FloatingLabelInput, FloatingLabelPasswordInput } from '@/components/ui/FloatingLabelInput';
+import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { OrganizationProfileForm } from '@/components/profile/OrganizationProfileForm';
 import { AdminDialog } from '@/components/admin/AdminDialog';
@@ -14,6 +14,7 @@ import { AdminHeader } from '@/components/admin/AdminHeader';
 import { AdminOverview, type DoctorFilter, type PatientFilter } from '@/components/admin/AdminOverview';
 import { AdminPatientTable } from '@/components/admin/AdminPatientTable';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { LibraryManager } from '@/components/records/LibraryManager';
 import {
   ADMIN_SECTIONS,
   doctorDisplayName,
@@ -37,15 +38,16 @@ function readSection(value: string | null): AdminSection {
 function StatusBadge({ doctor }: { doctor: AdminDoctorSummary }) {
   const status = doctor.organizationMembershipStatus;
   if (!status) return null;
+  const notActivated = Boolean(doctor.invitationPending) && status === 'active';
   const tone =
-    doctor.organizationMembershipNeedsReview || status === 'suspended'
+    doctor.organizationMembershipNeedsReview || status === 'suspended' || notActivated
       ? 'border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] text-[var(--doc-warning-text)]'
       : status === 'active'
         ? 'border-[var(--doc-success-border)] bg-[var(--doc-success-bg)] text-[var(--doc-success-text)]'
         : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]';
   return (
     <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}>
-      {doctor.organizationMembershipNeedsReview ? 'Needs review' : status}
+      {doctor.organizationMembershipNeedsReview ? 'Needs review' : notActivated ? 'Not activated' : status}
     </span>
   );
 }
@@ -130,7 +132,6 @@ function AdminDashboard() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [retrying, setRetrying] = useState(false);
@@ -284,16 +285,21 @@ function AdminDashboard() {
     setSaving(true);
     const doctorName = name.trim();
     try {
-      await api('/api/admin/doctors', {
+      const created = await api<{ email: string; invitation: { emailSent: boolean } | null }>('/api/admin/doctors', {
         method: 'POST',
-        body: JSON.stringify({ name, phone, email, password }),
+        body: JSON.stringify({ name, phone, email }),
       });
       setName('');
       setPhone('');
       setEmail('');
-      setPassword('');
       setShowCreate(false);
-      toast.success(`${doctorDisplayName(doctorName)} was added.`);
+      if (created.invitation?.emailSent) {
+        toast.success(`${doctorDisplayName(doctorName)} was added. We emailed ${created.email} a link to set their password.`);
+      } else {
+        toast.error(
+          `${doctorDisplayName(doctorName)} was added, but the email could not be sent. Open the doctor and choose Resend invitation.`,
+        );
+      }
       await load().catch(() => setLoadError('Doctor added, but the list could not refresh.'));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not create doctor';
@@ -311,7 +317,6 @@ function AdminDashboard() {
 
   function closeCreate() {
     setShowCreate(false);
-    setPassword('');
   }
 
   function openDeleteModal(doctor: AdminDoctorSummary) {
@@ -402,6 +407,24 @@ function AdminDashboard() {
       });
       if (result.emailSent) {
         toast.success(`Invitation sent to ${doctor.email}. They rejoin once they accept it.`);
+      } else {
+        toast.error('The invitation email could not be sent. Try again shortly.');
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not send the invitation');
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function onResendDoctorInvitation(doctor: AdminDoctorSummary) {
+    setInviteBusy(true);
+    try {
+      const result = await api<{ emailSent: boolean }>(`/api/admin/doctors/${doctor.id}/invitations/resend`, {
+        method: 'POST',
+      });
+      if (result.emailSent) {
+        toast.success(`Invitation sent to ${doctor.email}. Earlier links no longer work.`);
       } else {
         toast.error('The invitation email could not be sent. Try again shortly.');
       }
@@ -503,6 +526,16 @@ function AdminDashboard() {
     const disabled = doctor.organizationMembershipNeedsReview;
     return (
       <>
+        {doctor.invitationPending && status === 'active' && (
+          <button
+            type="button"
+            disabled={inviteBusy}
+            onClick={() => void onResendDoctorInvitation(doctor)}
+            className={styles.secondaryBtn}
+          >
+            {inviteBusy ? 'Sending…' : 'Resend invitation'}
+          </button>
+        )}
         <button
           type="button"
           disabled={disabled}
@@ -880,6 +913,16 @@ function AdminDashboard() {
               </>
             )}
 
+            {section === 'devices' && !isSuperAdmin && (
+              <>
+                <PageHeading
+                  title="Device records"
+                  description="Set up folders and sheets once. Doctors reuse them for all their patients."
+                />
+                <LibraryManager />
+              </>
+            )}
+
             {section === 'organization' && (
               <>
                 <PageHeading title="Organisation profile" description="Your organisation's details, logo and address." />
@@ -893,7 +936,7 @@ function AdminDashboard() {
       {showCreate && (
         <AdminDialog
           title="Add doctor"
-          description="Creates their account and DocID. Share the password with them yourself."
+          description="Creates their account and DocID. We email them a link to set their own password."
           busy={saving}
           onClose={closeCreate}
         >
@@ -901,15 +944,6 @@ function AdminDashboard() {
             <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
             <FloatingLabelInput label="Phone" value={phone} onChange={setPhone} required scale="golden" />
             <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
-            <FloatingLabelPasswordInput
-              label="Password (min 8)"
-              value={password}
-              onChange={setPassword}
-              autoComplete="new-password"
-              required
-              minLength={8}
-              scale="golden"
-            />
             {createError && (
               <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
                 {createError}

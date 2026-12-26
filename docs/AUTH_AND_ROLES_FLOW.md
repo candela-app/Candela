@@ -30,11 +30,11 @@ flowchart TB
 
 | Role | Landing (web) | Capabilities |
 |---|---|---|
-| Visitor | `/` | Marketing, login, signup, forgot/reset password, invitation pages |
+| Visitor | `/login` | Login, signup, forgot/reset password, invitation pages |
 | Patient (self-signup) | `/dashboard` | All catalog modules until linked; soft profile prompt; may have null org |
 | Patient (doctor-created / linked) | `/dashboard` | Prescribed modules; soft profile prompt |
 | Doctor | `/doctor` | Patients in active org scopes, prescribe, analytics, profile, org invitations |
-| Hospital Admin | `/admin` | Doctors, org profile, internal transfers, org patients |
+| Hospital Admin | `/admin` | Doctors (add, suspend, end, invite back), org profile, internal transfers, org patients. Cannot edit a doctor's account |
 | Super Admin | `/super-admin` | Organisations, metrics, announcements; sensitive ops need emergency reason |
 
 Mobile mirrors supported workflows (`login`, `dashboard`, `doctor`, `admin`, `super-admin`, profile screens, invitation screens).
@@ -49,6 +49,15 @@ Mobile mirrors supported workflows (`login`, `dashboard`, `doctor`, `admin`, `su
 | Refresh (opaque SHA-256) | ~14 days | Cookie / stored token; rotated on use |
 
 Production cross-site cookies: `sameSite=none`, `secure=true`, credentials included, CORS origin not `*`.
+
+Access tokens carry two claims that every request checks:
+
+| Claim | Meaning | Closed by |
+|---|---|---|
+| `sid` | This session's refresh token | Signing out, or refreshing (which issues a new one) |
+| `sv` | The account's session version | Changing or resetting the password, which closes every session |
+
+Tokens issued before `sid` existed stay valid until they expire.
 
 Session payload includes role-specific doctor/patient data. For patients, first successful session build may start the trial (`ensurePatientTrialStarted`).
 
@@ -79,6 +88,8 @@ sequenceDiagram
 ```
 
 **L4:** Password login does not reveal whether an email exists or is activated. Forgot-password always returns `{ ok: true }`.
+
+**Login limit:** wrong passwords are counted over 15 minutes: 10 per account and address, 50 per account, 200 per address. Login then returns 429 with `Retry-After`, even for the correct password. Counters live in memory and reset on restart.
 
 ---
 
@@ -174,6 +185,7 @@ sequenceDiagram
 - Another doctor cannot accept.
 - One doctor account and one DocID across organisations.
 - Web: `/org-invitation`. Mobile: `org-invitation` (+ scheme `candela`).
+- **Invite back** on the admin panel uses this same flow for a doctor whose membership has ended. A suspended doctor must be reactivated instead.
 
 ---
 
@@ -186,6 +198,8 @@ sequenceDiagram
 | Doctor org invite | `doctor_organization_invitations` | Separate entity |
 
 Password-reset cannot activate an unactivated invitee. Invitation accept rejects `password_reset` tokens. Resend patient invitation invalidates outstanding **patient_invitation** tokens only.
+
+A signed-in doctor can also change their password with their current one (`POST /api/auth/change-password`). Both ways close every older session. Hospital admins cannot change a doctor's password.
 
 ---
 
@@ -208,7 +222,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) §8 for diagrams.
 | Flow | Who starts | Who confirms (code) | Cross-org |
 |---|---|---|---|
 | Patient DocID request | Patient | Receiving doctor | Yes if explicit `organizationId` and membership valid |
-| Admin transfer | Hospital Admin | Patient email confirm | No — same owning org |
+| Admin transfer | Hospital Admin | Patient, by email or dashboard | No — same owning org |
 | SA cross-org transfer | Super Admin | Patient email confirm | Yes — requires emergency reason + audit |
 
 ---
@@ -237,6 +251,9 @@ Details and diagram: [ARCHITECTURE.md](./ARCHITECTURE.md) §9.
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/auth/login` | Opaque failures |
+| POST | `/api/auth/logout` | Closes this session on the server |
+| POST | `/api/auth/change-password` | Doctor only; needs the current password |
+| PATCH | `/api/organizations/:id/memberships/:doctorId` | Suspend, reactivate or end |
 | POST | `/api/auth/google` | May return Option C challenge |
 | POST | `/api/auth/invitations/accept` | Password activate |
 | POST | `/api/auth/invitations/accept-google` | Google activate + session |

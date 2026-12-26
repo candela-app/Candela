@@ -78,11 +78,12 @@ export const HOW_TO_PLAY: Record<TherapyModuleId, HowToPlayGuide> = {
   peripheral_view: {
     moduleId: 'peripheral_view',
     title: GAME_CATALOG.peripheral_view.name,
-    subtitle: 'Keep eyes on center. Tap letters to the side',
+    subtitle: 'Look at the center. Catch the blink at the side',
     steps: [
-      { title: 'Hold the center', body: 'Keep looking at the center mark. Do not turn to look at the sides.' },
-      { title: 'Letters appear out wide', body: 'Letters pop on the left, right, or both fields around you.' },
-      { title: 'Tap what you notice', body: 'Tap the letter you see or hear — while your eyes stay in the middle.' },
+      { title: 'Look at the center mark', body: 'Keep your eyes on the round mark the whole time. Do not search for the blink.' },
+      { title: 'A triangle blinks', body: 'It appears somewhere at the side after a short wait.' },
+      { title: 'Tap it as soon as you notice it', body: 'It keeps blinking until you tap it, unless this is changed in the settings. If nothing blinks, just wait.' },
+      { title: 'Watch for the star', body: 'Now and then the center mark turns into a star. Tap the star when you see it.' },
     ],
   },
   number_search: {

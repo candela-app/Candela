@@ -48,6 +48,8 @@ import { PreserveDocIdRequestHistory1806000000000 } from '../migrations/18060000
 import { PreserveMembershipHistory1807000000000 } from '../migrations/1807000000000-PreserveMembershipHistory';
 import { CompleteDocIdHistoryPreservation1808000000000 } from '../migrations/1808000000000-CompleteDocIdHistoryPreservation';
 import { AddUserSessionVersion1809000000000 } from '../migrations/1809000000000-AddUserSessionVersion';
+import { AddDeviceRecords1810000000000 } from '../migrations/1810000000000-AddDeviceRecords';
+import { DEVICE_RECORD_ENTITIES } from '../entities/device-records.entity';
 
 const REQUIRED_DATABASE = 'candela_concurrency_test';
 const REQUIRED_USER = 'candela_test';
@@ -112,6 +114,7 @@ export async function createIntegrationTestDataSource(): Promise<DataSource> {
       OrganizationAuditLog,
       EmergencyReassignmentObligation,
       PlatformAuditLog,
+      ...DEVICE_RECORD_ENTITIES,
     ],
     migrations: [
       InitAuth1740000000000,
@@ -139,6 +142,7 @@ export async function createIntegrationTestDataSource(): Promise<DataSource> {
       PreserveMembershipHistory1807000000000,
       CompleteDocIdHistoryPreservation1808000000000,
       AddUserSessionVersion1809000000000,
+      AddDeviceRecords1810000000000,
     ],
   });
   try {

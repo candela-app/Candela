@@ -678,7 +678,7 @@
 <body>
     <header class="top"><button aria-controls="toc" aria-label="Open or close contents" class="menu-btn"
             id="menu-btn">☰</button>
-        <h1>Candela — Business &amp; Technical Architecture <span style="font-size:.72rem;font-weight:500;opacity:.8">Review update · 15 Nov 2026</span></h1>
+        <h1>Candela — Business &amp; Technical Architecture <span style="font-size:.72rem;font-weight:500;opacity:.8">Review update · 24 Dec 2026</span></h1>
     </header>
     <div class="backdrop" id="backdrop"></div>
     <div class="layout" id="layout">
@@ -704,6 +704,7 @@
                     <li><a href="#chapter-2">Part 2 — The care team is established</a>
                         <ul>
                             <li><a href="#diagram-9">9 Organization and Doctor Lifecycle</a></li>
+                            <li><a href="#diagram-15">15 Pausing or Ending a Doctor's Membership</a></li>
                         </ul>
                     </li>
                     <li><a href="#chapter-3">Part 3 — A patient joins</a>
@@ -736,6 +737,7 @@
                     <li><a href="#chapter-6">Part 7 — When relationships change</a>
                         <ul>
                             <li><a href="#diagram-6">6 Individual Patient-Initiated Doctor Transfer</a></li>
+                            <li><a href="#diagram-16">16 Hospital Administrator Single-Patient Transfer</a></li>
                             <li><a href="#diagram-7">7 Hospital Administrator Bulk Reassignment</a></li>
                         </ul>
                     </li>
@@ -770,6 +772,8 @@
                             <li><a href="#flow-password-login">Password login (L4)</a></li>
                             <li><a href="#flow-patient-invite">Patient invite + Option C</a></li>
                             <li><a href="#flow-org-invite">Doctor org invitation (M4)</a></li>
+                            <li><a href="#flow-sessions">Sign-out, password change, login limit</a></li>
+                            <li><a href="#flow-membership-status">Suspend, end, invite back</a></li>
                         </ul>
                     </li>
                     <li><a href="#build-trial-profile">Trial vs activation vs profile</a></li>
@@ -777,7 +781,7 @@
                     <li><a href="#build-emergency">Super Admin emergency (H3)</a></li>
                     <li><a href="#build-email-status">Email &amp; storage status</a></li>
                     <li><a href="#qa-scenarios">Fresher QA scenarios</a></li>
-                    <li><a href="#build-changelog">Recent change log (002–005)</a></li>
+                    <li><a href="#build-changelog">Recent change log (002–006)</a></li>
                 </ul>
             </nav>
             <nav id="toc-catalogue" data-view="catalogue" hidden>
@@ -904,6 +908,7 @@
     HospitalAdmin --&gt; H1[Manage organization staff]
     HospitalAdmin --&gt; H2[Reassign patients when a doctor leaves]
     HospitalAdmin --&gt; H3[Review organization operations]
+    HospitalAdmin --&gt; H4[Suspend, end or renew a doctor's membership]
 
     SuperAdmin --&gt; S1[Maintain application health]
     SuperAdmin --&gt; S2[Create organisations]
@@ -950,8 +955,41 @@
                             <p> A doctor leaves a hospital while several patients still have active prescriptions. The
                                 organization must arrange an authorized reassignment or close the relationships as
                                 appropriate; historical records should still show which doctor and prescription applied
-                                at the time. Exact organization membership history and former-doctor access rules
-                                require confirmation.</p>
+                                at the time. The membership period itself
+                                is also kept as history. How far a former doctor may look back still requires
+                                confirmation.</p>
+                        </div>
+                    </article>
+                    <article class="card" id="diagram-15">
+                        <h3><span class="num">15</span><span>Pausing or Ending a Doctor's Membership</span></h3>
+                        <div class="box proc">
+                            <h4>Process</h4>
+                            <p>Follow the doctor's membership in one organization as it changes. Suspending is a pause that can be undone.
+                                Ending is a goodbye: it waits until every patient has a new doctor, and
+                                coming back starts a new membership. Neither one touches the doctor's own
+                                account, DocID or work in other organizations.</p>
+                        </div>
+                        <div class="dia">
+                            <p class="hint">Swipe sideways to see the whole diagram.</p>
+                            <div class="scroll">
+                                <pre class="mermaid">stateDiagram-v2
+    [*] --&gt; Active: Doctor joins the organization
+    Active --&gt; Suspended: Administrator suspends
+    Suspended --&gt; Active: Administrator reactivates
+    Active --&gt; Ended: Patients moved, then administrator ends
+    Suspended --&gt; Ended: Patients moved, then administrator ends
+    Ended --&gt; InvitedBack: Administrator invites the doctor back
+    InvitedBack --&gt; Active: Doctor accepts, new membership begins</pre>
+                            </div>
+                        </div>
+                        <div class="box sit">
+                            <h4>Situation</h4>
+                            <p> A doctor goes on sudden leave on Monday while caring for two patients. The administrator suspends the
+                                membership, and the doctor can no longer open those patients. The patients
+                                keep practising, but no doctor is following them, so the administrator is
+                                warned to transfer them or reactivate the doctor. If the doctor returns, one
+                                click restores access. If the doctor leaves for good, the patients are
+                                transferred first and then the membership is ended.</p>
                         </div>
                     </article>
                 </section>
@@ -1381,14 +1419,18 @@
                             <ul>
                                 <li><b>Organization overview:</b> doctors, patient assignments, and relevant operational
                                     activity within the administrator's organization.</li>
-                                <li><b>Doctor management:</b> roster, active/inactive status, onboarding and offboarding
-                                    workflows.</li>
-                                <li><b>Patient assignment management:</b> authorized patient groupings and current
-                                    doctor assignments.</li>
+                                <li><b>Doctor management:</b> roster with active, suspended and ended doctors; add a
+                                    doctor, suspend, reactivate, end a membership, or invite a former doctor back.</li>
+                                <li><b>Patient assignment management:</b> authorized patient groupings, current doctor
+                                    assignments, invitation status, and transfer of one patient at a time with the
+                                    patient's confirmation.</li>
                                 <li><b>Bulk reassignment:</b> select departing doctor, choose an eligible replacement,
                                     preview affected patients, provide a reason, confirm, and review results.</li>
                                 <li><b>Operational reporting:</b> adoption and activity summaries that are supported by
                                     available data.</li>
+                                <li><b>Account limits:</b> the administrator manages the doctor's membership, not the
+                                    doctor's account. Doctors keep control of their own name, contact details and
+                                    password.</li>
                                 <li><b>Scope limits:</b> no hospital billing dashboard; no silent cross-organization
                                     reassignment; no unrestricted clinical-history access just because someone is an
                                     administrator.</li>
@@ -1399,7 +1441,9 @@
                             <p>A doctor is leaving the hospital. The administrator opens the roster, selects the
                                 departing doctor, reviews the affected patients, chooses an eligible replacement, and
                                 confirms the reassignment with a reason. The dashboard reports which assignments
-                                succeeded, preserves patient history, and records the operation for audit.</p>
+                                succeeded, preserves patient history, and records the operation for audit. Until bulk
+                                reassignment is built, the administrator transfers these patients one at a time, as
+                                shown in <a href="#diagram-16">diagram 16</a>.</p>
                         </div>
                     </article>
                     <article class="card" id="dashboard-superadmin">
@@ -1625,8 +1669,8 @@
                 </section>
                 <section class="part" id="chapter-6">
                     <h2>Part 7 — When relationships change</h2>
-                    <p class="muted">Patients may request a new doctor, or a hospital may reassign a group of patients
-                        when staffing changes. These are different workflows with different authority.</p>
+                    <p class="muted">Patients may request a new doctor, a hospital may move one patient, or it may
+                        reassign a group of patients when staffing changes. These are different workflows with different authority.</p>
                     <article class="card" id="diagram-6">
                         <h3><span class="num">6</span><span>Individual Patient-Initiated Doctor Transfer</span></h3>
                         <div class="box proc">
@@ -1657,8 +1701,41 @@
                             <h4>Situation</h4>
                             <p> A patient enters an incorrect or inactive DocID. The request must not change the current
                                 doctor. If the request is valid but the receiving doctor rejects it, the existing
-                                relationship remains unchanged and the patient is notified. Request expiry,
-                                cancellation, and competing-request handling are still open decisions.</p>
+                                relationship remains unchanged and the patient is notified. A request
+                                nobody answers expires after 48 hours, the patient can cancel it while it waits, and a
+                                newer request replaces the older one.</p>
+                        </div>
+                    </article>
+                    <article class="card" id="diagram-16">
+                        <h3><span class="num">16</span><span>Hospital Administrator Single-Patient Transfer</span></h3>
+                        <div class="box proc">
+                            <h4>Process</h4>
+                            <p>Follow one patient as the hospital suggests a new doctor. The administrator starts the transfer, but the
+                                patient has the final word. Nothing changes until the patient confirms, and
+                                the old doctor's code stays in the patient's history.</p>
+                        </div>
+                        <div class="dia">
+                            <p class="hint">Swipe sideways to see the whole diagram.</p>
+                            <div class="scroll">
+                                <pre class="mermaid">flowchart TD
+    Admin[Hospital administrator] --&gt; Pick[Select patient and enter new doctor's DocID]
+    Pick --&gt; Check{New doctor active in the same organization?}
+    Check --&gt;|No| Stop[Explain why; current doctor remains]
+    Check --&gt;|Yes| Ask[Ask patient by email and in their dashboard]
+    Ask --&gt; Reply{Patient's answer}
+    Reply --&gt;|Confirm| Move[Move patient to new doctor]
+    Reply --&gt;|Reject| Stay[Current doctor remains]
+    Reply --&gt;|No answer in 48 hours| Expire[Request expires; current doctor remains]
+    Move --&gt; Keep[Preserve patient identity, history and subscription]</pre>
+                            </div>
+                        </div>
+                        <div class="box sit">
+                            <h4>Situation</h4>
+                            <p> Doctor A is suspended while still listed for a patient. The administrator chooses Doctor B, who is active in
+                                the same hospital, and the patient receives an email. The patient confirms,
+                                and Doctor B can now follow the earlier practice history. Had the
+                                administrator chosen a suspended doctor, Candela would have refused and
+                                explained why.</p>
                         </div>
                     </article>
                     <article class="card" id="diagram-7">
@@ -1691,7 +1768,8 @@
                             <p> A hospital administrator reassigns Doctor A's patients to Doctor B within the same
                                 authorized organization. Patients do not need to confirm each internal bulk
                                 reassignment, but the admin must review the preview and provide a reason. A reassignment
-                                across organizations must not be silently performed through this workflow.</p>
+                                across organizations must not be silently performed through this workflow. This is the
+                                planned flow and is not built yet; today patients are transferred one at a time.</p>
                         </div>
                     </article>
                 </section>
@@ -1873,7 +1951,7 @@
                             <li><span class="tag tag-open">Open</span> Subscription plan tiers, pricing, renewal, and cancellation policy.</li>
                             <li><span class="tag tag-open">Open</span> Payment provider and failed-payment grace period.</li>
                             <li><span class="tag tag-open">Open</span> Which historical progress views remain available after subscription expiry.</li>
-                            <li><span class="tag tag-open">Open</span> Transfer-request expiry, cancellation, and competing-request handling details.</li>
+                            <li><span class="tag tag-open">Open</span> Whether a hospital may move patients without their confirmation, one at a time or in bulk.</li>
                             <li><span class="tag tag-open">Open</span> Former-doctor access to historical patient records and any consent requirements.</li>
                             <li><span class="tag tag-open">Open</span> Self-user visibility and whether non-clinical activity signals may support patient re-engagement workflows.</li>
                             <li><span class="tag tag-open">Open</span> Guardian consent and verification workflow for minor patients.</li>
@@ -1884,7 +1962,8 @@
                 </section>
                 <section class="part" id="implemented-status">
                     <h2>What is built vs still open</h2>
-                    <p class="muted">Quick status for the Nov 2026 identity / membership / hardening wave. Full flows and
+                    <p class="muted">Quick status for the Nov 2026 identity / membership / hardening wave and the
+                        Dec 2026 hospital admin and account security wave. Full flows and
                         test scripts are under the <strong>Build &amp; QA</strong> tab.</p>
                     <div class="panel">
                         <ul>
@@ -1897,7 +1976,16 @@
                             <li><span class="tag tag-ok">Built</span> Super Admin <code>X-Emergency-Reason</code> + <code>emergency_audit_logs</code> (H3).</li>
                             <li><span class="tag tag-ok">Built</span> Seven-day trial starts once on first successful login (atomic).</li>
                             <li><span class="tag tag-ok">Built</span> Soft identity profile prompts (do not block games).</li>
-                            <li><span class="tag tag-wait">Pending env</span> Production email domain / provider live verification.</li>
+                            <li><span class="tag tag-ok">Built</span> Hospital admin panel: doctors, patients, transfers and organisation profile.</li>
+                            <li><span class="tag tag-ok">Built</span> Suspend, reactivate, end and invite back a doctor; suspension works while patients remain.</li>
+                            <li><span class="tag tag-ok">Built</span> Doctors own their account; hospital admins cannot change a doctor's identity or password.</li>
+                            <li><span class="tag tag-ok">Built</span> Sign-out and password changes end sessions on the server; repeated wrong passwords are limited.</li>
+                            <li><span class="tag tag-ok">Built</span> Membership, assignment and DocID history survives doctor deletion.</li>
+                            <li><span class="tag tag-ok">Built</span> Live email delivery through Brevo (password reset and doctor invitation checked).</li>
+                            <li><span class="tag tag-wait">Pending env</span> Own email domain, so messages are less likely to land in spam.</li>
+                            <li><span class="tag tag-wait">Pending release</span> Change-password form for doctors on web and mobile.</li>
+                            <li><span class="tag tag-open">Not built</span> Bulk reassignment and an activity history screen for hospital admins.</li>
+                            <li><span class="tag tag-open">Not built</span> Health and audit screens for the Super Admin.</li>
                             <li><span class="tag tag-wait">Pending env</span> Live Google OAuth invitee QA and Supabase profile-photo bucket QA.</li>
                             <li><span class="tag tag-open">Open product</span> Paid subscription / payment integration.</li>
                         </ul>
@@ -1954,7 +2042,7 @@
   Shared[packages/shared]
   DB[(PostgreSQL)]
   Store[Supabase Storage]
-  Mail[MailService SMTP or log]
+  Mail[MailService Brevo SMTP or log]
 
   P --&gt; Web
   P --&gt; Mobile
@@ -2016,7 +2104,8 @@
                                 <li><code>patients.organization_id</code> is non-null</li>
                                 <li>Doctor has an <strong>active</strong> membership in that owning organisation</li>
                             </ol>
-                            <p>No primary-organisation fallback. Changing a doctor’s primary membership must never silently move patient ownership.</p>
+                            <p>No primary-organisation fallback. Changing a doctor’s primary membership must never silently move patient ownership.
+                                A suspended doctor fails rule 3, so access stops at once even though <code>patients.doctor_id</code> is unchanged.</p>
                         </div>
                     </article>
                 </section>
@@ -2098,6 +2187,92 @@
                         <p class="expect">Token alone never activates membership. Wrong doctor must be rejected. Web:
                             <code>/org-invitation</code>. Mobile: <code>org-invitation</code>.</p>
                     </article>
+
+                    <article class="card" id="flow-sessions">
+                        <h3><span class="num">D</span><span>Sign-out, password change and login limit</span></h3>
+                        <div class="box proc">
+                            <h4>Process</h4>
+                            <p>Every request checks two things inside the access token. <code>sid</code> names the
+                                session, so signing out closes that device only. <code>sv</code> is the account's
+                                session version, so a new password closes every older session.</p>
+                        </div>
+                        <div class="dia">
+                            <div class="scroll">
+                                <pre class="mermaid">sequenceDiagram
+  actor User
+  participant API as NestJS
+  participant DB as PostgreSQL
+
+  User-&gt;&gt;API: POST /api/auth/login
+  alt Too many wrong passwords
+    API--&gt;&gt;User: 429 with Retry-After
+  else Correct password
+    API-&gt;&gt;DB: Store refresh token
+    API--&gt;&gt;User: Session with sid and sv
+  end
+
+  User-&gt;&gt;API: POST /api/auth/logout
+  API-&gt;&gt;DB: Revoke this session
+  Note over User,DB: The same token now gets 401. Other devices stay signed in
+
+  User-&gt;&gt;API: POST /api/auth/change-password
+  API-&gt;&gt;DB: Raise sv, revoke all sessions
+  API--&gt;&gt;User: New session for this device</pre>
+                            </div>
+                        </div>
+                        <p class="expect">Wrong passwords are counted over 15 minutes: 10 per account and address, 50 per
+                            account, 200 per address. Counters live in memory and reset when the backend restarts.
+                            Changing a password while signed in is for doctors only. Resetting one from the emailed link
+                            also closes every session.</p>
+                    </article>
+
+                    <article class="card" id="flow-membership-status">
+                        <h3><span class="num">E</span><span>Suspend, end and invite back</span></h3>
+                        <div class="box proc">
+                            <h4>Process</h4>
+                            <p>One endpoint changes the status:
+                                <code>PATCH /api/organizations/:id/memberships/:doctorId</code>. Inviting back reuses
+                                flow C and creates a new membership row; ended rows are never reopened.</p>
+                        </div>
+                        <table class="simple">
+                            <thead>
+                                <tr>
+                                    <th>Question</th>
+                                    <th>Suspended</th>
+                                    <th>Ended</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Doctor still has patients here</td>
+                                    <td>Allowed; assignments stay</td>
+                                    <td>409 until all are transferred</td>
+                                </tr>
+                                <tr>
+                                    <td>Access to patients here</td>
+                                    <td>Stops at once</td>
+                                    <td>Stops at once</td>
+                                </tr>
+                                <tr>
+                                    <td>Way back</td>
+                                    <td>Reactivate the same membership</td>
+                                    <td>New invitation, accepted by the doctor</td>
+                                </tr>
+                                <tr>
+                                    <td>Transfer patients away</td>
+                                    <td>Yes</td>
+                                    <td>None left to transfer</td>
+                                </tr>
+                                <tr>
+                                    <td>Receive patients</td>
+                                    <td>No</td>
+                                    <td>No</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="expect">Each change writes <code>organization_audit_logs</code>. The doctor's login, DocID and
+                            other organisations are not affected.</p>
+                    </article>
                 </section>
 
                 <section class="part" id="build-trial-profile">
@@ -2170,8 +2345,8 @@
                                 <tr>
                                     <td>Hospital Admin internal</td>
                                     <td>Hospital Admin</td>
-                                    <td>Patient (email)</td>
-                                    <td>Unchanged — same owning org</td>
+                                    <td>Patient (email or dashboard)</td>
+                                    <td>Unchanged — same owning org. Current doctor may be active or suspended; new doctor must be active</td>
                                 </tr>
                                 <tr>
                                     <td>Super Admin cross-org</td>
@@ -2181,7 +2356,8 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <p class="expect">Transfers must not restart the trial or erase practice history.</p>
+                        <p class="expect">Transfers must not restart the trial or erase practice history. A request expires after
+                            48 hours by default, and a newer one replaces it (<code>superseded</code>).</p>
                     </article>
                 </section>
 
@@ -2217,9 +2393,11 @@
                     <article class="card">
                         <p><span class="tag tag-ok">App</span> <code>MailService</code> supports <code>log</code> and
                             <code>smtp</code>. Invitation, DocID, reset, org invite, and emergency notices call it.</p>
-                        <p><span class="tag tag-wait">Env</span> Production email domain / provider and live delivery are
-                            <strong>not</strong> claimed verified. With <code>MAIL_TRANSPORT=log</code>, treat
-                            <code>emailSent: false</code> + resend as normal.</p>
+                        <p><span class="tag tag-ok">Env</span> Email goes out through Brevo on port 2525, locally and on
+                            Render. Password reset and doctor invitation delivery were checked on 24 Dec 2026.</p>
+                        <p><span class="tag tag-wait">Env</span> There is no own domain yet, so messages may land in spam. Patient
+                            invitation and DocID emails still need a live check. With
+                            <code>MAIL_TRANSPORT=log</code>, treat <code>emailSent: false</code> + resend as normal.</p>
                         <p><span class="tag tag-wait">Env</span> Profile photos use private Supabase bucket
                             <code>profile-photos</code> (configurable). Familiar Faces uses a separate bucket.</p>
                     </article>
@@ -2356,6 +2534,8 @@
                             <li>Profile-photo and logo APIs validate uploads and store object paths; clients must not be allowed to choose arbitrary storage paths. Private media is exposed through authorised/signed access.</li>
                             <li>Patient invitation and password-reset tokens share <code>password_reset_tokens</code> with a purpose discriminator; the purposes are isolated, hashed, expiring and single-use. Doctor–organisation invitations use their separate invitation table and authenticated invitee acceptance.</li>
                             <li>Emergency Super Admin operations require <code>X-Emergency-Reason</code> and produce application-level audit records. Application insert-only behaviour is not the same as database-level immutability.</li>
+                            <li>A Super Admin cannot list an organisation's memberships, even with an emergency reason.</li>
+                            <li>Uploaded photos and logos are checked by their contents, not only their file type.</li>
                         </ul>
                     </article>
                 </section>
@@ -2368,18 +2548,20 @@
                             <li>Candela supports therapy practice and clinician workflows; it does not diagnose or replace a clinician.</li>
                             <li>Patient clinical information is relationship-scoped. Hospital Admin authority is organisation-scoped; Super Admin's routine role is platform health and organisation creation, with exceptional reason-audited access.</li>
                             <li>Self-signup users with <code>patients.organization_id = NULL</code> are valid unassigned patients. Their organisation ownership is not fabricated from a doctor's primary membership.</li>
+                            <li>Three records keep the past: <code>organization_audit_logs</code> (membership changes), <code>patient_assignment_history</code> (patients left without a doctor by a deletion) and <code>platform_audit_logs</code> (platform actions). Transfers keep the old DocID in <code>patient_docid_history</code>.</li>
+                            <li>Only a Super Admin can delete a doctor's account. Their patients become unassigned, open memberships are ended, and the history stays.</li>
                             <li>Identity profile incompleteness does not block games. Account activation, identity completion, trial and subscription are independent states.</li>
                             <li>Guardian identity fields exist for minors when required; the exact guardian consent, verification, and age-handling workflow is not yet specified here.</li>
                             <li>Manually entered hospital measurements, if/when implemented, must remain distinguishable from automatically generated game-session metrics and retain data provenance.</li>
                         </ul>
                         <h3>Operational dependencies and evidence status</h3>
                         <div class="tw"><table class="simple"><thead><tr><th>Area</th><th>Known current position</th><th>What remains to verify / decide</th></tr></thead><tbody>
-                            <tr><td>Email</td><td>MailService has <code>log</code> and <code>smtp</code> transport logic.</td><td>Domain/provider configuration and live delivery are pending; do not describe email as production verified.</td></tr>
+                            <tr><td>Email</td><td>Sent through Brevo SMTP. Password reset and doctor invitation delivery checked live.</td><td>Own domain, spam placement, patient invitation and DocID emails, and accepting an invitation from its emailed link.</td></tr>
                             <tr><td>Google OAuth</td><td>Google sign-in and invitation-aware Option C are implemented in application logic.</td><td>Live OAuth and invitee acceptance QA on real web/mobile clients.</td></tr>
                             <tr><td>Supabase Storage</td><td>Profile photos use the private <code>profile-photos</code> bucket; Familiar Faces uses separate storage.</td><td>Bucket configuration, policies, upload and signed-access QA in target environment.</td></tr>
                             <tr><td>Database migrations</td><td>TypeORM migrations are the schema change mechanism; schema synchronisation is disabled.</td><td>Confirm all required migrations are applied in each target environment and test rollback/restore procedures.</td></tr>
                             <tr><td>Trial concurrency</td><td>Trial start uses an atomic conditional update.</td><td>Run multi-connection concurrency QA against real PostgreSQL.</td></tr>
-                            <tr><td>Web production build</td><td>TypeScript checks were reported as passing in the implementation summary.</td><td>A production build was not reported in the final hardening pass; run and record it.</td></tr>
+                            <tr><td>Web production build</td><td>The production build passes in CI and is deployed from <code>main</code>.</td><td>Keep the build check on every pull request.</td></tr>
                             <tr><td>Mobile deep links</td><td>Invitation screens and deep-link paths are implemented.</td><td>Verify real device links, cold start, warm start and token handling.</td></tr>
                             <tr><td>Announcement targeting</td><td>Legacy organisation reference is synchronised on primary membership changes.</td><td>Re-verify all announcement targeting edge cases after membership changes.</td></tr>
                             <tr><td>Backup / disaster recovery</td><td>No verified recovery objective is stated in this architecture.</td><td>Define backup ownership, retention, restore drills, RPO and RTO before production reliance.</td></tr>
@@ -2502,16 +2684,48 @@
                         </ol>
                         <p class="expect"><strong>Expect:</strong> Delivery failure does not roll back the account.</p>
                     </div>
+
+                    <div class="scenario" id="qa-11">
+                        <h4>Scenario 11 — Suspend a doctor who has patients</h4>
+                        <ol>
+                            <li>As hospital admin, suspend a doctor who has at least one patient.</li>
+                            <li>As that doctor, open the patient list and one patient.</li>
+                            <li>As the patient, sign in and practise.</li>
+                            <li>Reactivate the doctor and repeat step 2.</li>
+                        </ol>
+                        <p class="expect"><strong>Expect:</strong> Doctor sees no patients in that organisation while suspended; the patient is unaffected; access returns after reactivation.</p>
+                    </div>
+
+                    <div class="scenario" id="qa-12">
+                        <h4>Scenario 12 — End a membership and invite back</h4>
+                        <ol>
+                            <li>Try to end the membership of a doctor who has patients — must fail.</li>
+                            <li>Transfer every patient and have each one confirm, then end it.</li>
+                            <li>Click <strong>Invite back</strong>; accept as that doctor.</li>
+                        </ol>
+                        <p class="expect"><strong>Expect:</strong> A new active membership appears and the ended one stays in history. A suspended or ended doctor cannot receive a transfer.</p>
+                    </div>
+
+                    <div class="scenario" id="qa-13">
+                        <h4>Scenario 13 — Sign-out and login limit</h4>
+                        <ol>
+                            <li>Sign in on two devices; sign out on one.</li>
+                            <li>Reuse the signed-out session — must be refused.</li>
+                            <li>Enter a wrong password 10 times, then the correct one.</li>
+                        </ol>
+                        <p class="expect"><strong>Expect:</strong> The other device stays signed in. After 10 wrong passwords even the correct one is refused until the 15 minutes pass; other users can still sign in.</p>
+                    </div>
                 </section>
 
                 <section class="part" id="build-changelog">
-                    <h2>Recent change log (Entries 002–005)</h2>
+                    <h2>Recent change log (Entries 002–006)</h2>
                     <article class="card">
                         <ul>
                             <li><strong>002</strong> — Invitation-aware Google authentication (Option C).</li>
                             <li><strong>003</strong> — Identity profiles, soft onboarding, media upload, trial foundation.</li>
                             <li><strong>004</strong> — Hardening: M4 org invites, M5 legacy org sync, M6 transactional create, L4, H3, trial atomicity.</li>
                             <li><strong>005</strong> — Documentation consolidation (markdown + this Pages refresh).</li>
+                            <li><strong>006</strong> — Hospital admin panel, suspend / end / invite back, account and session security, retained history, live email.</li>
                         </ul>
                         <p class="note">Repo sources: <code>docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md</code>,
                             <code>docs/ARCHITECTURE.md</code>, <code>docs/AUTH_AND_ROLES_FLOW.md</code>,
@@ -3519,7 +3733,7 @@
     </div>
     <footer>
         <div class="w">Candela — Business Architecture + Build &amp; QA. Diagrams use Mermaid and formulas use KaTeX. Both need an internet connection
-            to render on first load. Updated Nov 2026 (Entries 002–005).</div>
+            to render on first load. Updated Dec 2026 (Entries 002–006).</div>
     </footer>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
@@ -3542,7 +3756,13 @@
             var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var p = dark ? { bg: '#1f232b', s: '#262b34', t: '#f2f3f5', l: '#a8adb8', b: '#9aa4b8' } : { bg: '#fffdf8', s: '#f4efe4', t: '#2b2620', l: '#6b6150', b: '#7a6c52' };
             mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', themeVariables: { background: p.bg, mainBkg: p.s, primaryColor: p.s, primaryTextColor: p.t, primaryBorderColor: p.b, lineColor: p.l, secondaryColor: p.s, tertiaryColor: p.s, textColor: p.t, edgeLabelBackground: p.bg, clusterBkg: 'rgba(127,127,127,0.08)', clusterBorder: p.b, noteBkgColor: dark ? '#33302a' : '#fbf0d9', noteTextColor: p.t, noteBorderColor: p.b, actorBkg: p.s, actorBorder: p.b, actorTextColor: p.t, actorLineColor: p.l, signalColor: p.t, signalTextColor: p.t, labelBoxBkgColor: p.s, labelBoxBorderColor: p.b, labelTextColor: p.t, stateBkg: p.s, stateLabelColor: p.t, fontSize: '15px' }, flowchart: { useMaxWidth: false, htmlLabels: true }, sequence: { useMaxWidth: false, wrap: true, width: 200, actorMargin: 60, noteMargin: 12, messageMargin: 36 } });
-            mermaid.run({ querySelector: 'pre.mermaid' }).catch(function (e) { console.error(e) })
+            // Diagrams in a hidden tab have no size and can fail, so draw each tab when it is shown.
+            window.drawVisibleDiagrams = function () {
+                var nodes = Array.prototype.filter.call(document.querySelectorAll('pre.mermaid:not([data-processed])'),
+                    function (el) { return !el.closest('[hidden]') });
+                if (nodes.length) mermaid.run({ nodes: nodes }).catch(function (e) { console.error(e) });
+            };
+            window.drawVisibleDiagrams();
         })();
     </script>
     <script>
@@ -3584,6 +3804,7 @@
                     if (el.getAttribute('data-view') === name) el.removeAttribute('hidden');
                     else el.setAttribute('hidden', '');
                 });
+                if (window.drawVisibleDiagrams) window.drawVisibleDiagrams();
                 document.querySelectorAll('.view-switch button').forEach(function (btn) {
                     btn.setAttribute('aria-selected', btn.getAttribute('data-switch') === name ? 'true' : 'false');
                 });

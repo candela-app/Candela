@@ -283,7 +283,8 @@ export type TherapyFamilyId =
   | 'tap_timing'
   | 'look_jumps'
   | 'glimpse_hold'
-  | 'trace_build';
+  | 'trace_build'
+  | 'young_look';
 
 export interface GameRegistryEntry {
   id: TherapyModuleId;

@@ -2,7 +2,7 @@
 
 Canonical technical architecture for the Candela monorepo. Authentication and role flows: [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md). Environment and external setup: [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md). Chronological decisions: [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md). Docs index: [README.md](./README.md).
 
-This document reflects the **implemented** application (entities, controllers, migrations, clients). External email provider/domain configuration and several live integrations remain **pending** — see [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md).
+This document reflects the **implemented** application (entities, controllers, migrations, clients). Email is live through Brevo; an own email domain and several live integrations remain **pending** — see [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md).
 
 ---
 
@@ -21,8 +21,11 @@ flowchart TB
     SA[Super Admin]
   end
 
+  subgraph Site["apps/candela-web — Next.js"]
+    WMarketing[Public website]
+  end
+
   subgraph Web["apps/candela-app — Next.js"]
-    WMarketing[Marketing site]
     WApps[Patient / Doctor / Admin / Super Admin apps]
   end
 
@@ -40,7 +43,7 @@ flowchart TB
 
   DB[(PostgreSQL)]
   Storage[Supabase Storage — private buckets]
-  Mail["MailService — SMTP / log\nExternal provider and domain: configuration pending"]
+  Mail["MailService — SMTP / log\nBrevo SMTP; own domain pending"]
 
   P --> Web
   P --> Mobile
@@ -50,6 +53,9 @@ flowchart TB
   HA --> Mobile
   SA --> Web
 
+  WMarketing -->|Sign in links| WApps
+  WMarketing -->|Contact form| Backend
+  Site --> Shared
   Web --> Shared
   Mobile --> Shared
   Backend --> Shared
@@ -70,7 +76,8 @@ flowchart TB
 |---|---|
 | `packages/shared` | Game catalog, levels, scoring formulas, session types, profile/trial types, shared contracts |
 | `apps/candela-backend` | Authoritative auth, ownership, memberships, prescriptions, sessions, profiles, trials, invitations, emergency audit |
-| `apps/candela-app` | Next.js marketing + role applications |
+| `apps/candela-web` | Next.js public website. No sign-in state; its only backend call is the contact form |
+| `apps/candela-app` | Next.js role applications: sign-in, dashboards, games |
 | `apps/candela-mobile` | Expo equivalent supported workflows |
 | `apps/candela-tv` | Future TV client (not in current wave scope) |
 
@@ -81,7 +88,8 @@ flowchart TB
 ```
 Candela/
 ├── apps/
-│   ├── candela-app/          Next.js App Router (web)
+│   ├── candela-web/          Next.js App Router (public website)
+│   ├── candela-app/          Next.js App Router (application)
 │   ├── candela-backend/      NestJS API (shared by web / mobile / TV)
 │   ├── candela-mobile/       Expo / React Native
 │   └── candela-tv/           TV (platform TBD)
@@ -188,6 +196,23 @@ There is **no** primary-organisation fallback.
 - At most one logical active membership per doctor–organisation pair (enforced in service logic / uniqueness).
 - `is_primary` marks the doctor's default organisation for legacy reference sync.
 - Doctor organisation invitations (`doctor_organization_invitations`) activate membership only after the **authenticated invitee** accepts.
+
+### Diagram 9 — Doctor membership lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> active: Invitation accepted or doctor added
+  active --> suspended: Hospital admin suspends
+  suspended --> active: Hospital admin reactivates
+  active --> ended: No patients left in this organisation
+  suspended --> ended: No patients left in this organisation
+  ended --> [*]
+```
+
+- **Suspend** works while patients remain. Access stops at once because rule 3 above fails; `patients.doctor_id` does not change.
+- **End** returns 409 until every patient in that organisation is transferred. An ended row is never reopened: inviting the doctor back creates a new row.
+- Each change writes `organization_audit_logs`. The doctor's login, DocID and other organisations are not affected.
+- Membership rows are kept when the doctor or organisation is deleted.
 
 **Authoritative access:** `doctor_organization_memberships`.
 
@@ -308,8 +333,8 @@ flowchart TB
   subgraph HospitalAdmin
     HA1[Admin selects patient and target DocID]
     HA2[Same patients.organization_id only]
-    HA3[Both doctors active in admin org]
-    HA4[Patient confirms via email link]
+    HA3[Current doctor active or suspended, new doctor active, in admin org]
+    HA4[Patient confirms via email link or dashboard]
     HA5[Assignment updated — ownership unchanged]
     HA1 --> HA2 --> HA3 --> HA4 --> HA5
   end
@@ -327,8 +352,10 @@ flowchart TB
 | Workflow | Initiator | Acceptor (implemented) | Ownership change |
 |---|---|---|---|
 | Patient attach / change (`self` / `change`) | Patient | **Receiving doctor** | May set or change org when explicit `organizationId` provided |
-| Hospital Admin internal (`internal`) | Hospital Admin | **Patient** (email confirm) | Unchanged (`patients.organization_id` preserved) |
+| Hospital Admin internal (`internal`) | Hospital Admin | **Patient** (email or dashboard confirm) | Unchanged (`patients.organization_id` preserved) |
 | Super Admin cross-org (`internal` + target org) | Super Admin | **Patient** (email confirm) | Moves to target organisation |
+
+A request expires after 48 hours by default. A newer request replaces an older pending one, and a patient can cancel their own.
 
 Do not merge these into one generic process.
 
@@ -378,11 +405,11 @@ Ownership, membership, and DocID transfer integrity rules are **not** bypassed b
 
 | Concern | Application code | External setup |
 |---|---|---|
-| Invitation / DocID / reset / emergency notify | `MailService` (SMTP or `log`) | Production domain + provider **not configured / not verified** as a product fact |
+| Invitation / DocID / reset / emergency notify | `MailService` (SMTP or `log`) | Brevo SMTP configured; own domain **pending** |
 | Profile photos / logos | Upload + signed URLs | Private `profile-photos` bucket + Supabase secrets |
 | Familiar Faces | Separate bucket | `familiar-faces` |
 
-**Email delivery status: Implemented in application logic; external provider/domain configuration and live delivery testing pending.**
+**Email delivery status: live through Brevo. Password reset and doctor invitation delivery checked on 2026-12-24; own domain pending.**
 
 With `MAIL_TRANSPORT=log`, sends are skipped (return `false`); some callers also print redacted links for local debugging.
 
@@ -405,4 +432,4 @@ With `MAIL_TRANSPORT=log`, sends are skipped (return `false`); some callers also
 | [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md) | Login, invitations, Option C, sessions, scoping |
 | [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md) | Env vars, migrations, pending external QA |
 | [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md) | DocID request mail details |
-| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Entries 002–004 (implementation), 005 (docs consolidation) |
+| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Entries 002–004 and 006 (implementation), 005 (docs consolidation) |

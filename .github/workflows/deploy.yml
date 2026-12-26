@@ -3,6 +3,9 @@ name: Production Build and Deploy
 on:
   push:
     branches: [main]
+  # Checks only. Every deploy job below also requires refs/heads/main.
+  pull_request:
+    branches: [develop, main]
   workflow_dispatch:
     inputs:
       force_eas:
@@ -21,10 +24,12 @@ env:
 jobs:
   changes:
     name: Detect changed paths
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       mobile: ${{ steps.filter.outputs.mobile }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      website: ${{ steps.filter.outputs.website }}
       backend: ${{ steps.filter.outputs.backend }}
     steps:
       - name: Checkout
@@ -45,6 +50,9 @@ jobs:
               - 'packages/shared/**'
             frontend:
               - 'apps/candela-app/**'
+              - 'packages/shared/**'
+            website:
+              - 'apps/candela-web/**'
               - 'packages/shared/**'
             backend:
               - 'apps/candela-backend/src/**'
@@ -90,6 +98,9 @@ jobs:
       - name: Build app
         run: npm run build --workspace=@candela/app
 
+      - name: Build website
+        run: npm run build --workspace=@candela/web
+
       - name: Build backend
         run: npm run build --workspace=@candela/backend
 
@@ -102,14 +113,14 @@ jobs:
         run: npm run test:integration --workspace=@candela/backend
 
       - name: Slack — CI failed
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/main'
         run: |
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
             ":x: *Candela CI failed* on \`${{ github.ref_name }}\` — commit \`${{ github.sha }}\` by ${{ github.actor }}. Vercel and Render deploys were skipped. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
   deploy-vercel:
-    name: Deploy Frontend (Vercel)
+    name: Deploy Application (Vercel)
     needs: [changes, ci]
     if: github.ref == 'refs/heads/main' && (needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -121,11 +132,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Slack — frontend deploy started
+      - name: Slack — application deploy started
         run: |
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
-            ":rocket: *Frontend deploy started* (Vercel) — branch \`${{ github.ref_name }}\`, commit \`${{ github.sha }}\` by ${{ github.actor }}"
+            ":rocket: *Application deploy started* (Vercel) — branch \`${{ github.ref_name }}\`, commit \`${{ github.sha }}\` by ${{ github.actor }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -153,19 +164,96 @@ jobs:
           echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
           echo "Deployed to $DEPLOY_URL"
 
-      - name: Slack — frontend deploy succeeded
+      - name: Slack — application deploy succeeded
         if: success()
         run: |
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
-            ":white_check_mark: *Frontend deploy succeeded* (Vercel) — ${{ steps.deploy.outputs.url }}"
+            ":white_check_mark: *Application deploy succeeded* (Vercel) — ${{ steps.deploy.outputs.url }}"
 
-      - name: Slack — frontend deploy failed
+      - name: Slack — application deploy failed
         if: failure()
         run: |
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
-            ":x: *Frontend deploy failed* (Vercel) — run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            ":x: *Application deploy failed* (Vercel) — run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+  deploy-website:
+    name: Deploy Website (Vercel)
+    needs: [changes, ci]
+    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.website == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEBSITE_PROJECT_ID }}
+    steps:
+      - name: Check that the website project is set up
+        id: setup
+        run: |
+          if [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::warning::Website not deployed: the VERCEL_WEBSITE_PROJECT_ID secret is not set."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Slack — website deploy started
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          chmod +x .github/scripts/slack-notify.sh
+          .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
+            ":rocket: *Website deploy started* (Vercel) — branch \`${{ github.ref_name }}\`, commit \`${{ github.sha }}\` by ${{ github.actor }}"
+
+      - name: Setup Node.js
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.setup.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install Vercel CLI
+        if: steps.setup.outputs.ready == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel env
+        if: steps.setup.outputs.ready == 'true'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build for Vercel
+        if: steps.setup.outputs.ready == 'true'
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel
+        if: steps.setup.outputs.ready == 'true'
+        id: deploy
+        run: |
+          set -e
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $DEPLOY_URL"
+
+      - name: Slack — website deploy succeeded
+        if: success() && steps.setup.outputs.ready == 'true'
+        run: |
+          chmod +x .github/scripts/slack-notify.sh
+          .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
+            ":white_check_mark: *Website deploy succeeded* (Vercel) — ${{ steps.deploy.outputs.url }}"
+
+      - name: Slack — website deploy failed
+        if: failure() && steps.setup.outputs.ready == 'true'
+        run: |
+          chmod +x .github/scripts/slack-notify.sh
+          .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
+            ":x: *Website deploy failed* (Vercel) — run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
   deploy-render:
     name: Deploy Backend (Render)

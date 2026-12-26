@@ -2,6 +2,7 @@ import { normalizeDirectionSenseLevelId } from './direction-sense-logic';
 import { assertIanaTimeZone, calendarDayKey } from './game-session';
 import { GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId } from './game-registry';
 import { buildLevelAnalytics, type LevelAnalyticsRow } from './level-analytics';
+import { latestPeripheralStyleOnly } from './peripheral-blink-logic';
 
 export const RECORDED_AT_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
@@ -526,7 +527,9 @@ export function buildDoctorPrescriptionAnalytics(input: {
       gameId: pair.moduleId,
       levelId: pair.levelId,
       timeZone: 'UTC',
-      rows: ordered.map((row) => ({ ...row, gameId: pair.moduleId, levelId: pair.levelId })),
+      rows: latestPeripheralStyleOnly(
+        ordered.map((row) => ({ ...row, gameId: pair.moduleId, levelId: pair.levelId })),
+      ),
     });
     const performance = analytics.status === 'ok' ? analytics : null;
     return {
@@ -685,7 +688,9 @@ export function buildPrescriptionPeriod(input: {
     const ordered = (linked.get(`${pair.moduleId}\u0000${pair.levelId}`) ?? [])
       .slice()
       .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.id.localeCompare(b.id));
-    const mapped = ordered.map((row) => ({ ...row, gameId: pair.moduleId, levelId: pair.levelId }));
+    const mapped = latestPeripheralStyleOnly(
+      ordered.map((row) => ({ ...row, gameId: pair.moduleId, levelId: pair.levelId })),
+    );
     const analytics =
       mapped.length > 0
         ? buildLevelAnalytics({ gameId: pair.moduleId, levelId: pair.levelId, timeZone, rows: mapped })
