@@ -10,6 +10,7 @@ import {
 import { Check, ChevronDown, Minus } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { APP_LINKS, familyLink } from '@/lib/app-links';
 import { ActivityScene } from './ActivityScene';
 import { GazeLine } from './GazeLine';
 import s from './Landing.module.css';
@@ -74,7 +75,7 @@ function AccessMark({ value }: { value: string | boolean }) {
   );
 }
 
-function Activities({ onOpen }: { onOpen: (familyId: string) => void }) {
+function Activities() {
   const [index, setIndex] = useState(0);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const family = GAME_FAMILIES[index];
@@ -128,9 +129,9 @@ function Activities({ onOpen }: { onOpen: (familyId: string) => void }) {
                 </li>
               ))}
             </ul>
-            <button type="button" onClick={() => onOpen(family.id)} className={s.stageBtn}>
+            <a href={familyLink(family.id)} className={s.stageBtn}>
               Open in Kandela
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -138,15 +139,7 @@ function Activities({ onOpen }: { onOpen: (familyId: string) => void }) {
   );
 }
 
-export function LandingSections({
-  onSelectFamily,
-  onOpenDashboard,
-  isAuthenticated,
-}: {
-  onSelectFamily: (familyId: string) => void;
-  onOpenDashboard: () => void;
-  isAuthenticated: boolean;
-}) {
+export function LandingSections() {
   return (
     <div className={s.page}>
       <section id="about" className={s.intro} aria-labelledby="about-title">
@@ -232,7 +225,7 @@ export function LandingSections({
 
       <GazeLine movement="trace" />
 
-      <Activities onOpen={onSelectFamily} />
+      <Activities />
 
       <GazeLine movement="settle" />
 
@@ -359,20 +352,12 @@ export function LandingSections({
             A little more practice, <span className={s.accent}>every day you can.</span>
           </h2>
           <div className={s.closingActions}>
-            {isAuthenticated ? (
-              <button type="button" onClick={onOpenDashboard} className={s.mainBtn}>
-                Open Dashboard
-              </button>
-            ) : (
-              <>
-                <Link href="/signup" className={s.mainBtn}>
-                  Create an account
-                </Link>
-                <Link href="/login" className={s.quietBtn}>
-                  Doctor or hospital sign in
-                </Link>
-              </>
-            )}
+            <a href={APP_LINKS.signUp} className={s.mainBtn}>
+              Create an account
+            </a>
+            <a href={APP_LINKS.signIn} className={s.quietBtn}>
+              Doctor or hospital sign in
+            </a>
           </div>
         </div>
       </section>

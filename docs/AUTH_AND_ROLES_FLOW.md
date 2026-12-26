@@ -30,7 +30,7 @@ flowchart TB
 
 | Role | Landing (web) | Capabilities |
 |---|---|---|
-| Visitor | `/` | Marketing, login, signup, forgot/reset password, invitation pages |
+| Visitor | `/login` | Login, signup, forgot/reset password, invitation pages |
 | Patient (self-signup) | `/dashboard` | All catalog modules until linked; soft profile prompt; may have null org |
 | Patient (doctor-created / linked) | `/dashboard` | Prescribed modules; soft profile prompt |
 | Doctor | `/doctor` | Patients in active org scopes, prescribe, analytics, profile, org invitations |

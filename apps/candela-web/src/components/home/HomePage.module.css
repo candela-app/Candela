@@ -61,8 +61,7 @@
     0 24px 60px -30px rgba(0, 0, 0, 0.72);
 }
 
-.liquidGlassCard.productMenu,
-.liquidGlassCard.accountMenu {
+.liquidGlassCard.productMenu {
   position: absolute;
   top: calc(100% + 0.5rem);
   right: 0;

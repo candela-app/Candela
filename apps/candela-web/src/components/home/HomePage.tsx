@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import React from 'react';
-import { ArrowRightIcon, LogOutIcon, UserIcon } from '@/components/icons/VectorIcons';
+import { ArrowRight } from 'lucide-react';
+import { APP_LINKS } from '@/lib/app-links';
 import { LandingSections } from './LandingSections';
-import styles from './HomePageContentV2.module.css';
+import styles from './HomePage.module.css';
 
 const FOOTER_LINKS = [
   {
@@ -20,8 +21,8 @@ const FOOTER_LINKS = [
   {
     title: 'Account',
     links: [
-      ['Create account', '/signup'],
-      ['Sign in', '/login'],
+      ['Create account', APP_LINKS.signUp],
+      ['Sign in', APP_LINKS.signIn],
     ],
   },
   {
@@ -34,64 +35,13 @@ const FOOTER_LINKS = [
   },
 ];
 
-interface HomePageContentProps {
-  onOpenDashboard: () => void;
-  onSelectFamily?: (familyId: string) => void;
-  isAuthenticated?: boolean;
-  authLoading?: boolean;
-  userName?: string;
-  userEmail?: string;
-  userRole?: string;
-  onSignOut?: () => void;
-}
-
-export function HomePageContent({
-  onOpenDashboard,
-  onSelectFamily,
-  isAuthenticated = false,
-  authLoading = false,
-  userName,
-  userEmail,
-  userRole,
-  onSignOut,
-}: HomePageContentProps) {
+export function HomePage() {
   const productMenuRef = React.useRef<HTMLDivElement>(null);
-  const accountMenuRef = React.useRef<HTMLDivElement>(null);
   const heroVideoRef = React.useRef<HTMLVideoElement>(null);
   const ctaRowRef = React.useRef<HTMLDivElement>(null);
   const scrollFrameRef = React.useRef<number | null>(null);
   const [isHeaderVisible, setIsHeaderVisible] = React.useState(true);
   const [isProductMenuOpen, setIsProductMenuOpen] = React.useState(false);
-  const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
-
-  // Instant session detection to eliminate "Checking session..." delay
-  const [hasCachedSession, setHasCachedSession] = React.useState<boolean | null>(null);
-
-  React.useEffect(() => {
-    try {
-      const hint = localStorage.getItem('candela_has_session');
-      if (hint === 'true') {
-        setHasCachedSession(true);
-      } else if (hint === 'false') {
-        setHasCachedSession(false);
-      }
-    } catch {
-      // Ignore storage errors in restricted browser modes
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (!authLoading) {
-      try {
-        localStorage.setItem('candela_has_session', isAuthenticated ? 'true' : 'false');
-      } catch {
-        // Ignore storage errors
-      }
-    }
-  }, [authLoading, isAuthenticated]);
-
-  const isUserAuthenticated = isAuthenticated || (authLoading && hasCachedSession === true);
-  const dashboardLabel = isUserAuthenticated ? 'Open Dashboard' : 'Get Started';
 
   React.useEffect(() => {
     return () => {
@@ -149,28 +99,17 @@ export function HomePageContent({
   }, []);
 
   React.useEffect(() => {
-    if (!isHeaderVisible) {
-      setIsProductMenuOpen(false);
-      setIsAccountMenuOpen(false);
-    }
+    if (!isHeaderVisible) setIsProductMenuOpen(false);
   }, [isHeaderVisible]);
 
   React.useEffect(() => {
-    if (!isProductMenuOpen && !isAccountMenuOpen) return;
+    if (!isProductMenuOpen) return;
 
     const closeOnOutsidePointer = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (isProductMenuOpen && !productMenuRef.current?.contains(target)) {
-        setIsProductMenuOpen(false);
-      }
-      if (isAccountMenuOpen && !accountMenuRef.current?.contains(target)) {
-        setIsAccountMenuOpen(false);
-      }
+      if (!productMenuRef.current?.contains(event.target as Node)) setIsProductMenuOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsProductMenuOpen(false);
-      setIsAccountMenuOpen(false);
+      if (event.key === 'Escape') setIsProductMenuOpen(false);
     };
 
     document.addEventListener('pointerdown', closeOnOutsidePointer);
@@ -179,7 +118,7 @@ export function HomePageContent({
       document.removeEventListener('pointerdown', closeOnOutsidePointer);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [isProductMenuOpen, isAccountMenuOpen]);
+  }, [isProductMenuOpen]);
 
   React.useEffect(() => {
     const video = heroVideoRef.current;
@@ -275,10 +214,7 @@ export function HomePageContent({
                     aria-expanded={isProductMenuOpen}
                     aria-controls="product-menu"
                     aria-haspopup="menu"
-                    onClick={() => {
-                      setIsAccountMenuOpen(false);
-                      setIsProductMenuOpen((open) => !open);
-                    }}
+                    onClick={() => setIsProductMenuOpen((open) => !open)}
                     className={`${styles.navGlassLink} inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50`}
                   >
                     <span className="relative z-10 inline-flex items-center gap-1">
@@ -336,70 +272,12 @@ export function HomePageContent({
               </nav>
 
               <div className="flex items-center gap-2">
-                {!isUserAuthenticated ? (
-                  <Link
-                    href="/login"
-                    className={`${styles.navGlassLink} rounded-xl px-3 py-2 text-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50`}
-                  >
-                    <span className="relative z-10">Sign in</span>
-                  </Link>
-                ) : (
-                  <div ref={accountMenuRef} className="relative">
-                    <button
-                      type="button"
-                      aria-expanded={isAccountMenuOpen}
-                      aria-controls="account-menu"
-                      aria-haspopup="menu"
-                      aria-label={userName ? `Account menu for ${userName}` : 'Account menu'}
-                      onClick={() => {
-                        setIsProductMenuOpen(false);
-                        setIsAccountMenuOpen((open) => !open);
-                      }}
-                      className={`${styles.navGlassLink} inline-flex h-9 w-9 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50`}
-                    >
-                      <span className="relative z-10">
-                        <UserIcon className="h-5 w-5" />
-                      </span>
-                    </button>
-                    {isAccountMenuOpen ? (
-                      <div
-                        id="account-menu"
-                        role="menu"
-                        aria-label="Account"
-                        className={`${styles.liquidGlassCard} ${styles.liquidGlassCardDark} ${styles.accountMenu} w-64 rounded-2xl p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_18px_40px_-24px_rgba(0,0,0,0.65)]`}
-                      >
-                        <div className="px-3 pb-2 pt-3">
-                          {userName ? (
-                            <p
-                              className="truncate text-sm font-bold text-white [text-shadow:0_1px_8px_rgba(15,23,42,0.75)]"
-                              title={userRole === 'patient' ? `user-${userName}` : userName}
-                            >
-                              {userRole === 'patient' ? `user-${userName}` : userName}
-                            </p>
-                          ) : null}
-                          {userEmail ? (
-                            <p className="mt-2 truncate text-xs font-medium text-white/85 [text-shadow:0_1px_8px_rgba(15,23,42,0.75)]" title={userEmail}>
-                              {userEmail}
-                            </p>
-                          ) : null}
-                        </div>
-                        <div className="mx-2 h-px bg-white/15" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setIsAccountMenuOpen(false);
-                            onSignOut?.();
-                          }}
-                          className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold text-white [text-shadow:0_1px_8px_rgba(15,23,42,0.75)] transition hover:bg-red-500/15 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-                        >
-                          <LogOutIcon className="h-4 w-4" />
-                          Sign out
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                )}
+                <a
+                  href={APP_LINKS.signIn}
+                  className={`${styles.navGlassLink} rounded-xl px-3 py-2 text-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50`}
+                >
+                  <span className="relative z-10">Sign in</span>
+                </a>
               </div>
             </div>
           </div>
@@ -450,9 +328,8 @@ export function HomePageContent({
                 results and progress analytics across supported devices.
               </p>
               <div ref={ctaRowRef} className={`${styles.ctaReactiveRow} mt-8 flex flex-row justify-center gap-3`}>
-                <button
-                  type="button"
-                  onClick={onOpenDashboard}
+                <a
+                  href={APP_LINKS.signIn}
                   onPointerMove={moveBorderRefraction}
                   onPointerLeave={resetBorderRefraction}
                   className={`${styles.liquidGlassControl} group relative isolate inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-3 py-3.5 text-sm font-bold text-white transition duration-300 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none sm:px-7 sm:text-base`}
@@ -462,10 +339,10 @@ export function HomePageContent({
                   <span aria-hidden className={styles.refractionBorder} />
                   <span aria-hidden className="absolute inset-x-5 top-px h-px rounded-full bg-gradient-to-r from-transparent via-white/70 to-transparent" />
                   <span className="relative z-10 flex items-center gap-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]">
-                    {dashboardLabel}
-                    <ArrowRightIcon className="h-4 w-4" />
+                    Get Started
+                    <ArrowRight aria-hidden className="h-4 w-4" />
                   </span>
-                </button>
+                </a>
                 <a
                   href="#how-it-works"
                   onPointerMove={moveBorderRefraction}
@@ -496,11 +373,7 @@ export function HomePageContent({
         </section>
         </div>
 
-        <LandingSections
-          onSelectFamily={(id) => (onSelectFamily ? onSelectFamily(id) : onOpenDashboard())}
-          onOpenDashboard={onOpenDashboard}
-          isAuthenticated={isUserAuthenticated}
-        />
+        <LandingSections />
       </main>
 
       <footer id="footer" className="relative z-10 bg-slate-950 px-5 pb-24 text-slate-300 sm:pb-10">
@@ -518,9 +391,9 @@ export function HomePageContent({
                 <ul className="mt-3 space-y-1 text-[15px]">
                   {links.map(([label, href]) => (
                     <li key={href}>
-                      <Link href={href} className="inline-block py-1 hover:text-white hover:underline">
+                      <a href={href} className="inline-block py-1 hover:text-white hover:underline">
                         {label}
-                      </Link>
+                      </a>
                     </li>
                   ))}
                 </ul>

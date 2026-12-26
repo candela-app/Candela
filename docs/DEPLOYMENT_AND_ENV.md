@@ -8,11 +8,14 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md). Auth: [AUTH_AND_ROLES_FLOW.m
 
 ```mermaid
 flowchart LR
-  Vercel[Next.js on Vercel]
+  Site[Website on Vercel]
+  Vercel[Application on Vercel]
   Render[NestJS on Render]
   Supabase[(PostgreSQL + Storage on Supabase)]
   Brevo[Brevo SMTP]
 
+  Site -->|Sign in links| Vercel
+  Site -->|Contact form| Render
   Vercel -->|HTTPS credentials| Render
   Render --> Supabase
   Render -->|MailService SMTP, port 2525| Brevo
@@ -34,8 +37,8 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 | `DATABASE_URL_DIRECT` | Yes | Preferred for migrations (often same pooler) |
 | `JWT_ACCESS_SECRET` | Yes | Access JWT signing secret |
 | `JWT_REFRESH_SECRET` | Recommended | Refresh-related secret where used |
-| `FRONTEND_URL` | Yes | Web origin for CORS and email links |
-| `MAIL_LINK_BASE_URL` | No | Website address for email links, when it differs from `FRONTEND_URL`. Useful on a developer machine, where `localhost` links do not open on other devices |
+| `FRONTEND_URL` | Yes | Application address (not the website), for CORS and email links |
+| `MAIL_LINK_BASE_URL` | No | Application address for email links, when it differs from `FRONTEND_URL`. Useful on a developer machine, where `localhost` links do not open on other devices |
 | `ADMIN_1_EMAIL` / `ADMIN_1_PASSWORD` / `ADMIN_1_NAME` | Seed | First admin; `ADMIN_2_*` optional |
 | `ORG_ADMIN_PASSWORD` | No | Creates the Test Hospital admin if missing. Existing password changes only with `ADMIN_SEED_OVERWRITE=true` |
 | `ADMIN_SEED_OVERWRITE` | No | `true` only when rotating seeded passwords |
@@ -60,12 +63,22 @@ Use placeholders only in git. Real secrets belong in local `.env` (gitignored) o
 
 Sensitive Super Admin HTTP requests must include header **`X-Emergency-Reason`** (non-empty; validated server-side). Rows are written to `emergency_audit_logs` (migration `AddEmergencyAuditLogs1800000000000`). That migration is required in each environment before relying on audited routes.
 
-### Frontend (`apps/candela-app`)
+### Application (`apps/candela-app`)
 
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Yes | Backend public URL |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google | Same as web Google client ID |
+| `NEXT_PUBLIC_WEBSITE_URL` | Yes on Vercel | Website address. Old links to `/blog`, `/contact`, `/privacy` and `/terms` are sent there. Default `http://localhost:3002` |
+
+### Website (`apps/candela-web`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | Yes on Vercel | Application address for sign-in and sign-up links. Default `http://localhost:3000` |
+| `BACKEND_URL` | Yes on Vercel | Backend public URL, for the contact form. Default `http://localhost:3001` |
+
+A production deploy on Vercel stops with a clear message when a variable marked "Yes on Vercel" for the website address, application address or website backend is missing. The version already live stays up.
 
 ### Mobile (`apps/candela-mobile`)
 

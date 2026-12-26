@@ -6,7 +6,8 @@ Precision visual and cognitive therapy across web and mobile, with a shared Nest
 
 | Path | Role |
 |---|---|
-| `apps/candela-app` | Next.js website and role applications |
+| `apps/candela-web` | Next.js public website: home, blog, contact, privacy, terms |
+| `apps/candela-app` | Next.js application: sign-in, dashboards, games |
 | `apps/candela-backend` | Authoritative API (auth, ownership, sessions, invitations, audit) |
 | `apps/candela-mobile` | Expo / React Native app |
 | `apps/candela-tv` | TV client (future) |
@@ -23,7 +24,7 @@ Game walkthroughs live next to modules under `apps/candela-app/src/components/*/
 | [`docs/AUTH_AND_ROLES_FLOW.md`](docs/AUTH_AND_ROLES_FLOW.md) | Roles, login, invitations, Option C, scoping |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end, transfers |
 | [`docs/DEPLOYMENT_AND_ENV.md`](docs/DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status |
-| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–006) |
+| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–007) |
 | [`docs/SESSION_METRICS_AND_ANALYTICS.md`](docs/SESSION_METRICS_AND_ANALYTICS.md) | Scoring and analytics |
 
 ## Local development (typical)
@@ -35,13 +36,16 @@ npm install
 # Backend (migrations run on start)
 npm run dev -w @candela/backend
 
-# Web
+# Application (sign-in, dashboards, games)
 npm run dev -w @candela/app
+
+# Public website
+npm run dev -w @candela/web
 
 # Mobile — see apps/candela-mobile/README.md
 ```
 
-The website runs on http://localhost:3000 and the backend on http://localhost:3001.
+The application runs on http://localhost:3000, the backend on http://localhost:3001 and the website on http://localhost:3002.
 
 Copy `apps/candela-backend/.env.example` to `.env` and set secrets locally. Never commit real credentials.
 
@@ -52,7 +56,7 @@ npm test                                  # shared package
 npm run test --workspace=@candela/backend # backend unit tests
 ```
 
-GitHub runs these, both builds and the PostgreSQL integration tests on every pull request into `develop` or `main`. Merging to `main` deploys. See [`.github/workflows/README.md`](.github/workflows/README.md).
+GitHub runs these, all builds and the PostgreSQL integration tests on every pull request into `develop` or `main`. Merging to `main` deploys. See [`.github/workflows/README.md`](.github/workflows/README.md).
 
 ## External setup (not claimed complete)
 

@@ -1,5 +1,20 @@
 # Candela Architecture Change Log
 
+## Entry 007 — Public website separated from the application
+
+**Date:** 2026-12-26
+
+The public pages (home, blog, contact, privacy, terms) moved from `apps/candela-app` to a new `apps/candela-web`, deployed as a second Vercel project. The backend and database are unchanged and shared.
+
+- The website has no sign-in state. Its header always shows **Sign in**, and someone already signed in goes straight on to their dashboard.
+- The application's `/` opens sign-in, or the dashboard when signed in. Its old public addresses redirect to the website.
+- Email links, Google sign-in and the phone app keep using the application address.
+- The website proxies only `/api/contact`, so no backend CORS change was needed.
+- Fixed: `POST /api/contact` was meant to be public but required sign-in, so visitors could not send a message.
+- Removed the unused 26 MB `hero-background.gif` and the old, unused home page component.
+
+---
+
 ## Entry 006 — Hospital admin panel, membership lifecycle, account security, retained history, live email
 
 **Date:** 2026-12-24  

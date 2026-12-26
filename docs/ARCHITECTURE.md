@@ -21,8 +21,11 @@ flowchart TB
     SA[Super Admin]
   end
 
+  subgraph Site["apps/candela-web — Next.js"]
+    WMarketing[Public website]
+  end
+
   subgraph Web["apps/candela-app — Next.js"]
-    WMarketing[Marketing site]
     WApps[Patient / Doctor / Admin / Super Admin apps]
   end
 
@@ -50,6 +53,9 @@ flowchart TB
   HA --> Mobile
   SA --> Web
 
+  WMarketing -->|Sign in links| WApps
+  WMarketing -->|Contact form| Backend
+  Site --> Shared
   Web --> Shared
   Mobile --> Shared
   Backend --> Shared
@@ -70,7 +76,8 @@ flowchart TB
 |---|---|
 | `packages/shared` | Game catalog, levels, scoring formulas, session types, profile/trial types, shared contracts |
 | `apps/candela-backend` | Authoritative auth, ownership, memberships, prescriptions, sessions, profiles, trials, invitations, emergency audit |
-| `apps/candela-app` | Next.js marketing + role applications |
+| `apps/candela-web` | Next.js public website. No sign-in state; its only backend call is the contact form |
+| `apps/candela-app` | Next.js role applications: sign-in, dashboards, games |
 | `apps/candela-mobile` | Expo equivalent supported workflows |
 | `apps/candela-tv` | Future TV client (not in current wave scope) |
 
@@ -81,7 +88,8 @@ flowchart TB
 ```
 Candela/
 ├── apps/
-│   ├── candela-app/          Next.js App Router (web)
+│   ├── candela-web/          Next.js App Router (public website)
+│   ├── candela-app/          Next.js App Router (application)
 │   ├── candela-backend/      NestJS API (shared by web / mobile / TV)
 │   ├── candela-mobile/       Expo / React Native
 │   └── candela-tv/           TV (platform TBD)

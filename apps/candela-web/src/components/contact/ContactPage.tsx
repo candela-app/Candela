@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ApiError, api } from '@/lib/api';
+import { APP_LINKS } from '@/lib/app-links';
+import { ContactError, sendContactMessage } from '@/lib/contact';
 import landing from '../home/Landing.module.css';
 import s from './ContactPage.module.css';
 
@@ -65,11 +66,11 @@ export function ContactPage() {
     const website = new FormData(event.currentTarget).get('website');
     setStatus('sending');
     try {
-      await api('/api/contact', { method: 'POST', body: JSON.stringify({ ...values, website }) }, false);
+      await sendContactMessage({ ...values, website });
       setStatus('sent');
     } catch (error) {
       setFailure(
-        error instanceof ApiError
+        error instanceof ContactError
           ? error.message
           : 'We could not reach Kandela. Check your connection and try again. Your message is still here.',
       );
@@ -103,9 +104,9 @@ export function ContactPage() {
         <Link href="/">
           <img src="/kandela-wordmark-white.png" alt="Kandela home" className={s.logo} />
         </Link>
-        <Link href="/login" className={s.headerLink}>
+        <a href={APP_LINKS.signIn} className={s.headerLink}>
           Sign in
-        </Link>
+        </a>
       </header>
 
       <main className={`${landing.wrap} ${s.main}`}>
