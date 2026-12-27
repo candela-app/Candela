@@ -34,9 +34,11 @@ export const shortDate = formatDate;
 export const gameAndLevel = (gameId: string, levelId: string | null) =>
   levelId ? `${moduleName(gameId)}, ${assignmentLevelName(gameId, levelId)}` : moduleName(gameId);
 
-/** The doctor's patients with their practice facts, always read again when a page opens. */
+export const caseloadPath = () => `/api/doctors/me/caseload?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
+/** The doctor's patients with their practice facts, read again each time a page opens. */
 export function Caseload({ children }: { children: (data: DoctorCaseload, reload: () => Promise<void>) => ReactNode }) {
-  const path = useMemo(() => `/api/doctors/me/caseload?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(caseloadPath, []);
   return <Loaded<DoctorCaseload> path={path}>{children}</Loaded>;
 }
 

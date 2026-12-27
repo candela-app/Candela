@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Copy, FileText, Folder, FolderPlus, Pencil, Plus } from 'lucide-react';
 import {
@@ -17,7 +17,9 @@ import {
 } from '@candela/shared';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import dash from '@/components/doctor/DoctorDashboard.module.css';
+import { OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { useToast } from '@/lib/toast-context';
+import { useLoad } from '@/lib/use-load';
 import { EntryForm, type EntryValues } from './EntryForm';
 import { DialogButtons } from './LibraryManager';
 import { SheetEditor, folderLabel } from './SheetEditor';
@@ -34,30 +36,20 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
   const params = useSearchParams();
   const sheetId = params.get('sheet');
   const entering = params.get('entry') === 'new';
-  const [overview, setOverview] = useState<PatientRecordsOverview | null>(null);
-  const [error, setError] = useState('');
+  const overviewLoad = useLoad<PatientRecordsOverview>(doctorRecords.overviewPath(patientId), {
+    fallback: 'Could not load device records.',
+  });
+  const { data: overview, loading, reload: load } = overviewLoad;
   const [dialog, setDialog] = useState<'conditions' | 'folders' | null>(null);
   const [editor, setEditor] = useState<{ sheet?: RecordSheet; asCopy?: boolean } | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setOverview(await doctorRecords.overview(patientId));
-      setError('');
-    } catch (err) {
-      setError(messageOf(err, 'Could not load device records.'));
-    }
-  }, [patientId]);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const open = (sheet: string | null, entry = false, patient = patientId) =>
     router.push(`/doctor/patients/${patient}?view=devices${sheet ? `&sheet=${sheet}` : ''}${entry ? '&entry=new' : ''}`);
 
-  if (error) {
+  if (!overview && !loading) {
     return (
       <div role="alert" className={`${dash.card} flex flex-wrap items-center justify-between gap-3 p-5`}>
-        <p className="text-[13px] text-[var(--doc-error-text)]">{error}</p>
+        <p className="text-[13px] text-[var(--doc-error-text)]">{overviewLoad.error}</p>
         <button type="button" onClick={() => void load()} className={dash.secondaryBtn}>Retry</button>
       </div>
     );
@@ -114,6 +106,8 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
     ...item,
     name: overview.conditions.find((condition) => condition.id === item.conditionId)?.name ?? '',
   }));
+  // Both dialogs save the whole list, so they may only start from the newest one.
+  const older = isOlder(overviewLoad);
   const today = localToday();
   const roots = overview.visibleFolderIds.filter((id) => {
     const parent = overview.folders.find((folder) => folder.id === id)?.parentId;
@@ -176,13 +170,14 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
 
   return (
     <div className="space-y-5">
+      <OlderData load={overviewLoad} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[21px] font-semibold">Device records</h2>
           <p className="text-[13px] text-[var(--doc-muted)]">Results from the hospital&apos;s own equipment.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setDialog('folders')} className={dash.secondaryBtn}>
+          <button type="button" disabled={older} onClick={() => setDialog('folders')} className={dash.secondaryBtn}>
             <FolderPlus className="size-4" /> Add folder
           </button>
           <button
@@ -213,7 +208,7 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
             </ul>
           )}
         </div>
-        <button type="button" onClick={() => setDialog('conditions')} className={dash.secondaryBtn}>
+        <button type="button" disabled={older} onClick={() => setDialog('conditions')} className={dash.secondaryBtn}>
           <Pencil className="size-4" /> {chosen.length ? 'Change' : 'Choose'}
         </button>
       </section>
@@ -241,7 +236,8 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
           overview={overview}
           onClose={() => setDialog(null)}
           onSave={async (conditions) => {
-            setOverview(await doctorRecords.setConditions(patientId, conditions));
+            await doctorRecords.setConditions(patientId, conditions);
+            await load();
             setDialog(null);
             toast.success('Conditions saved.');
           }}
@@ -252,7 +248,8 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
           overview={overview}
           onClose={() => setDialog(null)}
           onSave={async (folderIds) => {
-            setOverview(await doctorRecords.setFolders(patientId, folderIds));
+            await doctorRecords.setFolders(patientId, folderIds);
+            await load();
             setDialog(null);
             toast.success('Folders saved.');
           }}
@@ -405,28 +402,18 @@ function SheetView({
   onChanged: () => void;
 }) {
   const toast = useToast();
-  const [detail, setDetail] = useState<PatientRecordSheetDetail | null>(null);
-  const [patients, setPatients] = useState<Array<{ id: string; name: string }>>([]);
-  const [error, setError] = useState('');
+  const detailLoad = useLoad<PatientRecordSheetDetail>(doctorRecords.sheetPath(patientId, sheetId), {
+    fallback: 'Could not load this sheet.',
+  });
+  const { data: detail, reload: load } = detailLoad;
+  const error = detailLoad.loading ? '' : detailLoad.error;
+  const { data: patients = [] } = useLoad<Array<{ id: string; name: string }>>(doctorRecords.sheetPatientsPath(patientId, sheetId));
   const [correcting, setCorrecting] = useState<RecordEntry | null>(null);
   const [removing, setRemoving] = useState<RecordEntry | null>(null);
   const [changes, setChanges] = useState<RecordEntryChange[] | null>(null);
   const [busy, setBusy] = useState(false);
   /** Kept for retries of one form, so a repeated save cannot add a second result. */
   const entryId = useRef(newId());
-
-  const load = useCallback(async () => {
-    try {
-      setDetail(await doctorRecords.sheet(patientId, sheetId));
-      setError('');
-    } catch (err) {
-      setError(messageOf(err, 'Could not load this sheet.'));
-    }
-  }, [patientId, sheetId]);
-  useEffect(() => {
-    void load();
-    doctorRecords.sheetPatients(patientId, sheetId).then(setPatients, () => setPatients([]));
-  }, [load, patientId, sheetId]);
 
   if (!detail) {
     return (
@@ -481,6 +468,7 @@ function SheetView({
   const showForm = correcting || (entering && sheet.canEnter);
   return (
     <div className="space-y-5">
+      <OlderData load={detailLoad} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <button type="button" onClick={() => onOpen(null)} aria-label="Back to device records" className={styles.iconBtn}>

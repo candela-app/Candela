@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CATALOG_TO_UI_MODULE,
   GAME_CATALOG,
@@ -15,7 +15,8 @@ import {
   type PrescriptionGameChange,
   type PrescriptionTimelineEntry,
 } from '@candela/shared';
-import { ApiError, getPatientAssignmentsHistory } from '@/lib/api';
+import { assignmentsHistoryPath } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { MODULE_CARDS } from '@/lib/shell';
 import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 
@@ -338,39 +339,23 @@ export function DoctorPatientAssignments({
   timeZone: string;
   open: boolean;
 }) {
-  const [data, setData] = useState<PatientAssignmentsHistory | null>(null);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-
-  // Loads each time the tab opens, so a change just made on the Prescribe tab is included.
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setError('');
-    getPatientAssignmentsHistory(patientId).then(
-      (res) => {
-        if (!cancelled) setData(res);
-      },
-      (err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load the prescription history.');
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [open, patientId, attempt]);
+  // Asked again each time the tab opens, so a change just made on the Prescribe tab is included.
+  const load = useLoad<PatientAssignmentsHistory>(open ? assignmentsHistoryPath(patientId) : null, {
+    fallback: 'Could not load the prescription history.',
+  });
+  const data = load.data;
 
   const entries = useMemo(() => buildPrescriptionTimeline(data?.revisions ?? []), [data]);
 
   if (!open) return null;
 
-  if (error) {
+  if (!data && !load.loading) {
     return (
       <div role="alert" className="rounded-[13px] border border-red-200 bg-red-50 p-[21px] text-[13px] text-red-800">
-        <p>{error}</p>
+        <p>{load.error}</p>
         <button
           type="button"
-          onClick={() => setAttempt((value) => value + 1)}
+          onClick={() => void load.reload()}
           className="mt-[8px] cursor-pointer font-semibold underline"
         >
           Try again

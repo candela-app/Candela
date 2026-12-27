@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Request } from 'express';
-import { IsNull, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { ACCESS_COOKIE } from './cookies';
 import { IS_PUBLIC_KEY } from './decorators';
 import { RefreshToken } from '../entities/refresh-token.entity';
@@ -34,13 +34,9 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwtService.verifyAsync<{ sub: string; sv?: number; sid?: string }>(token);
-      const user = await this.users.findOne({ where: { id: payload.sub } });
+      const user = await this.findSignedInUser(payload.sub, payload.sid);
       // Tokens issued before the claim existed belong to version 0.
       if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
-        throw new UnauthorizedException('Not signed in');
-      }
-      // Tokens issued before the claim existed stay valid until they expire.
-      if (payload.sid && !(await this.isSessionOpen(payload.sid))) {
         throw new UnauthorizedException('Not signed in');
       }
       (request as Request & { user: User }).user = user;
@@ -50,11 +46,17 @@ export class JwtAuthGuard implements CanActivate {
     }
   }
 
-  /** False once the session's refresh token was revoked by signing out or replaced by a refresh. */
-  private isSessionOpen(sessionId: string): Promise<boolean> {
-    return this.users.manager.getRepository(RefreshToken).exists({
-      where: { id: sessionId, revokedAt: IsNull() },
-    });
+  /**
+   * One question to the database, because every request waits for it. Finds nobody once the
+   * session's refresh token was revoked by signing out or replaced by a refresh.
+   */
+  private findSignedInUser(userId: string, sessionId?: string): Promise<User | null> {
+    const query = this.users.createQueryBuilder('user').where('user.id = :userId', { userId });
+    // Tokens issued before the claim existed stay valid until they expire.
+    if (sessionId) {
+      query.innerJoin(RefreshToken, 'session', 'session.id = :sessionId AND session.revokedAt IS NULL', { sessionId });
+    }
+    return query.getOne();
   }
 
   private readAccessToken(request: Request): string | null {

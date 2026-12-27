@@ -17,6 +17,8 @@ import { ApiError, api, deleteProfilePhoto, uploadProfilePhoto } from '@/lib/api
 import { useToast } from '@/lib/toast-context';
 import { clearProfilePromptDismiss } from '@/lib/profile-prompt';
 import { useAuth } from '@/lib/auth-context';
+import { useLoad } from '@/lib/use-load';
+import { Locked, OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { CameraIcon, TrashIcon } from '@/components/icons/VectorIcons';
 
 const CARD =
@@ -283,7 +285,7 @@ export function PatientProfileForm() {
   const { session } = useAuth();
   const [profile, setProfile] = useState<PatientIdentityProfile | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [loading, setLoading] = useState(true);
+  const load = useLoad<MeProfileResponse>('/api/me/profile', { fallback: 'Could not load profile' });
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState('');
@@ -291,9 +293,10 @@ export function PatientProfileForm() {
   const [otherState, setOtherState] = useState('');
   const [photoLoaded, setPhotoLoaded] = useState(false);
 
-  async function reload() {
-    const me = await api<MeProfileResponse>('/api/me/profile');
-    if (me.role !== 'patient') throw new Error('Not a Spark profile');
+  // The form stays locked until the newest data is there, so this never replaces an edit.
+  const me = load.data;
+  useEffect(() => {
+    if (me?.role !== 'patient') return;
     setProfile(me.profile);
     const next = fromProfile(me.profile);
     const knownState = INDIA_STATE_OPTIONS.some((s) => s.value === next.state);
@@ -304,19 +307,7 @@ export function PatientProfileForm() {
       setOtherState('');
     }
     setDraft(next);
-  }
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        await reload();
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Could not load profile');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  }, [me]);
 
   const photoUrl = profile?.profilePhotoUrl ?? null;
   useEffect(() => {
@@ -411,7 +402,7 @@ export function PatientProfileForm() {
     setPhotoBusy(true);
     try {
       await uploadProfilePhoto(file);
-      await reload();
+      await load.reload();
       toast.success('Photo updated');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not upload photo');
@@ -420,11 +411,14 @@ export function PatientProfileForm() {
     }
   }
 
-  if (loading || !draft || !profile) {
+  if (!draft || !profile || !load.data) {
     return <PatientProfileFormSkeleton />;
   }
 
   return (
+    <div className="space-y-[21px]">
+      <OlderData load={load} />
+      <Locked when={isOlder(load)}>
     <form onSubmit={onSave} className="space-y-[21px]">
       <div className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-[21px]">
@@ -522,7 +516,7 @@ export function PatientProfileForm() {
                     setPhotoBusy(true);
                     try {
                       await deleteProfilePhoto();
-                      await reload();
+                      await load.reload();
                       toast.success('Photo removed');
                     } catch (err) {
                       toast.error(err instanceof ApiError ? err.message : 'Could not remove photo');
@@ -685,5 +679,7 @@ export function PatientProfileForm() {
       </div>
       <p className="text-[13px] text-shell-muted">Email: {profile.email} (not editable here)</p>
     </form>
+      </Locked>
+    </div>
   );
 }

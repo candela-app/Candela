@@ -30,6 +30,8 @@ import { ADMIN_HELP } from '@/components/admin/admin-help';
 import { HelpPage } from '@/components/patient/HelpPage';
 import { PatientAnnouncementsPage } from '@/components/patient/PatientAnnouncementsPage';
 import { useAnnouncements } from '@/lib/use-announcements';
+import { useLoad } from '@/lib/use-load';
+import { OlderData } from '@/components/super-admin/Loaded';
 import { AdminPatientTable } from '@/components/admin/AdminPatientTable';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { DANGER_BTN, FilterTabs, PageHeading } from '@/components/admin/AdminUi';
@@ -47,8 +49,11 @@ import {
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ArrowLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 
+// The same empty lists each time, so nothing is worked out again while loading.
+const NO_DOCTORS: AdminDoctorSummary[] = [];
+const NO_PATIENTS: PatientSummary[] = [];
 
 function readSection(value: string | null): AdminSection {
   return (ADMIN_SECTIONS as readonly string[]).includes(value ?? '') ? (value as AdminSection) : 'overview';
@@ -96,17 +101,20 @@ function AdminDashboard() {
   const { session, loading, logout } = useAuth();
   const toast = useToast();
   const announcements = useAnnouncements();
-  const [doctors, setDoctors] = useState<AdminDoctorSummary[]>([]);
-  const [patients, setPatients] = useState<PatientSummary[]>([]);
-  const [loadError, setLoadError] = useState('');
+  const isAdmin = !loading && session?.user.role === 'admin';
+  const doctorsLoad = useLoad<AdminDoctorSummary[]>(isAdmin ? '/api/admin/doctors' : null, { fallback: 'Failed to load' });
+  const patientsLoad = useLoad<PatientSummary[]>(isAdmin ? '/api/admin/patients' : null, { fallback: 'Failed to load' });
+  const doctors = doctorsLoad.data ?? NO_DOCTORS;
+  const patients = patientsLoad.data ?? NO_PATIENTS;
+  const dataLoading = doctorsLoad.loading || patientsLoad.loading;
+  const loadError = (doctorsLoad.data ? '' : doctorsLoad.error) || (patientsLoad.data ? '' : patientsLoad.error);
+  const load = () => Promise.all([doctorsLoad.reload(), patientsLoad.reload()]);
   const [createError, setCreateError] = useState('');
   const [transferError, setTransferError] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
-  const [dataLoading, setDataLoading] = useState(true);
-  const [retrying, setRetrying] = useState(false);
 
   const section = readSection(searchParams.get('section'));
   const selectedDoctorId = section === 'doctors' ? searchParams.get('doctor') : null;
@@ -133,30 +141,14 @@ function AdminDashboard() {
   const [resendBusyId, setResendBusyId] = useState<string | null>(null);
   const organizationLabel = session?.organization?.name ?? session?.user.organizationId ?? null;
 
-  const load = useCallback(async () => {
-    try {
-      const [nextDoctors, nextPatients] = await Promise.all([
-        api<AdminDoctorSummary[]>('/api/admin/doctors'),
-        api<PatientSummary[]>('/api/admin/patients'),
-      ]);
-      setDoctors(nextDoctors);
-      setPatients(nextPatients);
-      setLoadError('');
-    } finally {
-      setDataLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (loading) {
       return;
     }
     if (session?.user.role !== 'admin') {
       router.replace(session?.user.role === 'super_admin' ? '/super-admin' : '/');
-      return;
     }
-    load().catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Failed to load'));
-  }, [loading, session, router, load]);
+  }, [loading, session, router]);
 
   function openSection(next: AdminSection) {
     router.push(next === 'overview' ? '/admin' : `/admin?section=${next}`);
@@ -165,17 +157,6 @@ function AdminDashboard() {
   function openDoctor(doctorId: string) {
     setDoctorPatientFilter('');
     router.push(`/admin?section=doctors&doctor=${doctorId}`);
-  }
-
-  async function onRetry() {
-    setRetrying(true);
-    try {
-      await load();
-    } catch (err) {
-      setLoadError(err instanceof ApiError ? err.message : 'Failed to load');
-    } finally {
-      setRetrying(false);
-    }
   }
 
   async function onSignOut() {
@@ -251,7 +232,7 @@ function AdminDashboard() {
           `${doctorDisplayName(doctorName)} was added, but the email could not be sent. Open the doctor and choose Resend invitation.`,
         );
       }
-      await load().catch(() => setLoadError('Doctor added, but the list could not refresh.'));
+      await load();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not create doctor';
       setCreateError(msg);
@@ -300,11 +281,7 @@ function AdminDashboard() {
           : 'reactivated';
       setMembershipAction(null);
       toast.success(`${doctorDisplayName(membershipAction.doctor.name)}'s organisation membership was ${label}.`);
-      try {
-        await load();
-      } catch {
-        setLoadError('Membership updated, but the page could not refresh. Retry to see the latest status.');
-      }
+      await load();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not update this membership';
       setMembershipError(msg);
@@ -395,7 +372,7 @@ function AdminDashboard() {
           ? `Transfer requested. The Spark must confirm DocID ${result.targetReferralCode} by email.`
           : `Transfer requested for DocID ${result.targetReferralCode}. The Spark can confirm in their dashboard if the email is delayed.`,
       );
-      await load().catch(() => setLoadError('Transfer requested, but the page could not refresh.'));
+      await load();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not request transfer';
       setTransferError(msg);
@@ -499,6 +476,9 @@ function AdminDashboard() {
                 Your Hospital Admin account is not assigned to an organisation. Contact a platform administrator.
               </p>
             )}
+            {['overview', 'doctors', 'patients', 'transfers'].includes(section) && (
+              <OlderData load={doctorsLoad.error ? doctorsLoad : patientsLoad} />
+            )}
             {loadError && (
               <div
                 role="alert"
@@ -507,12 +487,11 @@ function AdminDashboard() {
                 <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{loadError}</p>
                 <button
                   type="button"
-                  onClick={() => void onRetry()}
-                  disabled={retrying}
+                  onClick={() => void load()}
                   className={styles.secondaryBtn}
                 >
                   <RefreshCw className="size-3.5" />
-                  {retrying ? 'Retrying…' : 'Retry'}
+                  Retry
                 </button>
               </div>
             )}

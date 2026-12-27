@@ -12,7 +12,7 @@ const PATH = '/api/me/reminders';
 export function PatientSettings() {
   return (
     <PatientPageFrame title="Settings" description="Choose how Kandela helps you keep practising.">
-      <Loaded<PracticeReminders> path={PATH}>{(saved) => <Reminders saved={saved.on} />}</Loaded>
+      <Loaded<PracticeReminders> form path={PATH}>{(saved) => <Reminders saved={saved.on} />}</Loaded>
     </PatientPageFrame>
   );
 }

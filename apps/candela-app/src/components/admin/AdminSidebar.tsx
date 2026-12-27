@@ -17,7 +17,21 @@ import {
   Users,
 } from 'lucide-react';
 import type { AdminSection } from './admin-types';
+import { hospitalInsightsPath } from './AdminInsights';
+import { patientActivityPath } from './AdminPatientActivity';
+import { monthlyReportPath } from './AdminReports';
 import { DashboardSidebar, type SidebarItem } from './DashboardSidebar';
+
+/** What each page asks the server for first. */
+const PAGE_DATA: Partial<Record<AdminSection, () => string>> = {
+  invitations: () => '/api/admin/invitations',
+  insights: hospitalInsightsPath,
+  activity: patientActivityPath,
+  reports: monthlyReportPath,
+  devices: () => '/api/admin/device-records',
+  administrators: () => '/api/admin/administrators',
+  log: () => '/api/admin/activity-log',
+};
 
 interface AdminSidebarProps {
   activeSection: AdminSection;
@@ -41,6 +55,7 @@ export function AdminSidebar({ activeSection, adminName, unreadAnnouncements, on
     badge,
     active: activeSection === id,
     onSelect: () => onSelectSection(id),
+    loads: PAGE_DATA[id]?.(),
   });
   return (
     <DashboardSidebar

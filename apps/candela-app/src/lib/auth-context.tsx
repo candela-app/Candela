@@ -3,6 +3,7 @@
 import type { SessionUser } from '@candela/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, fetchSession } from './api';
+import { forgetLoaded } from './use-load';
 import { clearRecentlyViewedPatients } from './doctor-recent-patients';
 
 type AuthContextValue = {
@@ -38,6 +39,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // One person's data must not stay in memory for the next.
+  const userId = session?.user.id;
+  useEffect(() => (userId ? () => forgetLoaded(userId) : undefined), [userId]);
 
   const logout = useCallback(async () => {
     try {

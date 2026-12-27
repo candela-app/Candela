@@ -115,6 +115,11 @@ async function tryRefresh(): Promise<boolean> {
   return refreshInFlight;
 }
 
+let changedAt = 0;
+
+/** When something was last saved from this tab. Data loaded before that may be out of date. */
+export const lastChangeAt = () => changedAt;
+
 export async function api<T>(path: string, init: RequestInit = {}, retries: boolean | number = 2): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
@@ -149,6 +154,9 @@ export async function api<T>(path: string, init: RequestInit = {}, retries: bool
   if (!res.ok) {
     throw new ApiError(res.status, errorMessage(body, statusFallback(res.status, res.statusText)));
   }
+  // Reading a notice changes nothing else.
+  const saved = init.method && init.method.toUpperCase() !== 'GET' && !path.startsWith('/api/announcements/');
+  if (saved) changedAt = Date.now();
   return body as T;
 }
 
@@ -189,6 +197,7 @@ async function apiForm<T>(path: string, form: FormData, retries: boolean | numbe
   if (!res.ok) {
     throw new ApiError(res.status, errorMessage(body, statusFallback(res.status, res.statusText)));
   }
+  changedAt = Date.now();
   return body as T;
 }
 
@@ -299,34 +308,9 @@ export function listPatientGameSessions(patientId: string, params: GameSessionLi
   );
 }
 
-export function getMyPracticeSummary(): Promise<SavedPracticeSummary>;
-export function getMyPracticeSummary(period: { from: string; to: string; timeZone: string }): Promise<RangedPracticeSummary>;
-export function getMyPracticeSummary(period?: { from: string; to: string; timeZone: string }) {
-  if (!period) return api<SavedPracticeSummary>('/api/game-sessions/summary');
-  const q = new URLSearchParams({ from: period.from, to: period.to, timeZone: period.timeZone });
-  return api<RangedPracticeSummary>(`/api/game-sessions/summary?${q.toString()}`);
-}
-
-export function getPatientPracticeSummary(patientId: string): Promise<SavedPracticeSummary>;
-export function getPatientPracticeSummary(
-  patientId: string,
-  period: { from: string; to: string; timeZone: string },
-): Promise<RangedPracticeSummary>;
-export function getPatientPracticeSummary(
-  patientId: string,
-  period?: { from: string; to: string; timeZone: string },
-) {
-  if (!period) {
-    return api<SavedPracticeSummary>(`/api/doctors/me/patients/${patientId}/game-sessions/summary`);
-  }
-  const q = new URLSearchParams({
-    from: period.from,
-    to: period.to,
-    timeZone: period.timeZone,
-  });
-  return api<RangedPracticeSummary>(
-    `/api/doctors/me/patients/${patientId}/game-sessions/summary?${q.toString()}`,
-  );
+export function practiceSummaryPath(period?: { from: string; to: string; timeZone: string }, patientId?: string) {
+  const query = period ? `?${new URLSearchParams({ from: period.from, to: period.to, timeZone: period.timeZone })}` : '';
+  return `${patientId ? `/api/doctors/me/patients/${patientId}` : '/api'}/game-sessions/summary${query}`;
 }
 
 export type SessionOverviewResponse = {
@@ -348,14 +332,16 @@ function overviewQuery(params: GameSessionListQuery): string {
   return `?${q.toString()}`;
 }
 
+/** The person's own sessions, or a Spark's for their doctor. */
+export const sessionOverviewPath = (params: GameSessionListQuery = {}, patientId?: string) =>
+  `${patientId ? `/api/doctors/me/patients/${patientId}` : '/api'}/game-sessions${overviewQuery(params)}`;
+
 export function listMyGameSessionOverview(params: GameSessionListQuery = {}) {
-  return api<SessionOverviewResponse>(`/api/game-sessions${overviewQuery(params)}`);
+  return api<SessionOverviewResponse>(sessionOverviewPath(params));
 }
 
 export function listPatientGameSessionOverview(patientId: string, params: GameSessionListQuery = {}) {
-  return api<SessionOverviewResponse>(
-    `/api/doctors/me/patients/${patientId}/game-sessions${overviewQuery(params)}`,
-  );
+  return api<SessionOverviewResponse>(sessionOverviewPath(params, patientId));
 }
 
 export type PrescriptionRangeQuery = { from?: string; to?: string; timeZone?: string };
@@ -369,23 +355,20 @@ function prescriptionQuery(params?: PrescriptionRangeQuery): string {
   return `?${q.toString()}`;
 }
 
-export function getMyPrescriptionPractice(params?: PrescriptionRangeQuery) {
-  return api<
-    import('@candela/shared').PatientPrescriptionPractice & {
-      period?: import('@candela/shared').PatientPrescriptionPeriod;
-    }
-  >(`/api/me/prescription-practice${prescriptionQuery(params)}`);
-}
+export type MyPrescriptionPractice = import('@candela/shared').PatientPrescriptionPractice & {
+  period?: import('@candela/shared').PatientPrescriptionPeriod;
+};
+export type PatientPrescriptionAnalytics = import('@candela/shared').DoctorPrescriptionAnalytics & {
+  period?: import('@candela/shared').PrescriptionPeriod;
+};
 
-export function getPatientPrescriptionAnalytics(patientId: string, params?: PrescriptionRangeQuery) {
-  return api<
-    import('@candela/shared').DoctorPrescriptionAnalytics & {
-      period?: import('@candela/shared').PrescriptionPeriod;
-    }
-  >(`/api/doctors/me/patients/${patientId}/prescription-analytics${prescriptionQuery(params)}`);
-}
+export const myPrescriptionPracticePath = (params?: PrescriptionRangeQuery) =>
+  `/api/me/prescription-practice${prescriptionQuery(params)}`;
 
-export function getDoctorDashboardSummary(timeZone?: string) {
+export const prescriptionAnalyticsPath = (patientId: string, params?: PrescriptionRangeQuery) =>
+  `/api/doctors/me/patients/${patientId}/prescription-analytics${prescriptionQuery(params)}`;
+
+export function doctorDashboardSummaryPath(timeZone?: string) {
   let resolved = timeZone?.trim() ?? '';
   if (!resolved && typeof Intl !== 'undefined') {
     try {
@@ -395,12 +378,10 @@ export function getDoctorDashboardSummary(timeZone?: string) {
     }
   }
   const query = resolved ? `?${new URLSearchParams({ timeZone: resolved }).toString()}` : '';
-  return api<import('@candela/shared').DoctorDashboardSummary>(
-    `/api/doctors/me/dashboard-summary${query}`,
-  );
+  return `/api/doctors/me/dashboard-summary${query}`;
 }
 
-export function getDoctorCaseloadAnalytics(params: {
+export function doctorCaseloadAnalyticsPath(params: {
   from?: string;
   to?: string;
   timeZone?: string;
@@ -410,9 +391,7 @@ export function getDoctorCaseloadAnalytics(params: {
   if (params.to) q.set('to', params.to);
   if (params.timeZone) q.set('timeZone', params.timeZone);
   const qs = q.toString();
-  return api<DoctorCaseloadAnalytics>(`/api/doctors/me/analytics/caseload${qs ? `?${qs}` : ''}`);
+  return `/api/doctors/me/analytics/caseload${qs ? `?${qs}` : ''}`;
 }
 
-export function getPatientAssignmentsHistory(patientId: string) {
-  return api<PatientAssignmentsHistory>(`/api/doctors/me/patients/${patientId}/assignments`);
-}
+export const assignmentsHistoryPath = (patientId: string) => `/api/doctors/me/patients/${patientId}/assignments`;

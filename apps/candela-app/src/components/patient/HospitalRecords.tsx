@@ -1,43 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { PatientRecordSheet, PatientRecordSheetDetail } from '@candela/shared';
 import { SheetResults } from '@/components/records/SheetResults';
 import { formatDay, myRecords } from '@/components/records/records-api';
+import { useLoad } from '@/lib/use-load';
+import { OlderData } from '@/components/super-admin/Loaded';
 import { PatientPageFrame } from './PatientUi';
 
 export function HospitalRecords() {
-  const [sheets, setSheets] = useState<PatientRecordSheet[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<PatientRecordSheetDetail | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    myRecords.list().then(
-      (list) => {
-        setSheets(list);
-        setOpenId((current) => current ?? list[0]?.id ?? null);
-      },
-      (err) => setError(err instanceof Error ? err.message : 'Could not load your records.'),
-    );
-  }, []);
-
-  useEffect(() => {
-    if (!openId) return;
-    let cancelled = false;
-    setDetail(null);
-    myRecords.sheet(openId).then(
-      (next) => {
-        if (!cancelled) setDetail(next);
-      },
-      (err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this record.');
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [openId]);
+  const list = useLoad<PatientRecordSheet[]>(myRecords.listPath, { fallback: 'Could not load your records.' });
+  const sheets = list.data;
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const openId = sheets?.find((sheet) => sheet.id === chosenId)?.id ?? sheets?.[0]?.id ?? null;
+  const open = useLoad<PatientRecordSheetDetail>(openId ? myRecords.sheetPath(openId) : null, {
+    fallback: 'Could not load this record.',
+  });
+  const detail = open.data;
+  const error = (sheets ? '' : list.error) || (detail ? '' : open.error);
 
   return (
     <PatientPageFrame
@@ -45,6 +25,7 @@ export function HospitalRecords() {
       description="Results your doctor measured on hospital equipment and chose to share with you. Ask your doctor what they mean for you."
     >
       {error && <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">{error}</p>}
+      {sheets && <OlderData load={detail ? open : list} />}
       {!sheets && !error && <p className="text-[13px] text-[var(--doc-muted)]">Loading…</p>}
       {sheets?.length === 0 && (
         <p className="rounded-[13px] border border-dashed border-[var(--doc-border-strong)] bg-white p-8 text-center text-[13px] text-[var(--doc-muted)]">
@@ -59,7 +40,7 @@ export function HospitalRecords() {
                 key={sheet.id}
                 type="button"
                 aria-pressed={sheet.id === openId}
-                onClick={() => setOpenId(sheet.id)}
+                onClick={() => setChosenId(sheet.id)}
                 className={`cursor-pointer rounded-[10px] border px-4 py-2 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)] ${
                   sheet.id === openId
                     ? 'border-[var(--doc-primary-border)] bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]'

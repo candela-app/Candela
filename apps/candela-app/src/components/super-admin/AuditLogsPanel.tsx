@@ -104,7 +104,7 @@ export function AuditLogsPanel() {
       <PageHeading title="Audit log" description="What Super Admins did, when and why. Entries cannot be changed here." />
       <FilterTabs label="Filter the audit log" value={kind} onChange={setKind} options={KINDS.slice()} />
       <Loaded<AuditLogPage> key={kind} path={kind === 'all' ? PATH : `${PATH}?kind=${kind}`}>
-        {(first) => <LogTable first={first} kind={kind} />}
+        {(first) => <LogTable key={first.entries[0]?.id} first={first} kind={kind} />}
       </Loaded>
     </>
   );

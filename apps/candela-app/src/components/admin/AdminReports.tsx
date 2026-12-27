@@ -30,8 +30,10 @@ function download(months: HospitalReportMonth[]) {
   URL.revokeObjectURL(url);
 }
 
+export const monthlyReportPath = () => `/api/admin/monthly-report?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function AdminReports() {
-  const path = useMemo(() => `/api/admin/monthly-report?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(monthlyReportPath, []);
   return (
     <Loaded<HospitalReportMonth[]> path={path}>
       {(months) => {
