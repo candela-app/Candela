@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ALL_MODULE_IDS,
   ANALYTICS_SCALE_LABEL,
@@ -29,12 +29,12 @@ import {
   type StrictLocalPeriod,
 } from '@candela/shared';
 import {
-  getPatientPracticeSummary,
-  getMyPracticeSummary,
-  listMyGameSessionOverview,
-  listPatientGameSessionOverview,
+  practiceSummaryPath,
+  sessionOverviewPath,
+  type SessionOverviewResponse,
   type StoredGameSessionRecord,
 } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 import { Skeleton } from '@/components/common/Skeleton';
 import dropdownHintStyles from '@/components/shared/DropdownHint.module.css';
@@ -99,6 +99,8 @@ function RecordedPerformanceSkeleton() {
   );
 }
 
+const NO_ROWS: StoredGameSessionRecord[] = [];
+
 export function DoctorPatientAnalytics({
   patientId,
   patientName,
@@ -113,10 +115,10 @@ export function DoctorPatientAnalytics({
   );
 
   // Section A — Recent activity (lightweight summary only)
-  const [summary, setSummary] = useState<RangedPracticeSummary | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState('');
-  const summarySeq = useRef(0);
+  const summaryLoad = useLoad<RangedPracticeSummary>(practiceSummaryPath(period, patientId));
+  const summary = summaryLoad.data ?? null;
+  const summaryLoading = summaryLoad.loading;
+  const summaryError = summary || summaryLoading ? '' : 'Could not load recent activity summary.';
 
   // Section B — Recorded performance (detail-free fetch for 1 selected module)
   const [gameId, setGameId] = useState('');
@@ -127,103 +129,25 @@ export function DoctorPatientAnalytics({
   const [agg, setAgg] = useState<DailyAggMode>('pooled');
   const [scale, setScale] = useState<AnalyticsTimeScale>('week');
 
-  const [chartRows, setChartRows] = useState<StoredGameSessionRecord[]>([]);
-  const [chartTruncated, setChartTruncated] = useState(false);
-  const [chartLoadedKey, setChartLoadedKey] = useState('');
-  const [chartError, setChartError] = useState('');
-
-  // Fetch Section A period summary
-  useEffect(() => {
-    const seq = ++summarySeq.current;
-    setSummaryLoading(true);
-    setSummaryError('');
-    const request = patientId
-      ? getPatientPracticeSummary(patientId, {
-          from: period.from,
-          to: period.to,
-          timeZone: period.timeZone,
-        })
-      : getMyPracticeSummary({
-          from: period.from,
-          to: period.to,
-          timeZone: period.timeZone,
-        });
-    request
-      .then((res) => {
-        if (seq === summarySeq.current) setSummary(res);
-      })
-      .catch(() => {
-        if (seq === summarySeq.current) {
-          setSummary(null);
-          setSummaryError('Could not load recent activity summary.');
-        }
-      })
-      .finally(() => {
-        if (seq === summarySeq.current) setSummaryLoading(false);
-      });
-  }, [patientId, period]);
-
   useEffect(() => {
     if (!gameId && summary?.last?.gameId && isTherapyModuleId(summary.last.gameId)) {
       setGameId(summary.last.gameId);
     }
   }, [gameId, summary]);
 
-  // Fetch Section B detail-free rows when a module is selected
-  const chartRequestKey = JSON.stringify({
-    patientId,
-    gameId,
-    levelId,
-    from: period.startInclusive,
-    to: period.endExclusive,
-  });
-
-  useEffect(() => {
-    if (!gameId) {
-      setChartRows([]);
-      setChartTruncated(false);
-      setChartError('');
-      setChartLoadedKey('');
-      return;
-    }
-    let cancelled = false;
-    setChartTruncated(false);
-    setChartError('');
-    const request = patientId
-      ? listPatientGameSessionOverview(patientId, {
-          gameId,
-          levelId: levelId || undefined,
-          from: period.startInclusive,
-          to: period.endExclusive,
-          includeDetail: false,
-        })
-      : listMyGameSessionOverview({
-          gameId,
-          levelId: levelId || undefined,
-          from: period.startInclusive,
-          to: period.endExclusive,
-          includeDetail: false,
-        });
-    request
-      .then((overview) => {
-        if (!cancelled) {
-          setChartRows(overview.sessions);
-          setChartTruncated(overview.truncated);
-          setChartLoadedKey(chartRequestKey);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setChartRows([]);
-          setChartTruncated(false);
-          setChartError('Could not load module performance.');
-          setChartLoadedKey(chartRequestKey);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [patientId, gameId, levelId, period.startInclusive, period.endExclusive, chartRequestKey]);
+  // Section B: rows without their details, once a module is selected
+  const chartLoad = useLoad<SessionOverviewResponse>(
+    gameId
+      ? sessionOverviewPath(
+          { gameId, levelId: levelId || undefined, from: period.startInclusive, to: period.endExclusive, includeDetail: false },
+          patientId,
+        )
+      : null,
+  );
+  const chartRows = chartLoad.data?.sessions ?? NO_ROWS;
+  const chartTruncated = chartLoad.data?.truncated ?? false;
+  const chartLoaded = !chartLoad.loading;
+  const chartError = gameId && chartLoaded && !chartLoad.data ? 'Could not load module performance.' : '';
 
   const storedChartRows = useMemo(
     () => (gameId ? latestPeripheralStyleOnly(chartRows.map(toStored)) : []),
@@ -234,7 +158,6 @@ export function DoctorPatientAnalytics({
     () => buildGameSessionAnalytics(storedChartRows, { timeZone: period.timeZone }),
     [storedChartRows, period.timeZone],
   );
-  const chartLoaded = chartLoadedKey === chartRequestKey;
   const levelMode = Boolean(levelId);
 
   const levelResult = useMemo(() => {

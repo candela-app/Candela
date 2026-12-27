@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   resolveStrictLocalPeriod,
@@ -11,7 +11,9 @@ import {
   type PatientSummary,
   type StrictLocalPeriod,
 } from '@candela/shared';
-import { ApiError, getDoctorCaseloadAnalytics } from '@/lib/api';
+import { doctorCaseloadAnalyticsPath } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
+import { OlderData } from '@/components/super-admin/Loaded';
 import { ArrowRightIcon, SearchIcon, XIcon } from '@/components/icons/VectorIcons';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
@@ -48,6 +50,10 @@ function formatLastSession(iso: string | null, timeZone: string): string {
 
 const DAY_MS = 86_400_000;
 const CHARTED = 8;
+
+/** The address the Analytics page opens with. */
+export const firstCaseloadAnalyticsPath = () =>
+  doctorCaseloadAnalyticsPath(resolveStrictLocalPeriod({ timeZone: resolvedTimeZone() }));
 
 /** Facts about now, so the chosen period does not change them. */
 export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
@@ -112,45 +118,14 @@ export function DoctorCaseloadAnalytics({
     resolveStrictLocalPeriod({ timeZone }),
   );
 
-  const [caseload, setCaseload] = useState<DoctorCaseloadAnalyticsData | null>(null);
-  const [caseloadLoading, setCaseloadLoading] = useState(true);
-  const [caseloadError, setCaseloadError] = useState('');
-  const requestSeq = useRef(0);
+  const caseloadLoad = useLoad<DoctorCaseloadAnalyticsData>(doctorCaseloadAnalyticsPath(period), {
+    fallback: 'Failed to load caseload analytics.',
+  });
+  const caseload = caseloadLoad.data;
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRxOnly, setActiveRxOnly] = useState(false);
-
-  const loadCaseload = useCallback(async (target: StrictLocalPeriod) => {
-    const seq = ++requestSeq.current;
-    setCaseloadLoading(true);
-    setCaseloadError('');
-    try {
-      const result = await getDoctorCaseloadAnalytics({
-        from: target.from,
-        to: target.to,
-        timeZone: target.timeZone,
-      });
-      if (seq === requestSeq.current) {
-        setCaseload(result);
-      }
-    } catch (err) {
-      if (seq === requestSeq.current) {
-        setCaseload(null);
-        setCaseloadError(
-          err instanceof ApiError ? err.message : 'Failed to load caseload analytics.',
-        );
-      }
-    } finally {
-      if (seq === requestSeq.current) {
-        setCaseloadLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadCaseload(period);
-  }, [period, loadCaseload]);
 
   const filteredDirectory = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -206,7 +181,8 @@ export function DoctorCaseloadAnalytics({
               setPeriod(nextPeriod);
             }}
           />
-        {caseloadLoading ? (
+        <OlderData load={caseloadLoad} />
+        {caseloadLoad.loading ? (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 animate-pulse">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={`${styles.card} p-4`}>
@@ -216,12 +192,12 @@ export function DoctorCaseloadAnalytics({
               </div>
             ))}
           </div>
-        ) : caseloadError ? (
+        ) : !caseload ? (
           <div className={`${styles.card} border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4`}>
-            <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{caseloadError}</p>
+            <p className="text-[13px] font-medium text-[var(--doc-error-text)]">{caseloadLoad.error}</p>
             <button
               type="button"
-              onClick={() => void loadCaseload(period)}
+              onClick={() => void caseloadLoad.reload()}
               className={`${styles.secondaryBtn} mt-3`}
             >
               Retry

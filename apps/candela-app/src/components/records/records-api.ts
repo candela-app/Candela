@@ -1,11 +1,8 @@
 import type {
-  PatientRecordSheet,
-  PatientRecordSheetDetail,
   PatientRecordsOverview,
   RecordEntry,
   RecordEntryChange,
   RecordEntryInput,
-  RecordLibrary,
   RecordSheet,
   RecordSheetDefinition,
 } from '@candela/shared';
@@ -24,7 +21,7 @@ export interface SheetDraft {
 
 const ADMIN = '/api/admin/device-records';
 export const adminRecords = {
-  library: () => api<RecordLibrary>(ADMIN),
+  libraryPath: ADMIN,
   createCondition: (name: string) => send(`${ADMIN}/conditions`, 'POST', { name }),
   updateCondition: (id: string, body: { name?: string; archived?: boolean }) =>
     send(`${ADMIN}/conditions/${id}`, 'PATCH', body),
@@ -41,13 +38,12 @@ export const adminRecords = {
 
 const patientPath = (patientId: string) => `/api/doctors/me/device-records/patients/${patientId}`;
 export const doctorRecords = {
-  overview: (patientId: string) => api<PatientRecordsOverview>(patientPath(patientId)),
+  overviewPath: patientPath,
   setConditions: (patientId: string, conditions: Array<{ conditionId: string; startedOn: string | null }>) =>
     send<PatientRecordsOverview>(`${patientPath(patientId)}/conditions`, 'PUT', { conditions }),
   setFolders: (patientId: string, folderIds: string[]) =>
     send<PatientRecordsOverview>(`${patientPath(patientId)}/folders`, 'PUT', { folderIds }),
-  sheet: (patientId: string, sheetId: string) =>
-    api<PatientRecordSheetDetail>(`${patientPath(patientId)}/sheets/${sheetId}`),
+  sheetPath: (patientId: string, sheetId: string) => `${patientPath(patientId)}/sheets/${sheetId}`,
   createSheet: (patientId: string, draft: SheetDraft) =>
     send<RecordSheet>(`${patientPath(patientId)}/sheets`, 'POST', draft),
   updateSheet: (
@@ -55,8 +51,7 @@ export const doctorRecords = {
     sheetId: string,
     body: Partial<SheetDraft> & { version: number; archived?: boolean },
   ) => send<RecordSheet>(`${patientPath(patientId)}/sheets/${sheetId}`, 'PATCH', body),
-  sheetPatients: (patientId: string, sheetId: string) =>
-    api<Array<{ id: string; name: string }>>(`${patientPath(patientId)}/sheets/${sheetId}/patients`),
+  sheetPatientsPath: (patientId: string, sheetId: string) => `${patientPath(patientId)}/sheets/${sheetId}/patients`,
   createEntry: (patientId: string, sheetId: string, entry: RecordEntryInput) =>
     send<RecordEntry>(`${patientPath(patientId)}/sheets/${sheetId}/entries`, 'POST', entry),
   correctEntry: (patientId: string, entryId: string, entry: Omit<RecordEntryInput, 'id' | 'sheetVersion'>) =>
@@ -67,8 +62,8 @@ export const doctorRecords = {
 };
 
 export const myRecords = {
-  list: () => api<PatientRecordSheet[]>('/api/me/device-records'),
-  sheet: (sheetId: string) => api<PatientRecordSheetDetail>(`/api/me/device-records/sheets/${sheetId}`),
+  listPath: '/api/me/device-records',
+  sheetPath: (sheetId: string) => `/api/me/device-records/sheets/${sheetId}`,
 };
 
 /** crypto.randomUUID is missing when the site is opened over plain http on a local network. */

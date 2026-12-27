@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { LogOut, Menu, PanelLeft, type LucideIcon } from 'lucide-react';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
+import { useAuth } from '@/lib/auth-context';
+import { loadEarly } from '@/lib/use-load';
 import { MenuScroller } from './MenuScroller';
 import { initials } from './admin-types';
 
@@ -17,6 +19,8 @@ export interface SidebarItem {
   /** Give a link or a click handler. */
   href?: string;
   onSelect?: () => void;
+  /** The address its page loads first. Asked for early when the mouse rests on the item. */
+  loads?: string;
 }
 
 export interface SidebarGroup {
@@ -44,6 +48,9 @@ interface DashboardSidebarProps {
   onOpenMobile: () => void;
   onCloseMobile: () => void;
 }
+
+/** Long enough that moving the mouse across the menu loads nothing. */
+const REST_MS = 120;
 
 const NAV_EXPANDED_KEY = 'candela.admin.navExpanded';
 
@@ -100,6 +107,10 @@ export function DashboardSidebar({
         }
       : {};
 
+  const userId = useAuth().session?.user.id;
+  const resting = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(resting.current), []);
+
   useEffect(() => {
     if (!mobileOpen) return;
     function handleKeyDown(event: KeyboardEvent) {
@@ -114,11 +125,17 @@ export function DashboardSidebar({
       active ? styles.navItemActive : ''
     }`;
 
-  const renderItem = ({ id, label, icon: Icon, active = false, badge = 0, href, onSelect }: SidebarItem, collapsed: boolean) => {
+  const renderItem = ({ id, label, icon: Icon, active = false, badge = 0, href, onSelect, loads }: SidebarItem, collapsed: boolean) => {
     const shared = {
       'aria-current': active ? ('page' as const) : undefined,
       'aria-label': badge > 0 ? `${label}, ${badge} waiting` : label,
       className: itemClass(collapsed, active),
+      onPointerEnter: (event: PointerEvent<HTMLElement>) => {
+        if (!loads || !userId || active || event.pointerType !== 'mouse') return;
+        clearTimeout(resting.current);
+        resting.current = setTimeout(() => loadEarly(userId, loads), REST_MS);
+      },
+      onPointerLeave: () => clearTimeout(resting.current),
       ...tipProps(collapsed, badge > 0 ? `${label} (${badge})` : label),
     };
     const content = (
@@ -141,7 +158,12 @@ export function DashboardSidebar({
       </>
     );
     return href ? (
-      <Link key={id} href={href} onClick={onCloseMobile} {...shared}>
+      <Link
+        key={id}
+        href={href}
+        onClick={onCloseMobile}
+        {...shared}
+      >
         {content}
       </Link>
     ) : (

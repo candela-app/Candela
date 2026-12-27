@@ -16,6 +16,8 @@ import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { FloatingLabelSelect } from '@/components/ui/FloatingLabelSelect';
 import { clearProfilePromptDismiss } from '@/lib/profile-prompt';
 import { useAuth } from '@/lib/auth-context';
+import { useLoad } from '@/lib/use-load';
+import { Locked, OlderData, isOlder } from '@/components/super-admin/Loaded';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 
 type Draft = {
@@ -51,47 +53,31 @@ function fromProfile(p: OrganizationIdentityProfile): Draft {
 export function OrganizationProfileForm({ organizationId }: { organizationId?: string }) {
   const toast = useToast();
   const { session } = useAuth();
-  const [orgId, setOrgId] = useState(organizationId || '');
+  const knownId = organizationId || session?.user.organizationId || '';
+  const meLoad = useLoad<MeProfileResponse>(knownId ? null : '/api/me/profile');
+  const orgId = knownId || (meLoad.data?.role === 'admin' ? meLoad.data.organizationId ?? '' : '');
+  const load = useLoad<OrganizationIdentityProfile>(orgId ? `/api/organizations/${orgId}/profile` : null, {
+    fallback: 'Could not load organisation',
+  });
   const [profile, setProfile] = useState<OrganizationIdentityProfile | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
   const [otherCountry, setOtherCountry] = useState(false);
 
-  async function reload(id: string) {
-    const profile = await api<OrganizationIdentityProfile>(`/api/organizations/${id}/profile`);
-    setProfile(profile);
-    setDraft(fromProfile(profile));
-    setOrgId(id);
-  }
+  // The form stays locked until the newest data is there, so this never replaces an edit.
+  useEffect(() => {
+    if (!load.data) return;
+    setProfile(load.data);
+    setDraft(fromProfile(load.data));
+  }, [load.data]);
 
   /** After a logo change: refresh the saved profile but keep unsaved edits in the form. */
   async function refreshProfile() {
     setProfile(await api<OrganizationIdentityProfile>(`/api/organizations/${orgId}/profile`));
   }
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        let id = organizationId || session?.user.organizationId || '';
-        if (!id) {
-          const me = await api<MeProfileResponse>('/api/me/profile');
-          if (me.role === 'admin' && me.organizationId) {
-            id = me.organizationId;
-          }
-        }
-        if (!id) throw new Error('No organisation assigned');
-        await reload(id);
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Could not load organisation');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [organizationId, session?.user.organizationId]);
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -147,9 +133,10 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
     }
   }
 
-  if (loading || !draft || !profile) {
-    return error ? (
-      <EmptyCard>{error}</EmptyCard>
+  if (!draft || !profile || !load.data) {
+    const problem = orgId ? load.error : !meLoad.loading ? meLoad.error || 'No organisation assigned' : '';
+    return problem ? (
+      <EmptyCard>{problem}</EmptyCard>
     ) : (
       <div role="status" aria-label="Loading">
         <Skeleton className="h-40 w-full" />
@@ -162,6 +149,9 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
   const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(fromProfile(profile));
 
   return (
+    <>
+      <OlderData load={load} />
+      <Locked when={isOlder(load)}>
     <form onSubmit={onSave} className="flex flex-col gap-[18px] lg:gap-[22px]">
       <section className={`${styles.card} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 sm:p-6`}>
         <div className="min-w-0 max-w-[640px]">
@@ -332,5 +322,7 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
         )}
       </div>
     </form>
+      </Locked>
+    </>
   );
 }

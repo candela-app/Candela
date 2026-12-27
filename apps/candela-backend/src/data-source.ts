@@ -57,6 +57,7 @@ import { DisabledGame } from './entities/disabled-game.entity';
 import { AddDisabledGames1813000000000 } from './migrations/1813000000000-AddDisabledGames';
 import { AddGamesPerDay1814000000000 } from './migrations/1814000000000-AddGamesPerDay';
 import { AllowAdministratorsInHospitalLog1815000000000 } from './migrations/1815000000000-AllowAdministratorsInHospitalLog';
+import { AddPracticeReminders1816000000000 } from './migrations/1816000000000-AddPracticeReminders';
 import { UserConsent } from './entities/user-consent.entity';
 import { DEVICE_RECORD_ENTITIES } from './entities/device-records.entity';
 import { loadBackendEnv } from './common/load-env';
@@ -131,6 +132,7 @@ export const AppDataSource = new DataSource({
     AddDisabledGames1813000000000,
     AddGamesPerDay1814000000000,
     AllowAdministratorsInHospitalLog1815000000000,
+    AddPracticeReminders1816000000000,
   ],
 });
 

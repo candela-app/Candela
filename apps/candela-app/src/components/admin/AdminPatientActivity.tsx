@@ -62,8 +62,10 @@ const COLUMNS: TableColumn<HospitalPatientActivity>[] = [
 /** Columns that do not fit on a phone. */
 const HIDDEN: Record<string, string> = { doctor: 'hidden md:table-cell', days: 'hidden sm:table-cell' };
 
+export const patientActivityPath = () => `/api/admin/patient-activity?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function AdminPatientActivity() {
-  const path = useMemo(() => `/api/admin/patient-activity?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(patientActivityPath, []);
   return (
     <>
       <PageHeading

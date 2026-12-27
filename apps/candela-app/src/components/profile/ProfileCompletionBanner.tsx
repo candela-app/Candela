@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { describeMissingFields, type MeProfileResponse, type ProfileCompletionStatus } from '@candela/shared';
+import { useState } from 'react';
+import { describeMissingFields, type MeProfileResponse } from '@candela/shared';
 import { UserIcon } from '@/components/icons/VectorIcons';
 import { useAuth } from '@/lib/auth-context';
-import { api } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { dismissProfilePrompt, isProfilePromptDismissed } from '@/lib/profile-prompt';
 
 function profileHref(role: string): string {
@@ -21,57 +21,18 @@ function labelFor(role: string): string {
 }
 
 export function ProfileCompletionBanner() {
-  const { session, loading } = useAuth();
-  const [completion, setCompletion] = useState<ProfileCompletionStatus | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const { session } = useAuth();
+  const [closed, setClosed] = useState(false);
+  const wanted = Boolean(session && session.user.role !== 'super_admin' && !closed && !isProfilePromptDismissed(session.user.id));
+  const { data: me } = useLoad<MeProfileResponse>(wanted ? '/api/me/profile' : null);
+  const completion =
+    me?.role === 'patient' || me?.role === 'doctor'
+      ? me.profile.completion
+      : me?.role === 'admin'
+        ? me.profile?.completion ?? null
+        : null;
 
-  useEffect(() => {
-    if (loading || !session) {
-      setVisible(false);
-      setCompletion(null);
-      return;
-    }
-    const role = session.user.role;
-    if (role === 'super_admin') {
-      setVisible(false);
-      return;
-    }
-    if (isProfilePromptDismissed(session.user.id)) {
-      setVisible(false);
-      return;
-    }
-
-    let cancelled = false;
-    setChecking(true);
-    void (async () => {
-      try {
-        const me = await api<MeProfileResponse>('/api/me/profile');
-        if (cancelled) return;
-        const status =
-          me.role === 'patient' || me.role === 'doctor'
-            ? me.profile.completion
-            : me.role === 'admin'
-              ? me.profile?.completion ?? null
-              : null;
-        setCompletion(status);
-        setVisible(Boolean(status && !status.profileComplete));
-      } catch {
-        if (!cancelled) {
-          setVisible(false);
-          setCompletion(null);
-        }
-      } finally {
-        if (!cancelled) setChecking(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loading, session]);
-
-  if (!session || checking || !visible || !completion || completion.profileComplete) {
+  if (!session || !wanted || !completion || completion.profileComplete) {
     return null;
   }
 
@@ -105,7 +66,7 @@ export function ProfileCompletionBanner() {
           className="rounded-[10px] px-[13px] py-[9px] text-[13px] font-semibold text-shell-muted transition hover:bg-shell-hover hover:text-shell-text"
           onClick={() => {
             dismissProfilePrompt(session.user.id);
-            setVisible(false);
+            setClosed(true);
           }}
         >
           Remind me later

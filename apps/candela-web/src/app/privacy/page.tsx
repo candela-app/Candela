@@ -90,8 +90,9 @@ const SECTIONS: LegalSection[] = [
           <li>To run the activities your doctor assigns, or that you choose.</li>
           <li>To show you and your care team your progress.</li>
           <li>To send emails you need, such as invitations, password resets and requests to change doctor.</li>
+          <li>To send practice reminders by email, if you turn them on.</li>
           <li>To answer messages you send us.</li>
-          <li>To call you about using the app, unless you turn calls off.</li>
+          <li>To call you about your account and the service, such as maintenance, unless you ask us not to.</li>
           <li>To fix problems, prevent misuse and meet legal duties.</li>
         </ul>
         <p>
@@ -121,8 +122,8 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Kandela administrators</strong> may need access to support the service. Emergency actions they take
             for a hospital need a written reason and are recorded. They can see your contact details, your hospital and
-            doctor, your trial dates and when you last practised, so that they can call you about using the app. For a
-            child, they call the parent or guardian. You can turn calls off on the Privacy page in your account.
+            doctor, your trial dates and when you last practised, so that they can call you about your account and the
+            service. For a child, they call the parent or guardian. To stop calls, tell us when we call or write to us.
           </li>
         </ul>
         <p>

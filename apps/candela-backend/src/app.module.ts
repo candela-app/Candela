@@ -14,6 +14,7 @@ import { HospitalAdminModule } from './hospital-admin/hospital-admin.module';
 import { HistoricalRecordsModule } from './entities/historical-records.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { RemindersModule } from './reminders/reminders.module';
 import { RecordAccessModule } from './record-access/record-access.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
@@ -57,6 +58,7 @@ loadBackendEnv();
     HistoricalRecordsModule,
     ConsentsModule,
     RecordAccessModule,
+    RemindersModule,
     ErrorsModule,
   ],
   controllers: [AppController],

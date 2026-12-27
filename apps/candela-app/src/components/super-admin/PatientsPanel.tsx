@@ -212,7 +212,7 @@ function CallDialog({
         ) : null}
         {outcome === 'do_not_call' ? (
           <p className="text-[13px] leading-[21px] text-[var(--doc-muted)]">
-            The phone number will be hidden. Only the Spark can allow calls again.
+            The phone number will be hidden. This cannot be undone here.
           </p>
         ) : null}
         <label className="block text-[13px] font-semibold">

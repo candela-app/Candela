@@ -53,7 +53,8 @@ import {
   type TherapyModuleId,
 } from '@candela/shared';
 import { PeripheralBlinkMap } from '../peripheralViewModule/PeripheralBlinkMap';
-import { listMyGameSessionOverview, listPatientGameSessionOverview, type StoredGameSessionRecord } from '@/lib/api';
+import { sessionOverviewPath, type SessionOverviewResponse, type StoredGameSessionRecord } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 
 export function toStored(row: StoredGameSessionRecord): StoredGameSession {
   return {
@@ -657,6 +658,8 @@ export function LevelAnalyticsBody({
   );
 }
 
+const NO_ROWS: StoredGameSessionRecord[] = [];
+
 export function SessionAnalyticsPanel({
   patientId,
   heading,
@@ -676,54 +679,20 @@ export function SessionAnalyticsPanel({
   const [to, setTo] = useState('');
   const [agg, setAgg] = useState<DailyAggMode>('pooled');
   const [scale, setScale] = useState<AnalyticsTimeScale>('week');
-  const [rows, setRows] = useState<StoredGameSessionRecord[]>(initialRows ?? []);
-  const [truncated, setTruncated] = useState(false);
-  const [error, setError] = useState('');
-  const [loadedKey, setLoadedKey] = useState('');
   const timeZone = resolvedTimeZone();
   const activeGameId = lockedLevel?.gameId || gameId;
   const activeLevelId = lockedLevel?.levelId || levelId;
   const levelMode = Boolean(activeLevelId);
-  const requestKey = JSON.stringify({ patientId: patientId || '', gameId: activeGameId, levelId: activeLevelId, from, to, timeZone });
-
-  useEffect(() => {
-    if (!activeGameId) {
-      setTruncated(false);
-      return;
-    }
-    let cancelled = false;
-    setTruncated(false);
-    const range = analyticsQueryRange(from, to, timeZone);
-    const params = {
-      gameId: activeGameId,
-      levelId: activeLevelId || undefined,
-      from: range.from,
-      to: range.to,
-    };
-    const req = patientId
-      ? listPatientGameSessionOverview(patientId, params)
-      : listMyGameSessionOverview(params);
-    req
-      .then((overview) => {
-        if (!cancelled) {
-          setRows(overview.sessions);
-          setTruncated(overview.truncated);
-          setError('');
-          setLoadedKey(requestKey);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setRows([]);
-          setTruncated(false);
-          setError('Could not load sessions');
-          setLoadedKey(requestKey);
-        }
-      })
-    return () => {
-      cancelled = true;
-    };
-  }, [patientId, activeGameId, activeLevelId, from, to, requestKey, timeZone]);
+  const range = analyticsQueryRange(from, to, timeZone);
+  const load = useLoad<SessionOverviewResponse>(
+    activeGameId
+      ? sessionOverviewPath({ gameId: activeGameId, levelId: activeLevelId || undefined, from: range.from, to: range.to }, patientId)
+      : null,
+  );
+  const loaded = Boolean(activeGameId) && !load.loading;
+  const rows = load.data?.sessions ?? (loaded ? NO_ROWS : initialRows ?? NO_ROWS);
+  const truncated = load.data?.truncated ?? false;
+  const error = loaded && !load.data ? 'Could not load sessions' : '';
 
   const scoringNote = useMemo(() => earlierScoringNote(rows), [rows]);
   const stored = useMemo(() => (activeGameId ? latestPeripheralStyleOnly(rows.map(toStored)) : []), [rows, activeGameId]);
@@ -731,7 +700,6 @@ export function SessionAnalyticsPanel({
     () => buildGameSessionAnalytics(stored, { timeZone }),
     [stored, timeZone],
   );
-  const loaded = loadedKey === requestKey;
   const levelResult = useMemo(() => {
     if (!levelMode || !loaded || !activeGameId) return null;
     return buildLevelAnalytics({

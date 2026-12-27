@@ -24,7 +24,3 @@ export interface GiveConsentRequest {
   guardianName?: string;
   guardianRelationship?: string;
 }
-
-export interface SupportCallsSetting {
-  allowed: boolean;
-}

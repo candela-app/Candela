@@ -7,7 +7,9 @@ import {
   resolveStrictLocalPeriod,
   resolvedTimeZone,
 } from '@candela/shared';
-import { listPatientGameSessionOverview, type StoredGameSessionRecord } from '@/lib/api';
+import { sessionOverviewPath, type SessionOverviewResponse, type StoredGameSessionRecord } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
+import { OlderData } from '@/components/super-admin/Loaded';
 import { toStored } from '@/components/shared/SessionAnalyticsPanel';
 import { SessionTimeline } from '@/components/shared/SessionTimeline';
 
@@ -17,6 +19,8 @@ const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+const NO_ROWS: StoredGameSessionRecord[] = [];
 
 type HistoryMonth = { year: number; month: number };
 
@@ -59,40 +63,16 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
   const today = calendarDayKey(new Date().toISOString(), timeZone);
   const [historyMonth, setHistoryMonth] = useState<HistoryMonth>(() => monthFromDayKey(today));
   const [selectedDay, setSelectedDay] = useState(today);
-  const [rows, setRows] = useState<StoredGameSessionRecord[]>([]);
-  const [truncated, setTruncated] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const period = useMemo(() => monthRange(historyMonth, timeZone), [historyMonth, timeZone]);
   const dayStripRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    listPatientGameSessionOverview(patientId, {
-      from: period.startInclusive,
-      to: period.endExclusive,
-    })
-      .then((overview) => {
-        if (cancelled) return;
-        setRows(overview.sessions);
-        setTruncated(overview.truncated);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setRows([]);
-          setTruncated(false);
-          setError('Could not load session history.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [patientId, period.startInclusive, period.endExclusive]);
+  const load = useLoad<SessionOverviewResponse>(
+    sessionOverviewPath({ from: period.startInclusive, to: period.endExclusive }, patientId),
+  );
+  const rows = load.data?.sessions ?? NO_ROWS;
+  const truncated = load.data?.truncated ?? false;
+  const loading = load.loading;
+  const error = load.data || loading ? '' : 'Could not load session history.';
 
   useEffect(() => {
     const strip = dayStripRef.current;
@@ -213,6 +193,7 @@ export function DoctorPatientSessions({ patientId, patientName }: { patientId: s
         </div>
       </div>
 
+      <OlderData load={load} />
       {truncated ? <p className="text-[13px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p> : null}
       {error ? (
         <p className="text-[13px] text-red-700">{error}</p>

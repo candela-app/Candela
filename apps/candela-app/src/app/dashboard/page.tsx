@@ -60,15 +60,16 @@ import {
   type SavedPracticeSummary,
   type StoredGameSession,
 } from '@candela/shared';
-import { getMyPracticeSummary, listMyGameSessionOverview, type StoredGameSessionRecord } from '@/lib/api';
+import { practiceSummaryPath, sessionOverviewPath, type SessionOverviewResponse, type StoredGameSessionRecord } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { useAuth } from '@/lib/auth-context';
 import { SessionAnalyticsPanel } from '@/components/shared/SessionAnalyticsPanel';
 import { SessionTimeline } from '@/components/shared/SessionTimeline';
 import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
 import { EditPatientNameModal } from '@/components/common/EditPatientNameModal';
 import { PatientAccountCard } from '@/components/profile/PatientAccountCard';
+import { PatientSettings } from '@/components/patient/PatientSettings';
 import { RecordAccessList } from '@/components/profile/RecordAccessList';
-import { SupportCallsSetting } from '@/components/profile/SupportCallsSetting';
 import { Achievements } from '@/components/patient/Achievements';
 import { FamilyPhotos } from '@/components/patient/FamilyPhotos';
 import { HelpPage } from '@/components/patient/HelpPage';
@@ -380,43 +381,27 @@ function DashboardKpiCards({
   );
 }
 
+const NO_SESSIONS: StoredGameSessionRecord[] = [];
+
 function MainContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session, loading: authLoading, logout } = useAuth();
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [catalog, setCatalog] = useState<'normal' | 'pediatric'>('normal');
-  const [sessions, setSessions] = useState<StoredGameSessionRecord[]>([]);
-  const [sessionsTruncated, setSessionsTruncated] = useState(false);
-  const [practiceSummary, setPracticeSummary] = useState<SavedPracticeSummary | null>(null);
-  const loadToken = React.useRef(0);
+  const isSpark = session?.user?.role === 'patient';
+  const sessionsLoad = useLoad<SessionOverviewResponse>(isSpark ? sessionOverviewPath() : null);
+  const summaryLoad = useLoad<SavedPracticeSummary>(isSpark ? practiceSummaryPath() : null);
+  const sessions = sessionsLoad.data?.sessions ?? NO_SESSIONS;
+  const sessionsTruncated = sessionsLoad.data?.truncated ?? false;
+  const practiceSummary = summaryLoad.data ?? null;
+  // Stays true, so loading again after a game never empties the screen.
   const [sessionsReady, setSessionsReady] = useState(false);
+  const firstLoadDone = isSpark && !sessionsLoad.loading && !summaryLoad.loading;
+  if (firstLoadDone && !sessionsReady) setSessionsReady(true);
   const [historyMonth, setHistoryMonth] = useState<HistoryMonth>(currentHistoryMonth);
   const [historyDay, setHistoryDay] = useState(todayHistoryDay);
   const historyDayStripRef = React.useRef<HTMLDivElement>(null);
-
-  const loadSessions = React.useCallback(async () => {
-    if (session?.user?.role !== 'patient') return;
-    const token = ++loadToken.current;
-    try {
-      const [overview, summary] = await Promise.all([listMyGameSessionOverview(), getMyPracticeSummary()]);
-      if (loadToken.current !== token) return;
-      setSessions(overview.sessions);
-      setSessionsTruncated(overview.truncated);
-      setPracticeSummary(summary);
-    } catch {
-      if (loadToken.current !== token) return;
-      setSessions([]);
-      setSessionsTruncated(false);
-      setPracticeSummary(null);
-    } finally {
-      if (loadToken.current === token) setSessionsReady(true);
-    }
-  }, [session?.user?.role]);
-
-  useEffect(() => {
-    loadSessions();
-  }, [loadSessions]);
 
   useEffect(() => {
     if ((searchParams.get('welcome') === '1' || session?.isNewUser) && session?.user?.role === 'patient') {
@@ -977,7 +962,8 @@ function MainContent() {
   };
 
   const handleExitGame = () => {
-    void loadSessions();
+    void sessionsLoad.reload();
+    void summaryLoad.reload();
     if (selectedModule) {
       setView('game');
       updateQueryParams({
@@ -1377,11 +1363,12 @@ function MainContent() {
               </div>
             )}
 
+            {view === 'settings' && <PatientSettings />}
+
             {view === 'privacy' && (
               <div className="mx-auto w-full max-w-[1184px] space-y-[34px] max-sm:space-y-5 px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6">
                 <h2 className="text-[21px] font-semibold text-shell-text text-balance">Privacy</h2>
                 <RecordAccessList />
-                <SupportCallsSetting />
               </div>
             )}
 

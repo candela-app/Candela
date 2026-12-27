@@ -46,6 +46,7 @@ export * from './ClinicalColorFields';
 export * from './handheld-field';
 export * from './device-records';
 export * from './consent';
+export * from './practice-reminders';
 export * from './record-access';
 export * from './patient-follow-up';
 export * from './super-admin';

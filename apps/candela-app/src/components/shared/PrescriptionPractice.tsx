@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   NO_ACTIVITIES_ASSIGNED_LABEL,
@@ -28,7 +28,8 @@ import {
 } from '@candela/shared';
 import { ChevronDownIcon } from '@/components/icons/VectorIcons';
 import { Skeleton } from '@/components/common/Skeleton';
-import { getMyPrescriptionPractice, getPatientPrescriptionAnalytics } from '@/lib/api';
+import { myPrescriptionPracticePath, prescriptionAnalyticsPath } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 
 const CARD = 'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none';
 const CHEVRON =
@@ -376,14 +377,9 @@ export function PrescriptionPractice({
   const [draftTo, setDraftTo] = useState(() => (toParam && isDayKey(toParam) ? toParam : ''));
   const [appliedFrom, setAppliedFrom] = useState(() => (fromParam && isDayKey(fromParam) ? fromParam : ''));
   const [appliedTo, setAppliedTo] = useState(() => (toParam && isDayKey(toParam) ? toParam : ''));
-  const [patientPractice, setPatientPractice] = useState<PatientPractice | null>(null);
-  const [doctorAnalytics, setDoctorAnalytics] = useState<DoctorPractice | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [familyFilter, setFamilyFilter] = useState<FamilyFilter>(() => parseFamilyFilter(familyParam));
   const [doctorFamilyFilter, setDoctorFamilyFilter] = useState<FamilyFilter>(() => parseFamilyFilter(familyParam));
   const [previousFamilyFilter, setPreviousFamilyFilter] = useState<FamilyFilter>('all');
-  const requestId = useRef(0);
 
   const range = useMemo(() => {
     if (audience === 'patient') return null;
@@ -499,41 +495,16 @@ export function PrescriptionPractice({
     setDoctorFamilyFilter(nextFamily);
   }, [rangeParam, fromParam, toParam, familyParam]);
 
-  useEffect(() => {
-    if ((audience === 'doctor' && (!patientId || !range))) {
-      requestId.current += 1;
-      setPatientPractice(null);
-      setDoctorAnalytics(null);
-      setLoading(false);
-      setError('');
-      return;
-    }
-    const id = ++requestId.current;
-    setLoading(true);
-    setError('');
-    setPatientPractice(null);
-    setDoctorAnalytics(null);
-    const query = range ? { ...analyticsQueryRange(range.from, range.to, timeZone), timeZone } : undefined;
-    const request =
-      audience === 'doctor' && patientId
-        ? getPatientPrescriptionAnalytics(patientId, query)
-        : getMyPrescriptionPractice(query);
-    request
-      .then((result) => {
-        if (id !== requestId.current) return;
-        if (audience === 'doctor') setDoctorAnalytics(result as DoctorPractice);
-        else setPatientPractice(result as PatientPractice);
-      })
-      .catch((err: unknown) => {
-        if (id !== requestId.current) return;
-        setPatientPractice(null);
-        setDoctorAnalytics(null);
-        setError(err instanceof Error ? err.message : 'Could not load assigned activities');
-      })
-      .finally(() => {
-        if (id === requestId.current) setLoading(false);
-      });
-  }, [audience, patientId, range, timeZone]);
+  const query = range ? { ...analyticsQueryRange(range.from, range.to, timeZone), timeZone } : undefined;
+  const patientLoad = useLoad<PatientPractice>(audience === 'patient' ? myPrescriptionPracticePath(query) : null);
+  const doctorLoad = useLoad<DoctorPractice>(
+    audience === 'doctor' && patientId && range ? prescriptionAnalyticsPath(patientId, query) : null,
+  );
+  const patientPractice = patientLoad.data ?? null;
+  const doctorAnalytics = doctorLoad.data ?? null;
+  const load = audience === 'patient' ? patientLoad : doctorLoad;
+  const loading = load.loading && (audience === 'patient' || Boolean(patientId && range));
+  const error = load.data || loading ? '' : load.error;
 
   const period = doctorAnalytics?.period;
   const patientPeriod = patientPractice?.period;

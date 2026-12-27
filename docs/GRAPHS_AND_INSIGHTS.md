@@ -255,3 +255,11 @@ Graphs are plain HTML and SVG. There is no chart library.
 - **Straighten** (Direction Sense) always scores 100%, so its accuracy says nothing yet.
 - **Planned:** print or save the Analytics page; a simpler My progress page for Sparks, without "Lower".
 - **Paused:** insights for hospital-device results.
+
+## Saving reports and pictures
+
+- **Download report** (a doctor's Insights and Analytics of one Spark) saves a PDF. Insights covers every game; Analytics covers the chosen game, with the chosen level or all levels.
+- The layouts are in `components/doctor/ProgressReports.tsx`. Each `Part` stays in one piece on a page; a long table continues on the next page with its headings.
+- The picture button on a graph saves that graph alone, without the Spark's name.
+- `lib/report-pdf.ts` makes both in the browser. Nothing is sent to a server. The PDF holds pictures of the page, so its text cannot be selected.
+- Use written-out colours, not `var(--…)`, for `stroke` and `fill` in graphs. Saved pictures do not know the named ones.
