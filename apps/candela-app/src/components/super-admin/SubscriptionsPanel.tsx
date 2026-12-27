@@ -91,7 +91,7 @@ function TrialList({ trials }: { trials: PatientTrialRow[] }) {
         <FilterNote table={table} />
         <AlphabetList names={table.rows.map(({ name }) => name)} enabled={lettersOn}>
         <div className={`${styles.card} overflow-x-auto`}>
-          <table className="w-full min-w-[640px] text-left text-[13px]">
+          <table className={`w-full sm:min-w-[640px] text-left text-[13px] ${styles.phoneRows} ${styles.phoneFilters}`}>
             <thead className={TABLE_HEAD}>
               <tr>
                 {table.columns.map(({ key }) => (
@@ -107,9 +107,9 @@ function TrialList({ trials }: { trials: PatientTrialRow[] }) {
                     <p className="font-semibold">{row.name}</p>
                     <p className="break-all text-[12px] text-[var(--doc-muted)]">{row.email}</p>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3.5">{formatDate(row.startedAt)}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5">{formatDate(row.endsAt)}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5">
+                  <td data-label="Started" className="whitespace-nowrap px-5 py-3.5">{formatDate(row.startedAt)}</td>
+                  <td data-label={filter === 'ended' ? 'Ended' : 'Ends'} className="whitespace-nowrap px-5 py-3.5">{formatDate(row.endsAt)}</td>
+                  <td data-label="Last practice" className="whitespace-nowrap px-5 py-3.5">
                     {row.lastPracticeAt ? formatDate(row.lastPracticeAt) : <span className="text-[var(--doc-muted)]">Never</span>}
                     {row.lastPracticeAt && Date.parse(row.lastPracticeAt) > Date.parse(row.endsAt) ? (
                       <span className="block text-[12px] text-[var(--doc-success-text)]">After the trial ended</span>
@@ -141,7 +141,7 @@ export function SubscriptionsPanel() {
               <StatCard label="Trial not started" value={totals.notStarted} note="It starts when they first sign in" />
               <StatCard label="Paid Sparks" value="–" note="Payments are not set up yet" />
             </div>
-            <section className={`${styles.card} p-5 sm:p-6`}>
+            <section className={`${styles.card} p-4 sm:p-6`}>
               <h2 className="text-[16px] font-semibold">Free trials now</h2>
               <RingChart
                 unit="Sparks"

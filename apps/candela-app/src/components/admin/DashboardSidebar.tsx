@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { LogOut, PanelLeft, type LucideIcon } from 'lucide-react';
+import { LogOut, Menu, PanelLeft, type LucideIcon } from 'lucide-react';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { MenuScroller } from './MenuScroller';
 import { initials } from './admin-types';
@@ -24,6 +24,9 @@ export interface SidebarGroup {
   items: SidebarItem[];
 }
 
+/** A page in the bar at the bottom of a phone, by the id of its menu item. */
+export type PhoneTab = { id: string; label: string };
+
 interface DashboardSidebarProps {
   /** Read out by screen readers, such as "Patient navigation". */
   navLabel?: string;
@@ -32,10 +35,13 @@ interface DashboardSidebarProps {
   /** Shown under the name while the menu is open. */
   extra?: ReactNode;
   groups: SidebarGroup[];
+  /** Up to four pages people use most. "More" opens the whole menu. */
+  phoneTabs: PhoneTab[];
   onSignOut: () => void;
   expanded: boolean;
   onToggleExpanded: () => void;
   mobileOpen: boolean;
+  onOpenMobile: () => void;
   onCloseMobile: () => void;
 }
 
@@ -70,10 +76,12 @@ export function DashboardSidebar({
   subtitle,
   extra,
   groups,
+  phoneTabs,
   onSignOut,
   expanded,
   onToggleExpanded,
   mobileOpen,
+  onOpenMobile,
   onCloseMobile,
 }: DashboardSidebarProps) {
   // Drawn outside the menu, because a menu that scrolls would cut it off.
@@ -249,6 +257,8 @@ export function DashboardSidebar({
         </nav>
       </aside>
 
+      <PhoneBar label={navLabel} tabs={phoneTabs} groups={groups} menuOpen={mobileOpen} onMore={onOpenMobile} />
+
       {mobileOpen && (
         <>
           <button
@@ -258,7 +268,7 @@ export function DashboardSidebar({
             onClick={onCloseMobile}
           />
           <aside
-            className={`${styles.sidebar} fixed inset-y-0 left-0 z-50 flex h-dvh w-[244px] max-w-[82vw] p-[13px] lg:hidden`}
+            className={`${styles.sidebar} fixed inset-y-0 left-0 z-50 flex h-dvh w-[244px] max-w-[82vw] p-[13px] max-sm:left-auto max-sm:right-0 max-sm:w-[280px] max-sm:pb-[calc(13px+env(safe-area-inset-bottom))] lg:hidden`}
           >
             <nav aria-label={navLabel} className="h-full">
               {renderBody(false, true)}
@@ -267,5 +277,73 @@ export function DashboardSidebar({
         </>
       )}
     </>
+  );
+}
+
+/** The most used pages at the bottom of a phone, within reach of a thumb. */
+function PhoneBar({
+  label,
+  tabs,
+  groups,
+  menuOpen,
+  onMore,
+}: {
+  label: string;
+  tabs: PhoneTab[];
+  groups: SidebarGroup[];
+  menuOpen: boolean;
+  onMore: () => void;
+}) {
+  const items = groups.flatMap((group) => group.items);
+  const shown = tabs.flatMap((tab) => {
+    const item = items.find(({ id }) => id === tab.id);
+    return item ? [{ ...item, short: tab.label }] : [];
+  });
+  const rest = items.filter(({ id }) => !shown.some((item) => item.id === id));
+  const waiting = rest.reduce((sum, { badge = 0 }) => sum + badge, 0);
+  const inRest = rest.some(({ active }) => active);
+
+  const tabClass = (active: boolean) =>
+    `flex min-h-[56px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--doc-primary)] ${
+      active ? 'text-[var(--doc-primary)]' : 'text-[var(--doc-muted)]'
+    }`;
+  const content = (Icon: LucideIcon, text: string, active: boolean, badge = 0) => (
+    <>
+      <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${active ? 'bg-[var(--doc-accent)] text-white' : ''}`}>
+        <Icon aria-hidden className="size-[19px]" strokeWidth={1.9} />
+        {badge > 0 ? <span aria-hidden className="absolute right-2 top-0 size-2.5 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
+      </span>
+      <span className="max-w-full truncate px-1">{text}</span>
+    </>
+  );
+
+  return (
+    <nav aria-label={`${label}, main pages`} className={`${styles.phoneBar} sm:hidden`}>
+      {shown.map(({ id, label: name, short, icon, active = false, badge = 0, href, onSelect }) => {
+        const shared = {
+          'aria-current': active ? ('page' as const) : undefined,
+          'aria-label': badge > 0 ? `${name}, ${badge} waiting` : name,
+          className: tabClass(active),
+        };
+        return href ? (
+          <Link key={id} href={href} {...shared}>
+            {content(icon, short, active, badge)}
+          </Link>
+        ) : (
+          <button key={id} type="button" onClick={onSelect} {...shared}>
+            {content(icon, short, active, badge)}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        aria-label={waiting > 0 ? `More pages, ${waiting} waiting` : 'More pages'}
+        aria-expanded={menuOpen}
+        onClick={onMore}
+        className={tabClass(inRest)}
+      >
+        {content(Menu, 'More', inRest, waiting)}
+      </button>
+    </nav>
   );
 }

@@ -85,7 +85,7 @@ function levelCount(assignments: PatientAssignmentItem[]): number {
 function PrescriptionSheet({ assignments }: { assignments: PatientAssignmentItem[] }) {
   const items = groupByGameFamily(assignments).flatMap((family) => family.items);
   return (
-    <ul className="grid gap-x-[34px] gap-y-[21px] sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-x-[34px] gap-y-[21px] max-sm:gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
         <li key={item.moduleId} className="min-w-0">
           <p className="text-[13px] font-semibold leading-[21px] text-shell-text">{moduleName(item.moduleId)}</p>
@@ -100,11 +100,11 @@ function PrescriptionSheet({ assignments }: { assignments: PatientAssignmentItem
 
 function Fact({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-4 max-sm:py-2.5">
       <dt className="text-[13px] leading-[21px] text-shell-muted">{label}</dt>
-      <dd>
-        <span className="block text-[16px] font-semibold leading-[26px] tabular-nums text-shell-text">{value}</span>
-        <span className="block text-[13px] leading-[21px] text-shell-muted">{hint}</span>
+      <dd className="max-sm:text-right">
+        <span className="block text-[16px] font-semibold leading-[26px] tabular-nums text-shell-text max-sm:text-[14px] max-sm:leading-[21px]">{value}</span>
+        <span className="block text-[13px] leading-[21px] text-shell-muted max-sm:text-[12px] max-sm:leading-[18px]">{hint}</span>
       </dd>
     </div>
   );
@@ -113,12 +113,12 @@ function Fact({ label, value, hint }: { label: string; value: string; hint: stri
 function CurrentPrescription({ entry, timeZone }: { entry: PrescriptionTimelineEntry; timeZone: string }) {
   const days = daysInUse(entry, timeZone);
   return (
-    <section aria-labelledby="current-prescription" className="rounded-[13px] border border-shell-border">
-      <div className="p-[21px]">
+    <section aria-labelledby="current-prescription" className="rounded-[13px] border border-shell-border max-sm:bg-white">
+      <div className="p-[21px] max-sm:p-4 max-sm:pb-1.5">
         <h2 id="current-prescription" className="text-[16px] font-semibold text-shell-text">
           Current prescription
         </h2>
-        <dl className="mt-[13px] grid gap-[21px] sm:grid-cols-3">
+        <dl className="mt-[13px] grid gap-[21px] max-sm:mt-1 max-sm:gap-0 max-sm:divide-y max-sm:divide-shell-border sm:grid-cols-3">
           <Fact
             label="Last changed"
             value={formatDay(entry.from, timeZone, true)}
@@ -137,11 +137,11 @@ function CurrentPrescription({ entry, timeZone }: { entry: PrescriptionTimelineE
         </dl>
       </div>
       {entry.assignments.length > 0 ? (
-        <div className="border-t border-shell-border p-[21px]">
+        <div className="border-t border-shell-border p-[21px] max-sm:p-4">
           <PrescriptionSheet assignments={entry.assignments} />
         </div>
       ) : (
-        <p className="border-t border-shell-border p-[21px] text-[13px] text-shell-muted">No games are prescribed now.</p>
+        <p className="border-t border-shell-border p-[21px] text-[13px] max-sm:p-4 text-shell-muted">No games are prescribed now.</p>
       )}
     </section>
   );
@@ -150,9 +150,9 @@ function CurrentPrescription({ entry, timeZone }: { entry: PrescriptionTimelineE
 export function ChangeRow({ change }: { change: PrescriptionGameChange }) {
   const style = CHANGE_STYLE[change.kind];
   return (
-    <li className="grid grid-cols-[89px_1fr] gap-[13px]">
+    <li className="grid grid-cols-[89px_1fr] gap-[13px] max-sm:grid-cols-[minmax(0,1fr)_auto]">
       <span
-        className={`inline-flex h-[24px] items-center gap-[5px] self-start justify-self-start rounded-[5px] px-[8px] text-[12px] font-semibold ${style.className}`}
+        className={`inline-flex h-[24px] items-center gap-[5px] self-start justify-self-start rounded-[5px] px-[8px] text-[12px] font-semibold max-sm:order-last ${style.className}`}
       >
         <span aria-hidden>{style.symbol}</span>
         {style.label}
@@ -204,7 +204,7 @@ function TimelineEntry({
           }`}
         />
       </div>
-      <div className="min-w-0 pb-[34px]">
+      <div className={`min-w-0 pb-[34px] ${isLast ? 'max-sm:pb-5' : 'max-sm:pb-6'}`}>
         <p className="text-[13px] leading-[21px] text-shell-muted">
           <span className="font-semibold text-shell-text sm:hidden">
             {formatDay(entry.from, timeZone)}, {formatTime(entry.from, timeZone)} ·{' '}
@@ -241,7 +241,7 @@ function TimelineEntry({
           )}
         </div>
         {open ? (
-          <div className="mt-[13px] rounded-[13px] bg-shell-subtle p-[21px]">
+          <div className="mt-[13px] rounded-[13px] bg-shell-subtle p-[21px] max-sm:p-3.5">
             <PrescriptionSheet assignments={entry.assignments} />
           </div>
         ) : null}
@@ -266,7 +266,10 @@ function Timeline({ entries, timeZone }: { entries: PrescriptionTimelineEntry[];
   const shown = showAll ? matching : matching.slice(0, FIRST_SHOWN);
 
   return (
-    <section aria-labelledby="prescription-changes">
+    <section
+      aria-labelledby="prescription-changes"
+      className="max-sm:rounded-[13px] max-sm:border max-sm:border-shell-border max-sm:bg-white max-sm:p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
         <h2 id="prescription-changes" className="text-[16px] font-semibold text-shell-text">
           Changes
@@ -296,7 +299,7 @@ function Timeline({ entries, timeZone }: { entries: PrescriptionTimelineEntry[];
           return (
             <li key={entry.id}>
               {newMonth ? (
-                <h3 className="mb-[21px] border-b border-shell-border pb-[8px] text-[13px] font-semibold text-shell-muted">
+                <h3 className="mb-[21px] border-b border-shell-border pb-[8px] text-[13px] max-sm:mb-4 font-semibold text-shell-muted">
                   {month}
                 </h3>
               ) : null}
@@ -398,7 +401,7 @@ export function DoctorPatientAssignments({
   }
 
   return (
-    <div className="space-y-[34px]">
+    <div className="space-y-[34px] max-sm:space-y-4">
       {entries[0].to == null ? <CurrentPrescription entry={entries[0]} timeZone={timeZone} /> : null}
       <Timeline entries={entries} timeZone={timeZone} />
     </div>

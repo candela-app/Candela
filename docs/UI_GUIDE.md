@@ -95,6 +95,18 @@ Paths are inside `apps/candela-app/src/components`.
 
 Title, result and one sentence on the left. The main numbers and the colour key on the right. Graphs below, over the full width. Below 1280 px, the numbers move under the title so that long names are not squeezed.
 
+### On phones
+
+Phone styles use `max-sm:` (below 640 px), so tablets and computers do not change.
+
+- The top bar has a solid background, so content never shows through its buttons.
+- The bar at the bottom holds the three most used pages and **More**, which opens the whole menu from the right. Each shell chooses its pages with `phoneTabs`. The top bar shows the logo, or the back button on inner pages.
+- One level of cards only. Inside a card, use rows with a line between them instead of more cards.
+- Cards have a thin border, 16 px of padding and almost no shadow. Number cards stand two in a row.
+- What people came to do comes first, for example the levels of a game. Its numbers come after.
+- Wide tables become rows: add `styles.phoneRows` to the table and `data-label` to each cell. Add `styles.phoneFilters` when the headings sort and filter. Tabs stay named, in one row that scrolls sideways.
+- On a `SessionChart`, days close together share one dot and single sessions are hidden.
+
 ## 8. Accessibility
 
 - Every control and every graph dot can be reached with the keyboard and shows a clear outline.

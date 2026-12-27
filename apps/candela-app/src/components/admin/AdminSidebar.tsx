@@ -29,6 +29,7 @@ interface AdminSidebarProps {
   expanded: boolean;
   onToggleExpanded: () => void;
   mobileOpen: boolean;
+  onOpenMobile: () => void;
   onCloseMobile: () => void;
 }
 
@@ -45,6 +46,11 @@ export function AdminSidebar({ activeSection, adminName, unreadAnnouncements, on
     <DashboardSidebar
       {...shell}
       name={adminName}
+      phoneTabs={[
+        { id: 'overview', label: 'Overview' },
+        { id: 'doctors', label: 'Doctors' },
+        { id: 'patients', label: 'Sparks' },
+      ]}
       groups={[
         {
           label: 'Workspace',

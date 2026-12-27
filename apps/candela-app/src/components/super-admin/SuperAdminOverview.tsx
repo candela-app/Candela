@@ -28,7 +28,7 @@ const ROW =
 
 function Card({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
   return (
-    <section className={`${styles.card} p-5 sm:p-6`}>
+    <section className={`${styles.card} p-4 sm:p-6`}>
       <div className="flex items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
         <h2 className="text-[16px] font-semibold">{title}</h2>
         {link ? (

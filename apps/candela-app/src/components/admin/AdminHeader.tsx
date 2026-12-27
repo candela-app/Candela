@@ -2,7 +2,7 @@
 
 import { ArrowLeft, PanelLeft } from 'lucide-react';
 import { useAnnouncements } from '@/lib/use-announcements';
-import { AnnouncementBanners, NotificationBellControl } from '@/components/layout/HeaderControls';
+import { AnnouncementBanners, NotificationBellControl, PhoneLogo } from '@/components/layout/HeaderControls';
 
 const HEADER_BTN =
   'pointer-events-auto flex size-9 cursor-pointer items-center justify-center rounded-xl border border-shell-border bg-white text-shell-muted shadow-xs hover:bg-shell-subtle';
@@ -34,7 +34,7 @@ function Header({
   return (
     <>
       <AnnouncementBanners banners={topBanners} onDismiss={dismissBanner} />
-      <div className="pointer-events-none sticky top-0 z-30 px-[13px] pb-[8px] pt-[13px]">
+      <div className="pointer-events-none sticky top-0 z-30 px-[13px] pb-[8px] pt-[13px] max-sm:pointer-events-auto max-sm:border-b max-sm:border-[var(--doc-border)] max-sm:bg-[var(--doc-bg)] max-sm:py-2">
         <div className="mx-auto flex max-w-[1184px] items-center justify-between">
           <div className="flex gap-2">
             <button
@@ -42,7 +42,7 @@ function Header({
               onClick={onOpenNav}
               aria-label="Open sidebar"
               aria-expanded={navOpen}
-              className={`${HEADER_BTN} lg:hidden`}
+              className={`${HEADER_BTN} max-sm:hidden lg:hidden`}
             >
               <PanelLeft className="size-[20px]" strokeWidth={1.75} />
             </button>
@@ -50,7 +50,9 @@ function Header({
               <button type="button" onClick={onBack} aria-label="Back" title="Back" className={`${HEADER_BTN} lg:ml-[11px]`}>
                 <ArrowLeft className="size-[18px]" strokeWidth={1.9} />
               </button>
-            ) : null}
+            ) : (
+              <PhoneLogo />
+            )}
           </div>
           <div className="pointer-events-auto">
             <NotificationBellControl

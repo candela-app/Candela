@@ -124,7 +124,8 @@ html, body {
 .count-shine-glint {
   position: absolute;
   inset: 0;
-  color: #2c3e5c;
+  /* Gold, because navy cannot be seen passing over dark text. */
+  color: #e0a93a;
   pointer-events: none;
   clip-path: inset(0 100% 0 -40%);
 }

@@ -65,8 +65,8 @@ export function toStored(row: StoredGameSessionRecord): StoredGameSession {
 }
 
 const TIP_WIDTH = 220;
-const DASHBOARD_SHADOW = 'shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
-const CARD = `rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW}`;
+const DASHBOARD_SHADOW = 'shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:shadow-none';
+const CARD = `rounded-[13px] border border-shell-border bg-white p-[21px] max-sm:p-4 ${DASHBOARD_SHADOW}`;
 const FIELD = `w-full min-w-0 rounded-[13px] border border-shell-border bg-white px-[13px] py-[8px] text-[13px] font-semibold text-shell-text ${DASHBOARD_SHADOW}`;
 const LABEL = 'flex items-center gap-[8px] text-[13px] font-semibold text-shell-muted';
 const STACK = 'flex min-w-0 flex-col gap-[8px] text-[13px] font-semibold text-shell-muted';
@@ -140,8 +140,12 @@ export function LineChart({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, [points.length, plotW]);
+    if (!el) return;
+    // A phone shows only a few days at once, so it opens on the newest day with a result.
+    const newest = points.map((point) => dailyMetricPlotted(point, metric, agg)).lastIndexOf(true);
+    const phone = window.matchMedia('(max-width: 639px)').matches;
+    el.scrollLeft = phone && newest >= 0 ? plotPadL + newest * slot + 40 - el.clientWidth : el.scrollWidth;
+  }, [points, plotW, slot]);
 
   useEffect(() => {
     if (hover == null) return;
@@ -211,7 +215,7 @@ export function LineChart({
           if (!touchOpenRef.current) setHover(null);
         }}
       >
-      <svg width={pad.l} height={height} className="shrink-0 h-44 sm:h-52" viewBox={`0 0 ${pad.l} ${height}`}>
+      <svg width={pad.l} height={height} className="shrink-0 h-[236px] sm:h-52" viewBox={`0 0 ${pad.l} ${height}`}>
         {[0, 0.5, 1].map((t) => {
           const v = min + (max - min) * (1 - t);
           const yy = pad.t + innerH * t;
@@ -237,7 +241,7 @@ export function LineChart({
           width={plotW}
           height={height}
           viewBox={`0 0 ${plotW} ${height}`}
-          className="h-44 sm:h-52 overflow-visible"
+          className="h-[236px] sm:h-52 overflow-visible"
           style={{ minWidth: '100%' }}
         >
           {[0, 0.5, 1].map((t) => {
@@ -504,7 +508,7 @@ export function HowToReadCard({
               <tbody>
                 {guide.trends.map((row) => (
                   <tr key={row.pattern} className="border-t border-shell-border">
-                    <td className="px-[13px] py-[8px] font-semibold text-shell-text whitespace-nowrap">{row.pattern}</td>
+                    <td className="px-[13px] py-[8px] font-semibold text-shell-text whitespace-nowrap max-sm:whitespace-normal max-sm:align-top">{row.pattern}</td>
                     <td className="px-[13px] py-[8px]">{row.reading}</td>
                   </tr>
                 ))}
@@ -757,7 +761,7 @@ export function SessionAnalyticsPanel({
   );
 
   return (
-    <div className="space-y-[34px] w-full min-w-0">
+    <div className="space-y-[34px] max-sm:space-y-5 w-full min-w-0">
       <div className="space-y-[13px]">
         {heading ? <h2 className="text-[21px] font-semibold text-shell-text text-balance">{heading}</h2> : null}
         {activeGameId && !levelMode ? (

@@ -123,10 +123,16 @@ export function DoctorShell({
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'overview', label: 'Overview' },
+            { id: 'patients', label: 'Sparks' },
+            { id: 'review', label: 'Review' },
+          ]}
           onSignOut={() => void signOut()}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div className={styles.mainColumn}>

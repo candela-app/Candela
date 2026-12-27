@@ -82,10 +82,16 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'overview', label: 'Overview' },
+            { id: 'hospitals', label: 'Hospitals' },
+            { id: 'patients', label: 'Calls' },
+          ]}
           onSignOut={() => void logout()}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div className={styles.mainColumn}>

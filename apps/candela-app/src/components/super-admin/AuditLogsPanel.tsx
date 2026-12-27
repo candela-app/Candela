@@ -56,7 +56,7 @@ function LogTable({ first, kind }: { first: AuditLogPage; kind: string }) {
   return (
     <>
       <div className={`${styles.card} overflow-x-auto`}>
-        <table className="w-full min-w-[860px] text-left text-[13px] leading-[21px]">
+        <table className={`w-full sm:min-w-[860px] text-left text-[13px] leading-[21px] ${styles.phoneRows}`}>
           <thead className={TABLE_HEAD}>
             <tr>
               {['When', 'Who', 'What', 'Result', 'Reason'].map((heading) => (
@@ -70,17 +70,17 @@ function LogTable({ first, kind }: { first: AuditLogPage; kind: string }) {
             {entries.map((entry) => (
               <tr key={entry.id} className="align-top">
                 <td className="whitespace-nowrap px-5 py-3 tabular-nums text-[var(--doc-muted)]">{auditTime(entry.createdAt)}</td>
-                <td className="px-5 py-3">{entry.actorName ?? 'Deleted account'}</td>
-                <td className="px-5 py-3">
+                <td data-label="Who" className="px-5 py-3">{entry.actorName ?? 'Deleted account'}</td>
+                <td data-label="What" className="px-5 py-3">
                   <p className="font-semibold">{auditActionLabel(entry.action)}</p>
                   {auditTarget(entry) ? <p className="text-[var(--doc-muted)]">{auditTarget(entry)}</p> : null}
                 </td>
-                <td className="px-5 py-3">
+                <td data-label="Result" className="px-5 py-3">
                   <Badge tone={entry.outcome === 'success' ? 'success' : 'error'}>
                     {entry.outcome === 'success' ? 'Done' : 'Failed'}
                   </Badge>
                 </td>
-                <td className="max-w-[280px] break-words px-5 py-3">
+                <td data-label="Reason" className="max-w-[280px] break-words px-5 py-3">
                   {entry.reason ?? <span className="text-[var(--doc-muted)]">Not needed</span>}
                 </td>
               </tr>

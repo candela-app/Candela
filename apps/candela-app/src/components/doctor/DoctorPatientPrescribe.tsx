@@ -2,6 +2,7 @@
 
 import { MODULE_CARDS } from '@/lib/shell';
 import { useAuth } from '@/lib/auth-context';
+import { CatalogCue } from '@/components/shared/CatalogCue';
 import { ChevronUpIcon } from '@/components/icons/VectorIcons';
 import {
   CATALOG_TO_UI_MODULE,
@@ -43,7 +44,7 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
 
   return (
     <div>
-      <label className="mb-[21px] flex flex-wrap items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-shell-subtle px-[13px] py-[13px]">
+      <label className="mb-[21px] flex flex-wrap items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-shell-subtle px-[13px] py-[13px] max-sm:bg-white">
         <span className="min-w-0">
           <span className="block text-[13px] font-semibold text-shell-text">Games a day</span>
           <span className="block text-pretty text-[13px] leading-[21px] text-shell-muted">
@@ -66,38 +67,24 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
       <p className="mb-[13px] text-[13px] leading-[21px] text-shell-muted">
         Assign activities here. Open Analytics for session performance.
       </p>
-      <div className="mx-auto mb-[21px] flex w-full max-w-[576px] rounded-[13px] bg-gray-200 p-[8px]">
+      <div className="mx-auto mb-[21px] flex w-full max-w-[576px] rounded-[13px] bg-gray-200 p-[8px] max-sm:p-1">
         <button
           type="button"
           onClick={() => selectCatalog('normal')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold ${
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold max-sm:gap-1.5 max-sm:py-2.5 ${
             catalog === 'normal' ? 'bg-white text-brand shadow-sm' : 'text-gray-500'
           }`}
         >
-          Standard games
-          <span
-            className={`rounded-full px-[8px] py-[8px] text-[13px] ${
-              catalog === 'normal' ? 'bg-brand-soft text-brand' : 'bg-gray-100 text-gray-500'
-            }`}
-          >
-            {moduleCount(GAME_FAMILIES)}
-          </span>
+          <CatalogCue label="Standard games" count={moduleCount(GAME_FAMILIES)} />
         </button>
         <button
           type="button"
           onClick={() => selectCatalog('pediatric')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold ${
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold max-sm:gap-1.5 max-sm:py-2.5 ${
             catalog === 'pediatric' ? 'bg-white text-brand shadow-sm' : 'text-gray-500'
           }`}
         >
-          Pediatric games
-          <span
-            className={`rounded-full px-[8px] py-[8px] text-[13px] ${
-              catalog === 'pediatric' ? 'bg-brand-soft text-brand' : 'bg-gray-100 text-gray-500'
-            }`}
-          >
-            {moduleCount(PEDIATRIC_GAME_FAMILIES)}
-          </span>
+          <CatalogCue label="Pediatric games" count={moduleCount(PEDIATRIC_GAME_FAMILIES)} />
         </button>
       </div>
       {families.length === 0 ? (
@@ -111,7 +98,7 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
             ).length;
 
             return (
-              <div key={family.id} className="overflow-hidden rounded-[13px] border border-shell-border">
+              <div key={family.id} className="overflow-hidden rounded-[13px] border border-shell-border max-sm:bg-white">
                 <button
                   type="button"
                   onClick={() => {
@@ -138,8 +125,8 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
                 </button>
 
                 {familyOpen ? (
-                  <div className="space-y-[13px] border-t border-shell-border bg-gray-50/60 px-[13px] pb-[13px] pt-[13px]">
-                    <div className="grid grid-cols-1 items-start gap-[13px] sm:grid-cols-2">
+                  <div className="space-y-[13px] border-t border-shell-border bg-gray-50/60 px-[13px] pb-[13px] pt-[13px] max-sm:p-0">
+                    <div className="grid grid-cols-1 items-start gap-[13px] max-sm:gap-0 max-sm:divide-y max-sm:divide-shell-border sm:grid-cols-2">
                       {family.moduleIds.map((moduleId) => {
                         const mod = GAME_CATALOG[moduleId];
                         const card = MODULE_CARDS.find(
@@ -159,7 +146,7 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
                         return (
                           <div
                             key={mod.id}
-                            className={`relative overflow-hidden rounded-[13px] border bg-white ${
+                            className={`relative overflow-hidden rounded-[13px] border bg-white max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:ring-0 ${
                               moduleOpen
                                 ? 'border-brand ring-2 ring-brand-border'
                                 : 'border-shell-border'
@@ -227,13 +214,13 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
                                   </label>
                                 </div>
                                 {levels.length > 0 ? (
-                                  <div className="mt-[13px] grid grid-cols-1 gap-[8px]">
+                                  <div className="mt-[13px] grid grid-cols-1 gap-[8px] max-sm:mt-1 max-sm:gap-0">
                                     {levels.map((level) => {
                                       const levelOn = selectedLevels.includes(level.id);
                                       return (
                                         <label
                                           key={level.id}
-                                          className={`flex items-center gap-[8px] rounded-[8px] border px-[13px] py-[13px] ${
+                                          className={`flex items-center gap-[8px] rounded-[8px] border px-[13px] py-[13px] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-2 ${
                                             on && !unavailable
                                               ? 'cursor-pointer border-shell-border bg-shell-subtle'
                                               : 'cursor-not-allowed border-shell-border bg-shell-subtle opacity-50'

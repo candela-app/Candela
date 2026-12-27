@@ -21,7 +21,7 @@ export function StatCard({
         <span className="text-[13px] font-medium text-[var(--doc-muted)]">{label}</span>
         {Icon ? <Icon className="size-[18px] shrink-0 text-[var(--doc-primary)]" strokeWidth={1.9} /> : null}
       </span>
-      <span className="mt-2 block text-[28px] font-semibold leading-tight">{value}</span>
+      <span className="mt-2 block text-[28px] font-semibold leading-tight max-sm:text-[22px]">{value}</span>
       {note ? <span className="mt-1 block text-[12px] text-[var(--doc-muted)]">{note}</span> : null}
     </>
   );
@@ -30,6 +30,6 @@ export function StatCard({
       {content}
     </Link>
   ) : (
-    <div className={`${styles.card} px-5 py-[18px]`}>{content}</div>
+    <div className={`${styles.card} px-5 py-[18px] max-sm:p-3.5`}>{content}</div>
   );
 }

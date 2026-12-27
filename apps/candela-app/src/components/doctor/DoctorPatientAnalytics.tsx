@@ -47,7 +47,7 @@ import {
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
 
 const CARD =
-  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none';
 const FIELD =
   'w-full min-w-0 rounded-[11px] border border-shell-border bg-white px-3 py-2 text-[13px] font-semibold text-shell-text';
 

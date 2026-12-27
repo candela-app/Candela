@@ -36,7 +36,7 @@ export function ActivityPanel() {
               <StatCard label="Never practised" value={groups.never} note="Has an account, but no session yet" />
             </div>
 
-            <section className={`${styles.card} p-5 sm:p-6`}>
+            <section className={`${styles.card} p-4 sm:p-6`}>
               <h2 className="text-[16px] font-semibold">When Sparks last practised</h2>
               <RingChart
                 unit="Sparks"
@@ -49,7 +49,7 @@ export function ActivityPanel() {
               />
             </section>
 
-            <section className={`${styles.card} p-5 sm:p-6`}>
+            <section className={`${styles.card} p-4 sm:p-6`}>
               <h2 className="text-[16px] font-semibold">Practice sessions per day</h2>
               <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Last 30 days</p>
               <PracticeChart days={days} detail={PATIENTS_DETAIL} />
@@ -57,7 +57,7 @@ export function ActivityPanel() {
             </section>
 
             <section className={`${styles.card} overflow-hidden`}>
-              <div className="p-5 sm:p-6">
+              <div className="p-4 sm:p-6">
                 <h2 className="text-[16px] font-semibold">Do new Sparks keep practising?</h2>
                 <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
                   Sparks grouped by the week their trial started, and how many practised in each later week.
@@ -69,13 +69,13 @@ export function ActivityPanel() {
                 </p>
               ) : (
                 <div className="overflow-x-auto border-t border-[var(--doc-border)]">
-                  <table className="w-full min-w-[520px] text-left text-[13px]">
+                  <table className="w-full sm:min-w-[520px] text-left text-[13px]">
                     <thead className={TABLE_HEAD}>
                       <tr>
-                        <th scope="col" className="px-5 py-3 font-semibold">Week starting</th>
-                        <th scope="col" className="px-5 py-3 text-right font-semibold">New Sparks</th>
+                        <th scope="col" className="px-5 py-3 max-sm:px-3 font-semibold">Week starting</th>
+                        <th scope="col" className="px-5 py-3 max-sm:px-3 text-right font-semibold">New Sparks</th>
                         {RETENTION_WEEKS.map((week) => (
-                          <th key={week} scope="col" className="px-5 py-3 text-right font-semibold">
+                          <th key={week} scope="col" className="px-5 py-3 max-sm:px-3 text-right font-semibold">
                             Week {week}
                           </th>
                         ))}
@@ -84,12 +84,12 @@ export function ActivityPanel() {
                     <tbody className="divide-y divide-[var(--doc-border)] tabular-nums">
                       {retention.map((row) => (
                         <tr key={row.weekStart}>
-                          <td className="px-5 py-3">{formatDate(`${row.weekStart}T00:00:00`)}</td>
-                          <td className="px-5 py-3 text-right">{row.patients}</td>
+                          <td className="px-5 py-3 max-sm:px-3">{formatDate(`${row.weekStart}T00:00:00`)}</td>
+                          <td className="px-5 py-3 max-sm:px-3 text-right">{row.patients}</td>
                           {row.returned.map((returned, index) => (
                             <td
                               key={RETENTION_WEEKS[index]}
-                              className="px-5 py-3 text-right"
+                              className="px-5 py-3 max-sm:px-3 text-right"
                               // Darker means more patients came back.
                               style={returned === null ? undefined : { background: `rgba(95, 123, 166, ${(returned / row.patients) * 0.45})` }}
                             >

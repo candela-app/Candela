@@ -58,7 +58,7 @@ export function RecordAccessList() {
   return (
     <section
       aria-labelledby="record-access-title"
-      className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]"
+      className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none"
     >
       <h2 id="record-access-title" className="text-[16px] font-semibold text-shell-text">
         Who opened your record

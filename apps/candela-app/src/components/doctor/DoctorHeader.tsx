@@ -8,6 +8,7 @@ import { SearchIcon, XIcon } from '@/components/icons/VectorIcons';
 import {
   AnnouncementBanners,
   NotificationBellControl,
+  PhoneLogo,
 } from '@/components/layout/HeaderControls';
 
 function patientInitials(name: string): string {
@@ -84,7 +85,7 @@ export function DoctorHeader({
     <>
       <AnnouncementBanners banners={topBanners} onDismiss={dismissBanner} />
 
-      <div className="pointer-events-none sticky top-0 z-30 px-[13px] pt-[13px] pb-[8px]">
+      <div className="pointer-events-none sticky top-0 z-30 px-[13px] pt-[13px] pb-[8px] max-sm:pointer-events-auto max-sm:border-b max-sm:border-[var(--doc-border)] max-sm:bg-[var(--doc-bg)] max-sm:py-2">
         <div className="mx-auto flex max-w-[1184px] items-center justify-between gap-[8px] lg:justify-end">
           {/* Left: Mobile sidebar drawer toggle only */}
           <div
@@ -95,7 +96,7 @@ export function DoctorHeader({
             <button
               type="button"
               onClick={onOpenNav}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-shell-muted hover:bg-gray-100/80"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-shell-muted hover:bg-gray-100/80 max-sm:hidden"
               aria-label="Open sidebar"
               aria-expanded={navOpen}
             >
@@ -116,6 +117,7 @@ export function DoctorHeader({
                 ) : null}
               </svg>
             </button>
+            <PhoneLogo />
           </div>
 
           {/* Right: Patient search (icon on mobile, bar on sm+) + Notification icon */}

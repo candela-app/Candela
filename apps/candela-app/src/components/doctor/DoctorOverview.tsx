@@ -296,7 +296,7 @@ export function DoctorOverview({
             .sort((a, b) => b.sessionsLast7Days - a.sessionsLast7Days);
           return (
             <div className="space-y-5">
-              <section className={`${styles.card} p-5 sm:p-6`}>
+              <section className={`${styles.card} p-4 sm:p-6`}>
                 <h2 className="text-[16px] font-semibold">Practice in the last 30 days</h2>
                 <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Finished games of all your Sparks, day by day.</p>
                 {days.some((day) => day.sessions > 0) ? (
@@ -309,7 +309,7 @@ export function DoctorOverview({
                 )}
               </section>
               <div className={styles.overviewSplitGrid}>
-                <section className={`${styles.card} p-5 sm:p-6`}>
+                <section className={`${styles.card} p-4 sm:p-6`}>
                   <ListTitle
                     title="Sparks to review"
                     count={review.length}
@@ -321,7 +321,7 @@ export function DoctorOverview({
                     <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">Nobody needs a review right now.</p>
                   )}
                 </section>
-                <section className={`${styles.card} p-5 sm:p-6`}>
+                <section className={`${styles.card} p-4 sm:p-6`}>
                   <ListTitle title="This week and the week before" count={0} />
                   <p className="text-[13px] text-[var(--doc-muted)]">Sessions of each Spark</p>
                   <GapChart
@@ -349,7 +349,7 @@ export function DoctorOverview({
         {/* SECTION C: NEEDS YOUR ATTENTION */}
         <section
           aria-labelledby="needs-attention-heading"
-          className={`${styles.card} p-5 sm:p-6`}
+          className={`${styles.card} p-4 sm:p-6`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
             <div>
@@ -446,7 +446,7 @@ export function DoctorOverview({
         {/* SECTION E: QUICK ACTIONS */}
         <section
           aria-labelledby="quick-actions-heading"
-          className={`${styles.card} p-5 sm:p-6`}
+          className={`${styles.card} p-4 sm:p-6`}
         >
           <h2
             id="quick-actions-heading"
@@ -526,7 +526,7 @@ export function DoctorOverview({
         {/* SECTION D: RECENTLY VIEWED PATIENTS */}
         <section
           aria-labelledby="recently-viewed-heading"
-          className={`${styles.card} p-5 sm:p-6`}
+          className={`${styles.card} p-4 sm:p-6`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
             <div>
@@ -630,7 +630,7 @@ export function DoctorOverview({
         {/* SECTION F: TODAY AT A GLANCE */}
         <section
           aria-labelledby="today-glance-heading"
-          className={`${styles.cardMuted} p-5 sm:p-6`}
+          className={`${styles.cardMuted} p-4 sm:p-6`}
         >
           <div className="flex items-center justify-between gap-2">
             <h2

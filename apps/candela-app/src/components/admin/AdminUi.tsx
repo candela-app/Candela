@@ -44,7 +44,7 @@ export function FilterTabs<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex w-fit max-w-full overflow-x-auto rounded-xl border border-[var(--doc-border)] bg-white p-1"
+      className="flex w-fit max-w-full overflow-x-auto rounded-xl border border-[var(--doc-border)] bg-white p-1 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
     >
       {options.map((option) => (
         <button

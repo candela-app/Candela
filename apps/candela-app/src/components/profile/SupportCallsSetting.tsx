@@ -39,7 +39,7 @@ export function SupportCallsSetting() {
   }
 
   return (
-    <section className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]">
+    <section className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none">
       <h2 className="text-[16px] font-semibold text-shell-text">Support calls</h2>
       <label className="mt-[8px] flex cursor-pointer items-start gap-[13px] text-[13px] leading-[21px] text-shell-muted">
         <input

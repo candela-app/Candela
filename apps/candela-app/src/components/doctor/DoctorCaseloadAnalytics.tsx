@@ -64,7 +64,7 @@ export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
     .sort((a, b) => b.planGamesPlayedLast7Days - a.planGamesPlayedLast7Days || a.name.localeCompare(b.name));
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
+      <section className={`${styles.card} min-w-0 p-4 sm:p-6`}>
         <h2 className="text-[16px] font-semibold">When Sparks last practised</h2>
         <RingChart
           unit={patients.length === 1 ? 'Spark' : 'Sparks'}
@@ -76,7 +76,7 @@ export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
           ]}
         />
       </section>
-      <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
+      <section className={`${styles.card} min-w-0 p-4 sm:p-6`}>
         <h2 className="text-[16px] font-semibold">Plan games played this week</h2>
         <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
           The games in each plan, and how many were finished in the last 7 days
@@ -207,7 +207,7 @@ export function DoctorCaseloadAnalytics({
             }}
           />
         {caseloadLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-pulse">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 animate-pulse">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={`${styles.card} p-4`}>
                 <div className="h-3.5 w-28 rounded bg-slate-200/80" />
@@ -228,9 +228,9 @@ export function DoctorCaseloadAnalytics({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {snapshotCards.map((card) => (
-              <div key={card.label} className={`${styles.card} p-4`}>
+              <div key={card.label} className={`${styles.card} p-4 max-sm:p-3.5`}>
                 <p className="text-[12px] font-semibold text-[var(--doc-muted)]">{card.label}</p>
                 <p className="mt-2 text-[26px] font-bold leading-none tabular-nums text-[var(--doc-text)]">
                   {card.value}
@@ -245,7 +245,7 @@ export function DoctorCaseloadAnalytics({
       <Caseload>{({ patients: caseloadPatients }) => <PracticeNow patients={caseloadPatients} />}</Caseload>
 
       {/* Section B — Full patient directory */}
-      <section aria-labelledby="patient-directory-heading" className={`${styles.card} p-5 sm:p-6`}>
+      <section aria-labelledby="patient-directory-heading" className={`${styles.card} p-4 sm:p-6`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {searchOpen ? (
             <div className="min-w-0 flex-1">
@@ -337,12 +337,12 @@ export function DoctorCaseloadAnalytics({
         ) : (
           <div className="mt-4">
           <AlphabetList names={filteredDirectory.map((patient) => patient.name)}>
-          <ul className="space-y-2">
+          <ul className="max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:space-y-2">
             {filteredDirectory.map((patient) => (
               <li key={patient.id} {...letterRow(patient.name)} className="rounded-xl">
                 <Link
                   href={`/doctor/patients/${patient.id}?view=analytics`}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 text-[13px] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
+                  className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 text-[13px] transition max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
@@ -363,7 +363,7 @@ export function DoctorCaseloadAnalytics({
                     </div>
                   </div>
                   <span className="flex shrink-0 items-center gap-1.5 font-semibold text-[var(--doc-muted)] transition group-hover:text-[var(--doc-primary)]">
-                    Analytics
+                    <span className="max-sm:sr-only">Analytics</span>
                     <ArrowRightIcon className="size-[14px]" />
                   </span>
                 </Link>
