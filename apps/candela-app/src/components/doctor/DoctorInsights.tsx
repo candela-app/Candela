@@ -23,8 +23,10 @@ import { doctorPath } from './sections';
 
 const CHANGES_SHOWN = 8;
 
+export const insightsPath = () => `/api/doctors/me/insights?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function DoctorInsights() {
-  const path = useMemo(() => `/api/doctors/me/insights?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(insightsPath, []);
   return (
     <>
       <PageHeading title="Insights" description="All your Sparks at a glance. Results are on each Spark’s page." />

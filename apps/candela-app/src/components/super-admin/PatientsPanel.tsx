@@ -212,7 +212,7 @@ function CallDialog({
         ) : null}
         {outcome === 'do_not_call' ? (
           <p className="text-[13px] leading-[21px] text-[var(--doc-muted)]">
-            The phone number will be hidden. Only the Spark can allow calls again.
+            The phone number will be hidden. This cannot be undone here.
           </p>
         ) : null}
         <label className="block text-[13px] font-semibold">
@@ -313,7 +313,7 @@ function CallTable({
       <FilterNote table={table} />
       <AlphabetList names={shown.map(({ name }) => name)} enabled={byName}>
       <div className={`${styles.card} overflow-x-auto`}>
-        <table className="w-full min-w-[890px] text-left text-[13px] leading-[21px]">
+        <table className={`w-full sm:min-w-[890px] text-left text-[13px] leading-[21px] ${styles.phoneRows} ${styles.phoneFilters}`}>
           <thead className={TABLE_HEAD}>
             <tr>
               {table.columns.map(({ key }) => (
@@ -329,19 +329,19 @@ function CallTable({
                   <p className="font-semibold text-[var(--doc-text)]">{row.name}</p>
                   <p className="break-all text-[var(--doc-muted)]">{row.email}</p>
                 </td>
-                <td className="px-[13px] py-[13px]">
+                <td data-label="Hospital" className="px-[13px] py-[13px]">
                   <p className="font-semibold text-[var(--doc-text)]">{row.organizationName ?? 'Direct Spark'}</p>
                 </td>
-                <td className="px-[13px] py-[13px]">
+                <td data-label="Last practice" className="px-[13px] py-[13px]">
                   <PracticeCell patient={row} />
                 </td>
-                <td className="px-[13px] py-[13px]">
+                <td data-label="Trial" className="px-[13px] py-[13px]">
                   <TrialCell patient={row} />
                 </td>
-                <td className="px-[13px] py-[13px]">
+                <td data-label="Last call" className="px-[13px] py-[13px]">
                   <LastCallCell patient={row} today={today} />
                 </td>
-                <td className="px-[13px] py-[13px]">
+                <td data-label="Phone" className="px-[13px] py-[13px]">
                   {row.call ? (
                     <>
                       <a href={`tel:${row.call.phone}`} className="whitespace-nowrap font-semibold text-[var(--doc-text)] hover:underline">

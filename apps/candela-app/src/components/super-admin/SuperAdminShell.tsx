@@ -20,7 +20,21 @@ import { DashboardSidebar, useSidebarExpanded, type SidebarItem } from '@/compon
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { useAuth } from '@/lib/auth-context';
+import { activityPath } from './ActivityPanel';
+import { insightsPath } from './InsightsPanel';
 import { readSuperAdminSection, superAdminPath, type SuperAdminSection } from './sections';
+
+/** What each page asks the server for first. Lists that need a reason are not here. */
+const PAGE_DATA: Partial<Record<SuperAdminSection, () => string>> = {
+  insights: insightsPath,
+  hospitals: () => '/api/super-admin/organizations',
+  subscriptions: () => '/api/super-admin/metrics',
+  games: () => '/api/super-admin/games',
+  activity: activityPath,
+  announcements: () => '/api/super-admin/announcements',
+  audit: () => '/api/super-admin/audit-logs',
+  settings: () => '/api/super-admin/settings',
+};
 
 /** Side menu, header and access check for every Super Admin page. */
 export function SuperAdminShell({ children }: { children: ReactNode }) {
@@ -46,6 +60,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
     icon,
     active: section === id,
     href: superAdminPath(id),
+    loads: PAGE_DATA[id]?.(),
   });
 
   return (
@@ -82,10 +97,16 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'overview', label: 'Overview' },
+            { id: 'hospitals', label: 'Hospitals' },
+            { id: 'patients', label: 'Calls' },
+          ]}
           onSignOut={() => void logout()}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div className={styles.mainColumn}>

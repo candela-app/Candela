@@ -4,11 +4,10 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   PROFILE_LANGUAGE_OPTIONS,
-  type DoctorIdentityProfile,
   type MeProfileResponse,
   type SessionUser,
 } from '@candela/shared';
-import { api } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { CopyButton } from '@/components/ui/CopyButton';
 import {
   ArrowLeftIcon,
@@ -108,28 +107,10 @@ export function DoctorAccountCardSkeleton() {
 }
 
 export function DoctorAccountCard({ session }: Props) {
-  const [profile, setProfile] = useState<DoctorIdentityProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: me, loading } = useLoad<MeProfileResponse>('/api/me/profile');
+  const profile = me?.role === 'doctor' ? me.profile : null;
   const [panelIndex, setPanelIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const me = await api<MeProfileResponse>('/api/me/profile');
-        if (cancelled || me.role !== 'doctor') return;
-        setProfile(me.profile);
-      } catch {
-        if (!cancelled) setProfile(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const photoUrl = profile?.profilePhotoUrl ?? null;
 

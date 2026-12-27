@@ -7,7 +7,7 @@ import {
   type RecordAccessItem,
 } from '@candela/shared';
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 
 const FIRST_SHOWN = 8;
 const REFRESH_MS = 10_000;
@@ -24,41 +24,29 @@ function formatDay(day: string): string {
 }
 
 export function RecordAccessList() {
-  const [items, setItems] = useState<RecordAccessItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data: items, error, reload } = useLoad<RecordAccessItem[]>('/api/me/record-access');
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
     let loading = false;
-    async function load() {
+    async function refresh() {
       if (loading || document.hidden) return;
       loading = true;
-      try {
-        const list = await api<RecordAccessItem[]>('/api/me/record-access');
-        if (cancelled) return;
-        setItems(list);
-        setFailed(false);
-      } catch {
-        if (!cancelled) setFailed(true);
-      } finally {
-        loading = false;
-      }
+      await reload();
+      loading = false;
     }
-    void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
-    document.addEventListener('visibilitychange', load);
+    const timer = window.setInterval(() => void refresh(), REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
-      cancelled = true;
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', load);
+      document.removeEventListener('visibilitychange', refresh);
     };
-  }, []);
+  }, [reload]);
 
   return (
     <section
       aria-labelledby="record-access-title"
-      className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]"
+      className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none"
     >
       <h2 id="record-access-title" className="text-[16px] font-semibold text-shell-text">
         Who opened your record
@@ -66,7 +54,7 @@ export function RecordAccessList() {
       <p className="mt-[5px] text-[13px] leading-[21px] text-shell-muted">
         Each time a doctor opens your information, it is listed here, newest first.
       </p>
-      {failed && !items ? (
+      {error && !items ? (
         <p role="alert" className="mt-[13px] text-[13px] text-red-700">
           We could not load this list. Please try again later.
         </p>

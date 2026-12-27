@@ -16,6 +16,8 @@ import { doctorDisplayName, type AdminSection } from './admin-types';
 const DOCTORS_SHOWN = 10;
 const PATIENTS = [{ label: 'Sparks', color: NAVY }];
 
+export const hospitalInsightsPath = () => `/api/admin/insights?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function AdminInsights({
   onOpenSection,
   onOpenDoctor,
@@ -23,7 +25,7 @@ export function AdminInsights({
   onOpenSection: (section: AdminSection) => void;
   onOpenDoctor: (doctorId: string) => void;
 }) {
-  const path = useMemo(() => `/api/admin/insights?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(hospitalInsightsPath, []);
   return (
     <>
       <PageHeading

@@ -12,11 +12,13 @@ import { ApiError, api, deleteProfilePhoto, uploadProfilePhoto } from '@/lib/api
 import { useToast } from '@/lib/toast-context';
 import { clearProfilePromptDismiss } from '@/lib/profile-prompt';
 import { useAuth } from '@/lib/auth-context';
+import { useLoad } from '@/lib/use-load';
+import { Locked, OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { CameraIcon, TrashIcon } from '@/components/icons/VectorIcons';
 import { CopyButton } from '@/components/ui/CopyButton';
 
 const CARD =
-  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none';
 const LABEL = 'mb-[8px] block text-[13px] font-semibold text-shell-muted';
 const FIELD =
   'w-full min-h-[55px] rounded-[13px] border border-shell-border bg-white px-[13px] py-[13px] text-[13px] font-semibold text-shell-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60';
@@ -204,31 +206,20 @@ export function DoctorProfileForm() {
   const { session } = useAuth();
   const [profile, setProfile] = useState<DoctorIdentityProfile | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [loading, setLoading] = useState(true);
+  const load = useLoad<MeProfileResponse>('/api/me/profile', { fallback: 'Could not load profile' });
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoLoaded, setPhotoLoaded] = useState(false);
 
-  async function reload() {
-    const me = await api<MeProfileResponse>('/api/me/profile');
-    if (me.role !== 'doctor') throw new Error('Not a doctor profile');
+  // The form stays locked until the newest data is there, so this never replaces an edit.
+  const me = load.data;
+  useEffect(() => {
+    if (me?.role !== 'doctor') return;
     setProfile(me.profile);
     setDraft(fromProfile(me.profile));
-  }
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        await reload();
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Could not load profile');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  }, [me]);
 
   const photoUrl = profile?.profilePhotoUrl ?? null;
   useEffect(() => {
@@ -299,7 +290,7 @@ export function DoctorProfileForm() {
     setPhotoBusy(true);
     try {
       await uploadProfilePhoto(file);
-      await reload();
+      await load.reload();
       toast.success('Photo updated');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not upload photo');
@@ -308,15 +299,18 @@ export function DoctorProfileForm() {
     }
   }
 
-  if (loading || !draft || !profile) {
-    return error ? (
-      <p className="text-[13px] font-medium text-red-600">{error}</p>
+  if (!draft || !profile || !load.data) {
+    return load.error && !load.loading ? (
+      <p className="text-[13px] font-medium text-red-600">{load.error}</p>
     ) : (
       <DoctorProfileFormSkeleton />
     );
   }
 
   return (
+    <div className="space-y-[21px]">
+      <OlderData load={load} />
+      <Locked when={isOlder(load)}>
     <form onSubmit={onSave} className="space-y-[21px]">
       <div className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-[21px]">
@@ -406,7 +400,7 @@ export function DoctorProfileForm() {
                     setPhotoBusy(true);
                     try {
                       await deleteProfilePhoto();
-                      await reload();
+                      await load.reload();
                       toast.success('Photo removed');
                     } catch (err) {
                       toast.error(err instanceof ApiError ? err.message : 'Could not remove photo');
@@ -529,5 +523,7 @@ export function DoctorProfileForm() {
       </div>
       <p className="text-[13px] text-shell-muted">Email and DocID are not editable here.</p>
     </form>
+      </Locked>
+    </div>
   );
 }

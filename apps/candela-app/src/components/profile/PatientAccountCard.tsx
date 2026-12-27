@@ -7,10 +7,9 @@ import {
   PROFILE_GENDER_OPTIONS,
   PROFILE_LANGUAGE_OPTIONS,
   type MeProfileResponse,
-  type PatientIdentityProfile,
   type SessionUser,
 } from '@candela/shared';
-import { api } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { CopyButton } from '@/components/ui/CopyButton';
 import {
   ArrowLeftIcon,
@@ -117,28 +116,10 @@ export function PatientAccountCardSkeleton() {
 }
 
 export function PatientAccountCard({ session }: Props) {
-  const [profile, setProfile] = useState<PatientIdentityProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: me, loading } = useLoad<MeProfileResponse>('/api/me/profile');
+  const profile = me?.role === 'patient' ? me.profile : null;
   const [panelIndex, setPanelIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const me = await api<MeProfileResponse>('/api/me/profile');
-        if (cancelled || me.role !== 'patient') return;
-        setProfile(me.profile);
-      } catch {
-        if (!cancelled) setProfile(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const photoUrl = profile?.profilePhotoUrl ?? null;
 

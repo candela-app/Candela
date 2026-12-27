@@ -198,7 +198,8 @@ function PhoneForm({ onDone }: { onDone: () => void }) {
       <form onSubmit={submit} noValidate>
         <Field label="Phone" type="tel" value={value} onChange={setValue} autoComplete="tel" />
         <p className="mb-4 text-xs leading-5 text-shell-muted">
-          Kandela may call you about using the app. You can turn this off on the Privacy page.
+          Kandela may call you about your account and the service, such as maintenance. To stop calls, tell us when we call or
+          write to us.
         </p>
         {error ? (
           <p role="alert" className="mb-3 text-sm font-medium text-red-700">
@@ -321,7 +322,8 @@ function ConsentForm({
 
         {isPatient ? (
           <p className="mb-4 text-sm leading-6 text-shell-text">
-            Kandela may call you about using the app. You can turn this off on the Privacy page.
+            Kandela may call you about your account and the service, such as maintenance. To stop calls, tell us when we call or
+            write to us.
           </p>
         ) : null}
 

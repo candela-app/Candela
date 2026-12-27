@@ -66,7 +66,7 @@ export function AdminOverview({
       </div>
 
       <div className={styles.overviewSplitGrid}>
-        <section className={`${styles.card} p-5 sm:p-6`}>
+        <section className={`${styles.card} p-4 sm:p-6`}>
           <div className="flex items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
             <h2 className="text-[16px] font-semibold">Doctors by Spark count</h2>
             <button
@@ -96,7 +96,7 @@ export function AdminOverview({
           )}
         </section>
 
-        <section className={`${styles.card} p-5 sm:p-6`}>
+        <section className={`${styles.card} p-4 sm:p-6`}>
           <h2 className="text-[16px] font-semibold">Quick actions</h2>
           <div className="mt-4 space-y-2.5">
             {actions.map(({ label, icon: Icon, onClick }) => (

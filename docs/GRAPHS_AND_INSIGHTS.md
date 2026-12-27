@@ -134,7 +134,7 @@ Not every area is green on purpose: green under a falling result would look like
 - **Title line:** measure, result in words, and "Higher is better", "Lower is better" or "Shorter is better".
 - **Above the two halves:** "Period before: average …" and "This period: average …".
 - **Background:** the darker left part is the period before.
-- **Dots and line:** pale dots are single sessions. The line joins the average of each day with practice.
+- **Dots and line:** pale dots are single sessions. The line joins the average of each day with practice. On phones, single sessions are hidden and days close together share one dot.
 - **Hollow dots:** sessions with the earlier scoring. They have their own pale line, no coloured area, and are not in the averages.
 - **Pointing at a dot** (or reaching it with the keyboard) shows the day, the value and the number of sessions.
 
@@ -255,3 +255,11 @@ Graphs are plain HTML and SVG. There is no chart library.
 - **Straighten** (Direction Sense) always scores 100%, so its accuracy says nothing yet.
 - **Planned:** print or save the Analytics page; a simpler My progress page for Sparks, without "Lower".
 - **Paused:** insights for hospital-device results.
+
+## Saving reports and pictures
+
+- **Download report** (a doctor's Insights and Analytics of one Spark) saves a PDF. Insights covers every game; Analytics covers the chosen game, with the chosen level or all levels.
+- The layouts are in `components/doctor/ProgressReports.tsx`. Each `Part` stays in one piece on a page; a long table continues on the next page with its headings.
+- The picture button on a graph saves that graph alone, without the Spark's name.
+- `lib/report-pdf.ts` makes both in the browser. Nothing is sent to a server. The PDF holds pictures of the page, so its text cannot be selected.
+- Use written-out colours, not `var(--…)`, for `stroke` and `fill` in graphs. Saved pictures do not know the named ones.

@@ -13,6 +13,7 @@ import {
   Images,
   LayoutDashboard,
   Megaphone,
+  Settings,
   Shield,
   Stethoscope,
   UserCircle,
@@ -24,6 +25,16 @@ import { DashboardSidebar, useSidebarExpanded, type SidebarItem } from '@/compon
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { useAnnouncements } from '@/lib/use-announcements';
 import type { PatientPage } from './sections';
+
+/** What each page asks the server for first. The other pages use what is loaded already. */
+const PAGE_DATA: Partial<Record<PatientPage | 'home', string>> = {
+  records: '/api/me/device-records',
+  doctor: '/api/me/plan-changes',
+  photos: '/api/familiar-faces',
+  account: '/api/me/profile',
+  settings: '/api/me/reminders',
+  privacy: '/api/me/record-access',
+};
 
 export type PatientAnnouncements = ReturnType<typeof useAnnouncements>;
 
@@ -64,6 +75,7 @@ export function PatientShell({
     icon,
     active: active === id,
     onSelect: () => onOpen(id),
+    loads: PAGE_DATA[id],
   });
 
   return (
@@ -104,16 +116,23 @@ export function PatientShell({
               label: 'Account',
               items: [
                 item('account', 'Profile', UserCircle),
+                item('settings', 'Settings', Settings),
                 item('privacy', 'Privacy', Shield),
                 item('subscription', 'Subscription', CreditCard),
                 item('help', 'Help', CircleHelp),
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'home', label: 'Home' },
+            { id: 'plan', label: 'My plan' },
+            { id: 'analytics', label: 'Progress' },
+          ]}
           onSignOut={onSignOut}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div ref={scrollRef} onScroll={onScroll} className={`${styles.mainColumn} ${SCROLL}`}>

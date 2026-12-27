@@ -63,39 +63,48 @@ function PrescriptionTable({ patients }: { patients: CaseloadPatient[] }) {
       <FilterNote table={table} />
       <AlphabetList names={table.rows.map(({ name }) => name)} enabled={!table.sort || table.sort.key === 'name'}>
         <section aria-label="Prescriptions" className={`${styles.card} relative overflow-x-auto`}>
-          <table className="w-full min-w-[820px] text-left text-[13px]">
-            <thead className={TABLE_HEAD}>
-              <tr>
+          {/* On phones each row is a small block, and the headings are a strip of filters. */}
+          <table className="w-full text-left text-[13px] max-sm:block sm:min-w-[820px]">
+            <thead className={`${TABLE_HEAD} max-sm:block max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden`}>
+              <tr className="max-sm:flex max-sm:w-max max-sm:px-2">
                 {table.columns.map(({ key }) => (
-                  <ColumnHead key={key} table={table} column={key} className="px-4 py-3 font-semibold" />
+                  <ColumnHead key={key} table={table} column={key} className="px-4 py-3 font-semibold max-sm:px-2" />
                 ))}
-                <th scope="col" className="px-4 py-3">
+                <th scope="col" className="px-4 py-3 max-sm:hidden">
                   <span className="sr-only">Open</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--doc-border)]">
+            <tbody className="divide-y divide-[var(--doc-border)] max-sm:block">
               <NoRows table={table} />
               {table.rows.map((patient) => {
                 const games = patient.prescribedGameIds.map(moduleName);
                 return (
-                  <tr key={patient.id} {...letterRow(patient.name)}>
-                    <td className="max-w-[230px] px-4 py-3">
+                  <tr
+                    key={patient.id}
+                    {...letterRow(patient.name)}
+                    className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3.5"
+                  >
+                    <td className="max-w-[230px] px-4 py-3 max-sm:col-span-2 max-sm:max-w-none max-sm:p-0">
                       <PatientName name={patient.name} detail={patient.organizationName} />
                     </td>
-                    <td className="max-w-[260px] px-4 py-3" title={games.join(', ')}>
+                    <td className="max-w-[260px] px-4 py-3 max-sm:col-span-2 max-sm:max-w-none max-sm:p-0" title={games.join(', ')}>
                       {games.length === 0
                         ? '—'
                         : `${games.slice(0, 2).join(', ')}${games.length > 2 ? ` and ${games.length - 2} more` : ''}`}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{patient.gamesPerDay ?? DEFAULT_GAMES_PER_DAY}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 tabular-nums max-sm:order-2 max-sm:p-0 max-sm:text-right max-sm:text-[12px]">
+                      {patient.gamesPerDay ?? DEFAULT_GAMES_PER_DAY}
+                      <span className="sm:hidden"> a day</span>
+                    </td>
+                    <td className="px-4 py-3 max-sm:order-1 max-sm:p-0">
                       <PlanPractice patient={patient} />
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-[var(--doc-muted)]">
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--doc-muted)] max-sm:order-3 max-sm:p-0 max-sm:text-[12px]">
+                      <span className="sm:hidden">Last change: </span>
                       {patient.planChangedAt ? shortDate(patient.planChangedAt) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right max-sm:order-4 max-sm:p-0">
                       <Link
                         href={patientPath(patient.id, 'prescription')}
                         aria-label={`Open the plan of ${patient.name}`}

@@ -27,7 +27,7 @@ export function AdminActivityLog() {
         title="Activity log"
         description="Changes to your doctors, administrators and Sparks’ doctors. Entries cannot be edited or deleted."
       />
-      <Loaded<HospitalLogPage> path={PATH}>{(first) => <LogTable first={first} />}</Loaded>
+      <Loaded<HospitalLogPage> path={PATH}>{(first) => <LogTable key={first.entries[0]?.id} first={first} />}</Loaded>
     </>
   );
 }

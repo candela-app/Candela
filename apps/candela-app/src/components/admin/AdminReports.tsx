@@ -30,8 +30,10 @@ function download(months: HospitalReportMonth[]) {
   URL.revokeObjectURL(url);
 }
 
+export const monthlyReportPath = () => `/api/admin/monthly-report?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function AdminReports() {
-  const path = useMemo(() => `/api/admin/monthly-report?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(monthlyReportPath, []);
   return (
     <Loaded<HospitalReportMonth[]> path={path}>
       {(months) => {
@@ -56,7 +58,7 @@ export function AdminReports() {
               <StatCard label="Sessions" value={now.sessions} note={note('sessions')} />
               <StatCard label="Average days practised" value={averageDays(now)} note="For each Spark who practised" />
             </div>
-            <section className={`${styles.card} p-5 sm:p-6`}>
+            <section className={`${styles.card} p-4 sm:p-6`}>
               <h2 className="text-[16px] font-semibold">Sparks who practised each month</h2>
               <ColumnChart
                 columns={months
@@ -73,7 +75,7 @@ export function AdminReports() {
               />
             </section>
             <section aria-label="Month by month" className={`${styles.card} overflow-x-auto`}>
-              <table className="w-full min-w-[640px] text-left text-[13px]">
+              <table className={`w-full sm:min-w-[640px] text-left text-[13px] ${styles.phoneRows}`}>
                 <thead className={TABLE_HEAD}>
                   <tr>
                     {HEADINGS.map((heading) => (
@@ -88,7 +90,7 @@ export function AdminReports() {
                     <tr key={row.month}>
                       <td className="whitespace-nowrap px-5 py-3 font-semibold">{monthName(row.month)}</td>
                       {cells(row).map((value, index) => (
-                        <td key={HEADINGS[index + 1]} className="px-5 py-3 tabular-nums">
+                        <td data-label={HEADINGS[index + 1]} key={HEADINGS[index + 1]} className="px-5 py-3 tabular-nums">
                           {value}
                         </td>
                       ))}

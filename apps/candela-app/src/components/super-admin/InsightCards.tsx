@@ -30,7 +30,7 @@ export function InsightCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
+    <section className={`${styles.card} min-w-0 p-4 sm:p-6`}>
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[16px] font-semibold">{title}</h2>
         {action}

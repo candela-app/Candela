@@ -60,15 +60,16 @@ import {
   type SavedPracticeSummary,
   type StoredGameSession,
 } from '@candela/shared';
-import { getMyPracticeSummary, listMyGameSessionOverview, type StoredGameSessionRecord } from '@/lib/api';
+import { practiceSummaryPath, sessionOverviewPath, type SessionOverviewResponse, type StoredGameSessionRecord } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import { useAuth } from '@/lib/auth-context';
 import { SessionAnalyticsPanel } from '@/components/shared/SessionAnalyticsPanel';
 import { SessionTimeline } from '@/components/shared/SessionTimeline';
 import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
 import { EditPatientNameModal } from '@/components/common/EditPatientNameModal';
 import { PatientAccountCard } from '@/components/profile/PatientAccountCard';
+import { PatientSettings } from '@/components/patient/PatientSettings';
 import { RecordAccessList } from '@/components/profile/RecordAccessList';
-import { SupportCallsSetting } from '@/components/profile/SupportCallsSetting';
 import { Achievements } from '@/components/patient/Achievements';
 import { FamilyPhotos } from '@/components/patient/FamilyPhotos';
 import { HelpPage } from '@/components/patient/HelpPage';
@@ -76,6 +77,7 @@ import { HospitalRecords } from '@/components/patient/HospitalRecords';
 import { MyPlan, type PlanPageGame } from '@/components/patient/MyPlan';
 import { MyDoctor } from '@/components/patient/MyDoctor';
 import { PatientAnnouncementsPage } from '@/components/patient/PatientAnnouncementsPage';
+import { CatalogCue } from '@/components/shared/CatalogCue';
 import { PatientHome, milestoneTotals } from '@/components/patient/PatientHome';
 import { PatientShell, type PatientAnnouncements } from '@/components/patient/PatientShell';
 import { PracticeCalendar } from '@/components/patient/PracticeCalendar';
@@ -84,7 +86,7 @@ import { PATIENT_PAGES, readPatientPage, type PatientPage } from '@/components/p
 import { MODULE_CARDS } from '@/lib/shell';
 
 const VARIANT_TILE =
-  'min-h-[140px] w-full rounded-2xl bg-white text-center flex flex-col justify-center items-center gap-2 p-4 border border-shell-border shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] hover:border-shell-strong cursor-pointer';
+  'min-h-[140px] w-full rounded-2xl bg-white text-center flex flex-col justify-center items-center gap-2 p-4 border border-shell-border shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] hover:border-shell-strong cursor-pointer max-sm:min-h-0 max-sm:flex-row max-sm:gap-4 max-sm:shadow-none';
 
 const EMPTY_LEVELS =
   'col-span-full bg-white rounded-2xl border border-shell-border shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] p-10 text-center w-full';
@@ -92,7 +94,7 @@ const EMPTY_LEVELS =
 
 type ActiveView = 'module' | 'family' | 'game' | PatientPage | 'play_rotatory' | 'play_sorting' | 'play_bee_tracing' | 'play_pursuit' | 'play_mobile_target' | 'play_geoboard' | 'play_peripheral_view' | 'play_number_search' | 'play_pattern_match' | 'play_location_memory' | 'play_direction_sense' | 'play_computer_vision' | 'play_familiar_faces';
 
-const DASHBOARD_SHADOW = 'shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+const DASHBOARD_SHADOW = 'shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:shadow-none';
 
 function OpenArrow() {
   const timing = React.useRef({
@@ -107,86 +109,6 @@ function OpenArrow() {
         animation: `open-hint ${timing.current.duration}s cubic-bezier(0.22, 1, 0.36, 1) ${timing.current.delay}s infinite`,
       }}
     />
-  );
-}
-
-function DigitReel({ digit, clock }: { digit: number; clock: string }) {
-  const cells = [digit, ...Array.from({ length: 10 }, (_, index) => index % 10), digit];
-
-  return (
-    <span className="block h-4 overflow-hidden">
-      <span
-        className="digit-reel"
-        style={{
-          animation: `digit-reel ${clock}`,
-          ['--reel-land' as string]: `-${cells.length - 1}rem`,
-        }}
-      >
-        {cells.map((value, index) => (
-          <span key={index} className="block h-4 text-center leading-4">
-            {value}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
-
-function PrescribedCount({
-  count,
-  duration,
-  delay,
-}: {
-  count: number;
-  duration: string;
-  delay: number;
-}) {
-  if (count <= 0) {
-    return (
-      <span className="rounded-full bg-shell-hover px-2 py-0.5 text-[11px] font-semibold tabular-nums text-shell-muted">
-        0
-      </span>
-    );
-  }
-
-  const digits = String(count).split('').map((value) => Number(value));
-
-  return (
-    <span className="inline-flex items-center gap-px overflow-hidden rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-brand">
-      {digits.map((digit, index) => (
-        <DigitReel
-          key={`${digit}-${index}`}
-          digit={digit}
-          clock={`${duration}s linear ${(delay + index * 0.08).toFixed(2)}s infinite`}
-        />
-      ))}
-    </span>
-  );
-}
-
-function ShineLabel({ children, clock }: { children: React.ReactNode; clock: string }) {
-  return (
-    <span className="count-shine">
-      {children}
-      <span aria-hidden="true" className="count-shine-glint" style={{ animation: `count-shine ${clock}` }}>
-        {children}
-      </span>
-    </span>
-  );
-}
-
-function CatalogCue({ label, count }: { label: string; count: number }) {
-  const cue = React.useRef({
-    duration: (2.6 + Math.random() * 0.3).toFixed(2),
-    delay: Number((Math.random() * 1.2).toFixed(2)),
-  });
-  const clock = `${cue.current.duration}s linear ${cue.current.delay.toFixed(2)}s infinite`;
-
-  return (
-    <>
-      {count > 0 ? <ShineLabel clock={clock}>{label}</ShineLabel> : label}
-      <PrescribedCount count={count} duration={cue.current.duration} delay={cue.current.delay} />
-    </>
   );
 }
 
@@ -443,21 +365,23 @@ function DashboardKpiCards({
     { label: 'Time spent', value: formatSessionDuration(durationSec), hint: durationSec > 0 ? 'Total training time' : '0 minutes recorded' },
   ];
   return (
-    <div className="grid grid-cols-1 gap-[13px] md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-[13px] max-sm:grid-cols-2 max-sm:rounded-[13px] max-sm:border max-sm:border-shell-border max-sm:bg-white max-sm:p-4 md:grid-cols-2">
       {cards.map((card, index) => (
-        <div key={card.label} className={`flex items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW}`}>
+        <div key={card.label} className={`flex items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${DASHBOARD_SHADOW} max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:border-0 max-sm:p-0`}>
           <div className="min-w-0">
-            <p className="text-[13px] leading-[21px] text-shell-text">
+            <p className="text-[13px] leading-[21px] text-shell-text max-sm:text-shell-muted">
               <span className="kpi-draw" style={{ '--kpi-delay': `${index * 180}ms` } as React.CSSProperties}>{card.label}</span>
             </p>
-            <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">{card.hint}</p>
+            <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted max-sm:hidden">{card.hint}</p>
           </div>
-          <p className="shrink-0 text-[34px] font-semibold leading-none tabular-nums whitespace-nowrap text-shell-text">{card.value}</p>
+          <p className="shrink-0 text-[34px] font-semibold leading-none tabular-nums whitespace-nowrap text-shell-text max-sm:text-[18px] max-sm:leading-[26px]">{card.value}</p>
         </div>
       ))}
     </div>
   );
 }
+
+const NO_SESSIONS: StoredGameSessionRecord[] = [];
 
 function MainContent() {
   const router = useRouter();
@@ -465,37 +389,19 @@ function MainContent() {
   const { session, loading: authLoading, logout } = useAuth();
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [catalog, setCatalog] = useState<'normal' | 'pediatric'>('normal');
-  const [sessions, setSessions] = useState<StoredGameSessionRecord[]>([]);
-  const [sessionsTruncated, setSessionsTruncated] = useState(false);
-  const [practiceSummary, setPracticeSummary] = useState<SavedPracticeSummary | null>(null);
-  const loadToken = React.useRef(0);
+  const isSpark = session?.user?.role === 'patient';
+  const sessionsLoad = useLoad<SessionOverviewResponse>(isSpark ? sessionOverviewPath() : null);
+  const summaryLoad = useLoad<SavedPracticeSummary>(isSpark ? practiceSummaryPath() : null);
+  const sessions = sessionsLoad.data?.sessions ?? NO_SESSIONS;
+  const sessionsTruncated = sessionsLoad.data?.truncated ?? false;
+  const practiceSummary = summaryLoad.data ?? null;
+  // Stays true, so loading again after a game never empties the screen.
   const [sessionsReady, setSessionsReady] = useState(false);
+  const firstLoadDone = isSpark && !sessionsLoad.loading && !summaryLoad.loading;
+  if (firstLoadDone && !sessionsReady) setSessionsReady(true);
   const [historyMonth, setHistoryMonth] = useState<HistoryMonth>(currentHistoryMonth);
   const [historyDay, setHistoryDay] = useState(todayHistoryDay);
   const historyDayStripRef = React.useRef<HTMLDivElement>(null);
-
-  const loadSessions = React.useCallback(async () => {
-    if (session?.user?.role !== 'patient') return;
-    const token = ++loadToken.current;
-    try {
-      const [overview, summary] = await Promise.all([listMyGameSessionOverview(), getMyPracticeSummary()]);
-      if (loadToken.current !== token) return;
-      setSessions(overview.sessions);
-      setSessionsTruncated(overview.truncated);
-      setPracticeSummary(summary);
-    } catch {
-      if (loadToken.current !== token) return;
-      setSessions([]);
-      setSessionsTruncated(false);
-      setPracticeSummary(null);
-    } finally {
-      if (loadToken.current === token) setSessionsReady(true);
-    }
-  }, [session?.user?.role]);
-
-  useEffect(() => {
-    loadSessions();
-  }, [loadSessions]);
 
   useEffect(() => {
     if ((searchParams.get('welcome') === '1' || session?.isNewUser) && session?.user?.role === 'patient') {
@@ -756,7 +662,7 @@ function MainContent() {
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [view, historyDay, historyMonth]);
+  }, [view, historyDay, historyMonth, sessionsReady]);
 
   useEffect(() => {
     if (authLoading) {
@@ -1056,7 +962,8 @@ function MainContent() {
   };
 
   const handleExitGame = () => {
-    void loadSessions();
+    void sessionsLoad.reload();
+    void summaryLoad.reload();
     if (selectedModule) {
       setView('game');
       updateQueryParams({
@@ -1188,9 +1095,9 @@ function MainContent() {
     const facts = levelFacts(levelId);
     return (
       <div key={`${selectedModule}-${levelId}`} className={VARIANT_TILE}>
-        <button type="button" onClick={onLaunch} className="w-full bg-transparent text-center">
-          <p className="m-0 text-lg font-semibold text-shell-ink">{title}</p>
-          <p className="m-0 mt-2 text-[13px] font-semibold tabular-nums text-shell-text">{facts.primary}</p>
+        <button type="button" onClick={onLaunch} className="w-full bg-transparent text-center max-sm:text-left">
+          <p className="m-0 text-lg max-sm:text-[16px] font-semibold text-shell-ink">{title}</p>
+          <p className="m-0 mt-2 text-[13px] font-semibold tabular-nums text-shell-text max-sm:mt-1">{facts.primary}</p>
           {facts.secondary ? <p className="m-0 mt-1 text-[12px] font-medium text-shell-muted">{facts.secondary}</p> : null}
         </button>
         <button type="button" onClick={() => openLevelProgress(String(levelId))} className="text-[13px] font-semibold text-brand">
@@ -1234,11 +1141,11 @@ function MainContent() {
             {view === 'help' && <HelpPage />}
 
             {view === 'games' && (
-              <div className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] lg:px-6 space-y-[34px]">
+              <div className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6 space-y-[34px] max-sm:space-y-5">
                   <h2 className="text-[21px] font-semibold text-shell-text text-balance">All games</h2>
                   <RecentWindowNote show={sessionsTruncated} />
 
-                  <div className="mx-auto flex w-full max-w-lg rounded-[13px] bg-gray-200 p-[8px]">
+                  <div className="mx-auto flex w-full max-w-lg rounded-[13px] bg-gray-200 p-[8px] max-sm:p-1">
                     {(
                       [
                         { id: 'normal' as const, label: 'Standard games', count: normalPrescribedCount },
@@ -1251,7 +1158,7 @@ function MainContent() {
                           key={tab.id}
                           type="button"
                           onClick={() => setCatalog(tab.id)}
-                          className={`flex flex-1 items-center justify-center gap-[8px] rounded-[8px] px-[13px] py-[13px] text-[13px] font-semibold ${
+                          className={`flex flex-1 items-center justify-center gap-[8px] rounded-[8px] px-[13px] py-[13px] text-[13px] font-semibold max-sm:py-2.5 ${
                             active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
                           }`}
                         >
@@ -1315,13 +1222,13 @@ function MainContent() {
                           key={family.id}
                           type="button"
                           onClick={() => handleSelectFamily(family.id)}
-                          className={`group relative flex w-full cursor-pointer flex-col justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] text-left ${DASHBOARD_SHADOW} hover:border-gray-400`}
+                          className={`group relative flex w-full cursor-pointer flex-col justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] text-left max-sm:p-4 ${DASHBOARD_SHADOW} hover:border-gray-400`}
                         >
-                          <span className="absolute -right-px -top-px z-10 rounded-bl-[8px] rounded-tr-[13px] border border-shell-border bg-shell-subtle px-[8px] py-[5px] text-[8px] leading-[13px] font-semibold tabular-nums text-shell-muted group-hover:border-gray-400">
+                          <span className="absolute -right-px -top-px z-10 rounded-bl-[8px] rounded-tr-[13px] border border-shell-border bg-shell-subtle px-[8px] py-[5px] text-[8px] leading-[13px] max-sm:text-[11px] font-semibold tabular-nums text-shell-muted group-hover:border-gray-400">
                             {playableCount} {playableCount === 1 ? 'activity' : 'activities'}
                           </span>
                           <div>
-                            <h3 className="m-0 pr-[89px] text-[21px] font-semibold leading-[34px] text-shell-text">{family.title}</h3>
+                            <h3 className="m-0 pr-[89px] text-[21px] font-semibold leading-[34px] text-shell-text max-sm:text-[17px] max-sm:leading-[24px]">{family.title}</h3>
                             <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted text-pretty">{family.body}</p>
                             {famLast ? (
                               <p className="mt-[13px] text-[13px] leading-[21px] text-shell-muted">
@@ -1357,18 +1264,20 @@ function MainContent() {
               const activeFamDuration = activeFamSessions.reduce((sum, s) => sum + (s.durationSec || 0), 0);
 
               return (
-                <div className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] lg:px-6 space-y-[34px]">
+                <div className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6 space-y-[34px] max-sm:space-y-5 max-sm:flex max-sm:flex-col">
                   <div>
                     <h2 className="text-[21px] font-semibold text-shell-text text-balance">{activeFamily.title}</h2>
                     <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted font-medium text-pretty">{activeFamily.body}</p>
                   </div>
 
                   <RecentWindowNote show={sessionsTruncated} />
-                  <DashboardKpiCards
-                    sessionCount={activeFamCount}
-                    lastPlayed={activeFamLast}
-                    durationSec={activeFamDuration}
-                  />
+                  <div className="max-sm:order-last">
+                    <DashboardKpiCards
+                      sessionCount={activeFamCount}
+                      lastPlayed={activeFamLast}
+                      durationSec={activeFamDuration}
+                    />
+                  </div>
 
                   {familyActivityCards.length > 0 ? (
                     <h3 className="text-[13px] font-semibold text-shell-muted">Choose an activity</h3>
@@ -1405,10 +1314,10 @@ function MainContent() {
                           key={card.uiId}
                           type="button"
                           onClick={() => handleSelectModule(card.uiId)}
-                          className={`flex w-full cursor-pointer flex-col justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] text-left ${DASHBOARD_SHADOW} hover:border-gray-400`}
+                          className={`flex w-full cursor-pointer flex-col justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] text-left max-sm:p-4 ${DASHBOARD_SHADOW} hover:border-gray-400`}
                         >
                           <div>
-                            <h3 className="m-0 text-[21px] font-semibold leading-[34px] text-shell-text">{card.title}</h3>
+                            <h3 className="m-0 text-[21px] font-semibold leading-[34px] text-shell-text max-sm:text-[17px] max-sm:leading-[24px]">{card.title}</h3>
                             <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted text-pretty">{card.body}</p>
                             {modLast ? (
                               <p className="mt-[13px] text-[13px] leading-[21px] text-shell-muted">
@@ -1442,23 +1351,24 @@ function MainContent() {
 
             {/* ANALYTICS PLACEHOLDER VIEW */}
             {view === 'analytics' && (
-              <main className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] lg:px-6 space-y-[34px]">
+              <main className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6 space-y-[34px] max-sm:space-y-5">
                 <DoctorPatientAnalytics patientName={session?.user.name || 'you'} />
               </main>
             )}
 
             {view === 'account' && (
-              <div className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6">
+              <div className="mx-auto w-full max-w-[1184px] space-y-[34px] max-sm:space-y-5 px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6">
                 <h2 className="text-[21px] font-semibold text-shell-text text-balance">Profile</h2>
                 <PatientAccountCard session={session} />
               </div>
             )}
 
+            {view === 'settings' && <PatientSettings />}
+
             {view === 'privacy' && (
-              <div className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6">
+              <div className="mx-auto w-full max-w-[1184px] space-y-[34px] max-sm:space-y-5 px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6">
                 <h2 className="text-[21px] font-semibold text-shell-text text-balance">Privacy</h2>
                 <RecordAccessList />
-                <SupportCallsSetting />
               </div>
             )}
 
@@ -1483,19 +1393,19 @@ function MainContent() {
               };
 
               return (
-              <main className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] lg:px-6 space-y-[34px]">
+              <main className="mx-auto w-full max-w-[1184px] px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6 space-y-[34px] max-sm:space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-x-[21px] gap-y-[13px]">
                   <h2 className="text-[21px] font-semibold text-shell-text text-balance">Sessions</h2>
                 </div>
                 <RecentWindowNote show={sessionsTruncated} />
-                <section className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-[13px]">
+                <section className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-[13px] max-sm:grid-cols-2">
                       <HistoryMenu
                         label="Year"
                         value={String(historyMonth.year)}
                         options={yearOptions.map((year) => ({ value: String(year), label: String(year) }))}
                         onChange={(next) => setCursor({ year: Number(next), month: historyMonth.month })}
                       />
-                      <p className="self-center text-[13px] font-semibold text-shell-muted">
+                      <p className="self-center text-[13px] font-semibold text-shell-muted max-sm:hidden">
                         {historyDay ? `${historyDay.slice(8, 10)} ${HISTORY_MONTH_NAMES[historyMonth.month]} ${historyMonth.year}` : ''}
                       </p>
                       <div className="justify-self-end">
@@ -1565,7 +1475,7 @@ function MainContent() {
 
             {view === 'game' && selectedModule && canPlayUiModule(selectedModule) && (
               <>
-          <div className="max-w-[1184px] mx-auto w-full px-4 lg:px-6 pt-[5px] pb-2">
+          <div className="max-w-[1184px] mx-auto w-full px-4 lg:px-6 pt-[5px] pb-2 max-sm:pt-4">
             {activeFamily && (
               <p className="mb-1 text-sm text-shell-muted">{activeFamily.title}</p>
             )}
@@ -1610,8 +1520,9 @@ function MainContent() {
               />
             </main>
           ) : (
-          <>
-          <div className="max-w-[1184px] mx-auto w-full px-4 lg:px-6 pt-4">
+          <div className="flex flex-col">
+          {/* On phones the levels come first and the numbers after them. */}
+          <div className="max-w-[1184px] mx-auto w-full px-4 lg:px-6 pt-4 max-sm:order-last max-sm:pb-8 max-sm:pt-1">
             <RecentWindowNote show={sessionsTruncated} />
             <DashboardKpiCards
               sessionCount={selectedGameCount}
@@ -1853,7 +1764,7 @@ function MainContent() {
               )}
             </main>
           )}
-          </>
+          </div>
           )}
         </>
       )}

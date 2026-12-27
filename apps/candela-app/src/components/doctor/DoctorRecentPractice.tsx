@@ -63,8 +63,12 @@ function columns(days: PracticeDays): TableColumn<PatientPractice>[] {
 /** Columns that do not fit on a phone. */
 const HIDDEN: Record<string, string> = { sessions: 'hidden sm:table-cell', days: 'hidden md:table-cell', games: 'hidden lg:table-cell' };
 
+const FIRST_DAYS: PracticeDays = 7;
+const practicePath = (days: PracticeDays) => `/api/doctors/me/recent-practice?${periodQuery(days)}`;
+export const recentPracticePath = () => practicePath(FIRST_DAYS);
+
 export function DoctorRecentPractice() {
-  const [days, setDays] = useState<PracticeDays>(7);
+  const [days, setDays] = useState<PracticeDays>(FIRST_DAYS);
   const [search, setSearch] = useState('');
   return (
     <>
@@ -85,7 +89,7 @@ export function DoctorRecentPractice() {
           options={PRACTICE_DAYS.map((period) => ({ value: String(period), label: PERIOD_LABELS[period] }))}
         />
       </div>
-      <Loaded<RecentPractice> key={days} path={`/api/doctors/me/recent-practice?${periodQuery(days)}`}>
+      <Loaded<RecentPractice> key={days} path={practicePath(days)}>
         {(data) => <PracticeTable data={data} days={days} search={search.trim().toLowerCase()} />}
       </Loaded>
     </>

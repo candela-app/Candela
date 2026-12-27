@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
-import { ApiError, api, getDoctorDashboardSummary, withOrganizationId } from '@/lib/api';
+import { ApiError, api, doctorDashboardSummaryPath, withOrganizationId } from '@/lib/api';
 import {
   readRecentlyViewedPatients,
   type RecentPatientEntry,
@@ -34,15 +34,21 @@ import { doctorPath, readDoctorSection, type DoctorSection } from '@/components/
 import { HelpPage } from '@/components/patient/HelpPage';
 import { PatientAnnouncementsPage } from '@/components/patient/PatientAnnouncementsPage';
 import { useAnnouncements } from '@/lib/use-announcements';
+import { useLoad } from '@/lib/use-load';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ArrowRightIcon, PlusIcon, SearchIcon, UsersIcon, XIcon } from '@/components/icons/VectorIcons';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { DoctorAccountCard } from '@/components/profile/DoctorAccountCard';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 
 const ORG_STORAGE_KEY = 'candela.doctor.activeOrganizationId';
+
+// The same empty lists each time, so nothing is worked out again while loading.
+const NO_PATIENTS: PatientSummary[] = [];
+const NO_REQUESTS: IncomingDocIdRequest[] = [];
+const NO_MEMBERSHIPS: DoctorOrganizationMembershipView[] = [];
 
 function patientInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -77,20 +83,34 @@ function DoctorDashboard() {
   const { session, loading } = useAuth();
   const toast = useToast();
 
-  const [patients, setPatients] = useState<PatientSummary[]>([]);
-  const [patientsLoading, setPatientsLoading] = useState(true);
-  const [patientsError, setPatientsError] = useState('');
+  const isDoctor = !loading && session?.user.role === 'doctor';
+  const summaryPath = useMemo(() => doctorDashboardSummaryPath(), []);
+  const patientsLoad = useLoad<PatientSummary[]>(isDoctor ? '/api/doctors/me/patients' : null, {
+    fallback: 'Failed to load Sparks.',
+  });
+  const incomingLoad = useLoad<IncomingDocIdRequest[]>(isDoctor ? '/api/docid/incoming' : null, {
+    fallback: 'Failed to load transfer requests.',
+  });
+  const summaryLoad = useLoad<DoctorDashboardSummary>(isDoctor ? summaryPath : null, {
+    fallback: 'Failed to load dashboard summary.',
+  });
+  // Without an answer, the button to add a Spark explains that an organisation is needed.
+  const membershipsLoad = useLoad<DoctorOrganizationMembershipView[]>(isDoctor ? '/api/me/organizations' : null);
 
-  const [incoming, setIncoming] = useState<IncomingDocIdRequest[]>([]);
-  const [incomingLoading, setIncomingLoading] = useState(true);
-  const [incomingError, setIncomingError] = useState('');
+  const patients = patientsLoad.data ?? NO_PATIENTS;
+  const patientsLoading = patientsLoad.loading;
+  // With earlier data on the page, a failed update must not replace it.
+  const patientsError = patientsLoad.data ? '' : patientsLoad.error;
+  const incoming = incomingLoad.data ?? NO_REQUESTS;
+  const incomingLoading = incomingLoad.loading;
+  const incomingError = incomingLoad.data ? '' : incomingLoad.error;
+  const summary = summaryLoad.data ?? null;
+  const summaryLoading = summaryLoad.loading;
+  const summaryError = summaryLoad.data ? '' : summaryLoad.error;
+  const memberships = membershipsLoad.data ?? NO_MEMBERSHIPS;
+
   const [incomingBusy, setIncomingBusy] = useState<string | null>(null);
 
-  const [summary, setSummary] = useState<DoctorDashboardSummary | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState('');
-
-  const [memberships, setMemberships] = useState<DoctorOrganizationMembershipView[]>([]);
   const [organizationId, setOrganizationId] = useState('');
 
   const [recentEntries, setRecentEntries] = useState<RecentPatientEntry[]>([]);
@@ -118,66 +138,15 @@ function DoctorDashboard() {
     [patients, searchQuery, searchOpen],
   );
 
-  const loadPatients = useCallback(async () => {
-    setPatientsLoading(true);
-    setPatientsError('');
-    try {
-      const next = await api<PatientSummary[]>('/api/doctors/me/patients');
-      setPatients(next);
-    } catch (err) {
-      setPatientsError(err instanceof ApiError ? err.message : 'Failed to load Sparks.');
-    } finally {
-      setPatientsLoading(false);
-    }
-  }, []);
-
-  const loadIncoming = useCallback(async () => {
-    setIncomingLoading(true);
-    setIncomingError('');
-    try {
-      const nextIncoming = await api<IncomingDocIdRequest[]>('/api/docid/incoming');
-      setIncoming(nextIncoming);
-    } catch (err) {
-      setIncomingError(
-        err instanceof ApiError ? err.message : 'Failed to load transfer requests.',
-      );
-    } finally {
-      setIncomingLoading(false);
-    }
-  }, []);
-
-  const loadOrganizations = useCallback(async () => {
-    try {
-      const orgs = await api<DoctorOrganizationMembershipView[]>('/api/me/organizations');
-      const active = orgs.filter((m) => m.membershipStatus === 'active');
-      setMemberships(orgs);
-      setOrganizationId((current) => {
-        if (current && active.some((m) => m.organizationId === current)) return current;
-        const stored =
-          typeof window !== 'undefined' ? window.localStorage.getItem(ORG_STORAGE_KEY) : null;
-        if (stored && active.some((m) => m.organizationId === stored)) return stored;
-        const primary = active.find((m) => m.isPrimary);
-        return primary?.organizationId ?? active[0]?.organizationId ?? '';
-      });
-    } catch {
-      // Non-fatal; patient creation button handles missing memberships gracefully.
-    }
-  }, []);
-
-  const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
-    setSummaryError('');
-    try {
-      const nextSummary = await getDoctorDashboardSummary();
-      setSummary(nextSummary);
-    } catch (err) {
-      setSummaryError(
-        err instanceof ApiError ? err.message : 'Failed to load dashboard summary.',
-      );
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    if (!membershipsLoad.data) return;
+    setOrganizationId((current) => {
+      if (activeMemberships.some((m) => m.organizationId === current)) return current;
+      const stored = window.localStorage.getItem(ORG_STORAGE_KEY);
+      if (stored && activeMemberships.some((m) => m.organizationId === stored)) return stored;
+      return (activeMemberships.find((m) => m.isPrimary) ?? activeMemberships[0])?.organizationId ?? '';
+    });
+  }, [activeMemberships, membershipsLoad.data]);
 
   useEffect(() => {
     if (loading) {
@@ -188,21 +157,7 @@ function DoctorDashboard() {
       return;
     }
     setRecentEntries(readRecentlyViewedPatients(session.user.id));
-    void Promise.allSettled([
-      loadPatients(),
-      loadIncoming(),
-      loadOrganizations(),
-      loadSummary(),
-    ]);
-  }, [
-    loading,
-    session,
-    router,
-    loadPatients,
-    loadIncoming,
-    loadOrganizations,
-    loadSummary,
-  ]);
+  }, [loading, session, router]);
 
   useEffect(() => {
     if (session?.user.id && section === 'overview') {
@@ -255,7 +210,7 @@ function DoctorDashboard() {
       setName('');
       setPhone('');
       setEmail('');
-      await Promise.allSettled([loadPatients(), loadSummary()]);
+      await Promise.allSettled([patientsLoad.reload(), summaryLoad.reload()]);
       setListTab('patients');
       if (created.invitation?.emailSent) {
         toast.success(
@@ -282,7 +237,7 @@ function DoctorDashboard() {
     setIncomingBusy(id);
     try {
       await api(`/api/docid/requests/${id}/${accept ? 'accept' : 'reject'}`, { method: 'POST' });
-      await Promise.allSettled([loadPatients(), loadIncoming(), loadSummary()]);
+      await Promise.allSettled([patientsLoad.reload(), incomingLoad.reload(), summaryLoad.reload()]);
       toast.success(accept ? 'Spark attached to your DocID.' : 'Attach request rejected.');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not update request');
@@ -332,9 +287,9 @@ function DoctorDashboard() {
                 canCreatePatient={activeMemberships.length > 0}
                 onNavigateSection={openSection}
                 onAddNewPatient={openCreatePatient}
-                onRetryPatients={() => void loadPatients()}
-                onRetryIncoming={() => void loadIncoming()}
-                onRetrySummary={() => void loadSummary()}
+                onRetryPatients={() => void patientsLoad.reload()}
+                onRetryIncoming={() => void incomingLoad.reload()}
+                onRetrySummary={() => void summaryLoad.reload()}
               />
             )}
 
@@ -444,7 +399,7 @@ function DoctorDashboard() {
                 )}
 
                 {listTab === 'patients' && (
-                  <section className={`${styles.card} p-5 sm:p-6`}>
+                  <section className={`${styles.card} p-4 sm:p-6`}>
                     {patientsError ? (
                       <div className="rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
                         <p className="text-[13px] font-medium text-[var(--doc-error-text)]">
@@ -452,7 +407,7 @@ function DoctorDashboard() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => void loadPatients()}
+                          onClick={() => void patientsLoad.reload()}
                           className={`${styles.secondaryBtn} mt-3`}
                         >
                           Retry
@@ -526,12 +481,12 @@ function DoctorDashboard() {
                           </div>
                         ) : (
                           <AlphabetList names={filteredPatients.map((patient) => patient.name)}>
-                          <ul className="grid grid-cols-1 gap-[10px] sm:grid-cols-2">
+                          <ul className="grid grid-cols-1 gap-[10px] max-sm:gap-0 max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:grid-cols-2">
                             {filteredPatients.map((patient) => (
                               <li key={patient.id} {...letterRow(patient.name)} className="min-w-0 rounded-xl">
                                 <Link
                                   href={`/doctor/patients/${patient.id}`}
-                                  className="group flex min-w-0 items-center gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] font-semibold text-[var(--doc-text)] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
+                                  className="group flex min-w-0 items-center gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] font-semibold text-[var(--doc-text)] transition max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
                                 >
                                   <span
                                     aria-hidden
@@ -581,7 +536,7 @@ function DoctorDashboard() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => void loadIncoming()}
+                      onClick={() => void incomingLoad.reload()}
                       className={`${styles.secondaryBtn} mt-3`}
                     >
                       Retry
@@ -608,7 +563,7 @@ function DoctorDashboard() {
                 patients={patients}
                 patientsLoading={patientsLoading}
                 patientsError={patientsError}
-                onRetryPatients={() => void loadPatients()}
+                onRetryPatients={() => void patientsLoad.reload()}
               />
             )}
 
@@ -634,7 +589,7 @@ function TransferQueue({
   onSettle: (id: string, accept: boolean) => void;
 }) {
   return (
-    <section className={`${styles.card} space-y-[21px] p-5 sm:p-6`}>
+    <section className={`${styles.card} space-y-[21px] p-4 sm:p-6`}>
       <div>
         <h2 className="text-balance text-[18px] font-semibold text-[var(--doc-text)]">
           Incoming requests
@@ -643,11 +598,11 @@ function TransferQueue({
           Confirm or reject attach requests for your DocID.
         </p>
       </div>
-      <ul className="space-y-[8px]">
+      <ul className="max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:space-y-[8px]">
         {incoming.map((request) => (
           <li
             key={request.id}
-            className="flex flex-col gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-[13px] sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-[13px] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold text-[var(--doc-text)]">

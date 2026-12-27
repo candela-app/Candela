@@ -25,8 +25,24 @@ import { DashboardSidebar, useSidebarExpanded, type SidebarItem } from '@/compon
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
+import { caseloadPath } from './CaseloadUi';
+import { firstCaseloadAnalyticsPath } from './DoctorCaseloadAnalytics';
 import styles from './DoctorDashboard.module.css';
+import { insightsPath } from './DoctorInsights';
+import { recentPracticePath } from './DoctorRecentPractice';
 import { doctorPath, type DoctorSection } from './sections';
+
+/** What each page asks the server for first. */
+const PAGE_DATA: Partial<Record<DoctorSection, () => string>> = {
+  invitations: caseloadPath,
+  prescriptions: caseloadPath,
+  review: caseloadPath,
+  records: caseloadPath,
+  sessions: recentPracticePath,
+  insights: insightsPath,
+  analytics: firstCaseloadAnalyticsPath,
+  account: () => '/api/me/profile',
+};
 
 /** Side menu for every doctor page. The page brings its own header. */
 export function DoctorShell({
@@ -55,6 +71,7 @@ export function DoctorShell({
     badge,
     active: active === id,
     href: doctorPath(id),
+    loads: PAGE_DATA[id]?.(),
   });
 
   async function signOut() {
@@ -123,10 +140,16 @@ export function DoctorShell({
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'overview', label: 'Overview' },
+            { id: 'patients', label: 'Sparks' },
+            { id: 'review', label: 'Review' },
+          ]}
           onSignOut={() => void signOut()}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div className={styles.mainColumn}>

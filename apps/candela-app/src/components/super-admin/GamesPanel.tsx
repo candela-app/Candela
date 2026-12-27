@@ -113,7 +113,7 @@ export function GamesPanel() {
   return (
     <>
       <PageHeading title="Games" description="Every game in Kandela, with its levels. Turn one off if it has a problem." />
-      <Loaded<GameStatus> path="/api/super-admin/games">{({ disabledModuleIds }) => <GameList initial={disabledModuleIds} />}</Loaded>
+      <Loaded<GameStatus> form path="/api/super-admin/games">{({ disabledModuleIds }) => <GameList initial={disabledModuleIds} />}</Loaded>
     </>
   );
 }

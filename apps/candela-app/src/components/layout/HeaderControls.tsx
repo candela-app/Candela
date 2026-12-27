@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import logoPng from '@candela/shared/assets/updated_Web logo.png';
 import type { AnnouncementItem, SessionUser } from '@candela/shared';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
@@ -17,6 +18,8 @@ import {
   UserIcon,
   XIcon,
 } from '@/components/icons/VectorIcons';
+
+const logoSrc = typeof logoPng === 'string' ? logoPng : (logoPng as { src: string }).src;
 
 const BANNER_TONES = {
   critical: { icon: AlertCircleIcon, bar: 'bg-red-600', tile: 'bg-red-50 text-red-700' },
@@ -379,4 +382,10 @@ export function AccountAvatarControl({
       )}
     </div>
   );
+}
+
+/** Stands where the menu button is on wider screens. On phones the menu is in the bar at the bottom. */
+export function PhoneLogo() {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={logoSrc} alt="Kandela" className="pointer-events-auto h-[26px] w-auto sm:hidden" />;
 }

@@ -2,7 +2,9 @@
 
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
-import { ApiError, api, getPatientPracticeSummary } from '@/lib/api';
+import { ApiError, api, practiceSummaryPath } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
+import { Locked, OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { recordRecentlyViewedPatient } from '@/lib/doctor-recent-patients';
 import {
   MODULE_LEVELS,
@@ -31,11 +33,12 @@ import {
   MailIcon,
   MonitorIcon,
   SlidersIcon,
+  UserIcon,
   VerifiedBadgeIcon,
 } from '@/components/icons/VectorIcons';
 import { Lightbulb } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 type WorkspacePane = 'overview' | 'analytics' | 'insights' | 'sessions' | 'prescription' | 'invitation' | 'devices';
 
@@ -67,7 +70,7 @@ const PAGE_SHADOW = 'shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
 
 function ProfileSkeleton() {
   return (
-    <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6" aria-busy>
+    <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 max-sm:space-y-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6" aria-busy>
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
         <Skeleton className="h-[34px] w-[144px] rounded-[8px]" />
         <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
@@ -145,19 +148,23 @@ function DoctorPatientProfile() {
   const toast = useToast();
   const patientId = params.patientId;
 
-  const [patient, setPatient] = useState<PatientSummary | null>(null);
+  const own = !loading && session?.user.role === 'doctor' && patientId ? `/api/doctors/me/patients/${patientId}` : null;
+  const patientLoad = useLoad<PatientSummary>(own, { fallback: 'Failed to load Spark' });
+  const practiceLoad = useLoad<SavedPracticeSummary>(own && practiceSummaryPath(undefined, patientId));
+  const identityLoad = useLoad<PatientIdentityProfile>(own && `${own}/profile`);
+  /** The plan after a change made here, until the page is opened again. */
+  const [changed, setPatient] = useState<PatientSummary | null>(null);
+  const patient = (changed?.id === patientId ? changed : patientLoad.data) ?? null;
   const [error, setError] = useState('');
-  const [dataLoading, setDataLoading] = useState(true);
-  const loadToken = useRef(0);
-  const [practice, setPractice] = useState<SavedPracticeSummary | null>(null);
-  const [practiceFailed, setPracticeFailed] = useState(false);
-  const [practiceLoading, setPracticeLoading] = useState(true);
-  const [identityLoading, setIdentityLoading] = useState(true);
+  const practice = practiceLoad.data ?? null;
+  const practiceLoading = practiceLoad.loading;
+  const practiceFailed = !practice && !practiceLoading;
+  const identityProfile = identityLoad.data ?? null;
+  const identityLoading = identityLoad.loading;
   const [resendBusy, setResendBusy] = useState(false);
   const [inviteBanner, setInviteBanner] = useState<{ status: 'sent' | 'failed'; expiresAt: string | null } | null>(
     null,
   );
-  const [identityProfile, setIdentityProfile] = useState<PatientIdentityProfile | null>(null);
   const profileComplete = identityProfile?.completion.profileComplete ?? false;
 
   const workspace = workspaceFromSearch(searchParams.get('view'));
@@ -179,76 +186,21 @@ function DoctorPatientProfile() {
     router.replace(`/doctor/patients/${patientId}?view=invitation`);
   }, [searchParams, patientId, router]);
 
-  const load = useCallback(async () => {
-    if (!patientId) {
-      throw new ApiError(404, 'Spark not found');
-    }
-    const token = ++loadToken.current;
-    setError('');
-    setPractice(null);
-    setPracticeFailed(false);
-    setIdentityProfile(null);
-    setPracticeLoading(true);
-    setIdentityLoading(true);
-
-    const patientPromise = api<PatientSummary>(`/api/doctors/me/patients/${patientId}`);
-    const practicePromise = getPatientPracticeSummary(patientId)
-      .then((value) => ({ value, failed: false as const }))
-      .catch(() => ({ value: null, failed: true as const }));
-    const identityPromise = api<PatientIdentityProfile>(
-      `/api/doctors/me/patients/${patientId}/profile`,
-    ).catch(() => null);
-
-    // Paint shell as soon as the patient summary is ready.
-    const next = await patientPromise;
-    if (loadToken.current !== token) return;
-    if (session?.user.id) {
-      recordRecentlyViewedPatient(session.user.id, next.id);
-    }
-    setPatient(next);
-    setDataLoading(false);
-
-    // Settle identity and practice independently so chips are not blocked by summary.
-    void identityPromise.then((identity) => {
-      if (loadToken.current !== token) return;
-      setIdentityProfile(identity);
-      setIdentityLoading(false);
-    });
-    void practicePromise.then((summary) => {
-      if (loadToken.current !== token) return;
-      setPractice(summary.value);
-      setPracticeFailed(summary.failed);
-      setPracticeLoading(false);
-    });
-  }, [patientId]);
+  useEffect(() => {
+    if (!loading && session?.user.role !== 'doctor') router.replace('/');
+  }, [loading, session, router]);
 
   useEffect(() => {
-    if (loading) {
-      return;
-    }
-    if (!session || session.user.role !== 'doctor') {
-      router.replace('/');
-      return;
-    }
-    let cancelled = false;
-    setDataLoading(true);
-    setPracticeLoading(true);
-    setIdentityLoading(true);
-    load().catch((err) => {
-      if (cancelled) return;
-      setPatient(null);
-      setIdentityProfile(null);
-      setPractice(null);
-      setPracticeFailed(false);
-      setError(err instanceof ApiError ? err.message : 'Failed to load Spark');
-      setDataLoading(false);
-      setPracticeLoading(false);
-      setIdentityLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loading, session, router, load]);
+    setPatient(null);
+    setError('');
+  }, [patientId]);
+
+  // Only once the server has confirmed that this Spark is still on the doctor's list.
+  const openedId = patientLoad.updating || patientLoad.error ? undefined : patientLoad.data?.id;
+  const doctorId = session?.user.id;
+  useEffect(() => {
+    if (doctorId && openedId) recordRecentlyViewedPatient(doctorId, openedId);
+  }, [doctorId, openedId]);
 
   const prescribedCount = patient?.prescribedModuleIds.length ?? 0;
   const saved = practiceLoading
@@ -391,21 +343,23 @@ function DoctorPatientProfile() {
       active="patients"
       header={(nav) => <AdminHeader {...nav} onBack={() => goToPreviousPage(router)} />}
     >
-      {dataLoading ? (
+      {patientLoad.loading ? (
         <ProfileSkeleton />
       ) : (
-      <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6">
+      <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 max-sm:space-y-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6">
         {!patient && (
           <section className={`rounded-[13px] border border-shell-border bg-white p-[21px] text-center ${PAGE_SHADOW}`}>
             <h1 className="text-[21px] font-semibold text-shell-text">Spark not found</h1>
             <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
-              {error || 'This Spark is not on your list.'}
+              {patientLoad.error || 'This Spark is not on your list.'}
             </p>
           </section>
         )}
 
-        {patient && patient.id === patientId && (
+        {patient && <OlderData load={patientLoad} />}
+        {patient && (
           <PatientWorkspace
+            planLocked={isOlder(patientLoad)}
             patient={patient}
             workspace={workspace}
             profileComplete={profileComplete}
@@ -434,6 +388,7 @@ function DoctorPatientProfile() {
 }
 
 function PatientWorkspace({
+  planLocked,
   patient,
   workspace,
   profileComplete,
@@ -454,6 +409,8 @@ function PatientWorkspace({
   onToggleLevel,
   onSetGamesPerDay,
 }: {
+  /** True until the newest plan is there. Each change sends the whole list of levels. */
+  planLocked: boolean;
   patient: PatientSummary;
   workspace: WorkspacePane;
   profileComplete: boolean;
@@ -476,11 +433,25 @@ function PatientWorkspace({
 }) {
   const analyticsStart = useSearchParams();
   const [prescriptionView, setPrescriptionView] = useState<'prescribe' | 'history'>('prescribe');
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // On phones the tabs are one row that scrolls sideways, so the open one is brought into view.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && open) row.scrollLeft = open.offsetLeft - row.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+  }, [workspace]);
 
   const workspaceActions = (
     <>
       {(
         [
+          {
+            id: 'overview' as const,
+            label: 'Overview',
+            icon: UserIcon,
+            title: 'Overview',
+          },
           {
             id: 'analytics' as const,
             label: 'Analytics',
@@ -526,17 +497,19 @@ function PatientWorkspace({
             key={item.id}
             type="button"
             onClick={() => openWorkspace(active ? 'overview' : item.id)}
-            title={active ? 'Back to overview' : item.title}
-            aria-label={active ? 'Back to overview' : item.title}
+            title={active && item.id !== 'overview' ? 'Back to overview' : item.title}
+            aria-label={active && item.id !== 'overview' ? 'Back to overview' : item.title}
             aria-current={active ? 'page' : undefined}
-            className={`inline-flex h-[55px] min-w-[55px] cursor-pointer items-center justify-center gap-[8px] rounded-[13px] border px-[13px] text-[13px] font-semibold leading-none transition ${
+            className={`inline-flex h-[55px] min-w-[55px] cursor-pointer items-center justify-center gap-[8px] rounded-[13px] border px-[13px] text-[13px] font-semibold leading-none transition max-sm:h-10 max-sm:min-w-0 max-sm:shrink-0 max-sm:rounded-full ${
+              item.id === 'overview' ? 'sm:hidden' : ''
+            } ${
               active
                 ? 'border-brand-border bg-brand-soft text-brand'
                 : 'border-shell-border bg-white text-shell-text hover:border-brand-border'
             }`}
           >
             <Icon className="size-[13px] shrink-0 text-brand" aria-hidden />
-            <span className="hidden sm:inline">{item.label}</span>
+            {item.label}
           </button>
         );
       })}
@@ -552,7 +525,7 @@ function PatientWorkspace({
           className="flex items-center gap-[8px] text-left"
           title="Back to overview"
         >
-          <h1 className="text-[34px] font-semibold leading-none text-shell-text">{patient.name}</h1>
+          <h1 className="text-[34px] font-semibold leading-none max-sm:text-[24px] max-sm:leading-tight text-shell-text">{patient.name}</h1>
           {profileComplete ? (
             <VerifiedBadgeIcon
               className="size-[21px] shrink-0 text-brand"
@@ -560,7 +533,12 @@ function PatientWorkspace({
             />
           ) : null}
         </button>
-        <div className="flex shrink-0 flex-wrap items-center gap-[8px]">{workspaceActions}</div>
+        <div
+          ref={tabsRef}
+          className="flex shrink-0 flex-wrap items-center gap-[8px] max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
+        >
+          {workspaceActions}
+        </div>
       </div>
 
       {error ? <p className="text-[13px] font-medium leading-[21px] text-red-600">{error}</p> : null}
@@ -615,6 +593,7 @@ function PatientWorkspace({
           <DoctorGameAnalytics
             key={analyticsStart.toString()}
             patientId={patient.id}
+            patientName={patient.name}
             start={{
               gameId: analyticsStart.get('game'),
               levelId: analyticsStart.get('level'),
@@ -623,14 +602,14 @@ function PatientWorkspace({
           />
         ) : null}
 
-        {workspace === 'insights' ? <DoctorPatientInsights patientId={patient.id} /> : null}
+        {workspace === 'insights' ? <DoctorPatientInsights patientId={patient.id} patientName={patient.name} /> : null}
 
         {workspace === 'sessions' ? (
           <DoctorPatientSessions patientId={patient.id} patientName={patient.name} />
         ) : null}
 
         {workspace === 'prescription' ? (
-          <div className={`space-y-5 rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
+          <div className={`space-y-5 rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW} max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none`}>
             <div role="tablist" aria-label="Prescription sections" className="flex gap-1 border-b border-shell-border">
               <button
                 type="button"
@@ -666,12 +645,14 @@ function PatientWorkspace({
               role="tabpanel"
               hidden={prescriptionView !== 'prescribe'}
             >
+              <Locked when={planLocked}>
               <DoctorPatientPrescribe
                 patient={patient}
                 onToggleModule={onToggleModule}
                 onToggleLevel={onToggleLevel}
                 onSetGamesPerDay={onSetGamesPerDay}
               />
+              </Locked>
             </div>
             <div
               id="patient-prescription-history-panel"
@@ -688,7 +669,7 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'invitation' ? (
-          <div className={`space-y-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
+          <div className={`space-y-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW} max-sm:p-4 max-sm:shadow-none`}>
             <div>
               <h2 className="text-[21px] font-semibold text-shell-text">Invitation</h2>
               <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">

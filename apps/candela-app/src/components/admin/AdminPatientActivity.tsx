@@ -62,8 +62,10 @@ const COLUMNS: TableColumn<HospitalPatientActivity>[] = [
 /** Columns that do not fit on a phone. */
 const HIDDEN: Record<string, string> = { doctor: 'hidden md:table-cell', days: 'hidden sm:table-cell' };
 
+export const patientActivityPath = () => `/api/admin/patient-activity?timeZone=${encodeURIComponent(resolvedTimeZone())}`;
+
 export function AdminPatientActivity() {
-  const path = useMemo(() => `/api/admin/patient-activity?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
+  const path = useMemo(patientActivityPath, []);
   return (
     <>
       <PageHeading
@@ -82,7 +84,7 @@ function Activity({ rows }: { rows: HospitalPatientActivity[] }) {
   const count = (status: PracticeStatus) => rows.filter((row) => practiceStatus(row, today()) === status).length;
   return (
     <>
-      <section className={`${styles.card} p-5 sm:p-6`}>
+      <section className={`${styles.card} p-4 sm:p-6`}>
         <h2 className="text-[16px] font-semibold">Practice now</h2>
         <PracticeStatusRing counts={PRACTICE_STATUSES.map(count)} />
       </section>

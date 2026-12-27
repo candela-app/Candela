@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { PageHeading } from '@/components/admin/AdminUi';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 
-export const CARD = `${styles.card} p-5 sm:p-6`;
+export const CARD = `${styles.card} p-4 sm:p-6`;
 export const LINK_BTN =
   'cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[var(--doc-primary)] transition hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]';
 

@@ -314,8 +314,12 @@ export function ColumnChart({
             </ul>
           </div>
           <ul aria-hidden className="mt-2 flex text-center text-[11px] leading-[14px] text-[var(--doc-muted)]">
-            {columns.map((column) => (
-              <li key={column.id} className="min-w-0 flex-1 px-0.5">
+            {columns.map((column, index) => (
+              <li
+                key={column.id}
+                // On phones many names would run into each other, so every second one is left out.
+                className={`min-w-0 flex-1 px-0.5 ${columns.length > 8 && (columns.length - index) % 2 === 0 ? 'max-sm:invisible' : ''}`}
+              >
                 {column.short}
               </li>
             ))}

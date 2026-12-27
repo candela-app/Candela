@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, ChevronRight, Copy, FileText, Folder, FolderPlus, Pencil, Plus } from 'lucide-react';
 import { recordFolderPath, type RecordFolder, type RecordLibrary, type RecordSheet } from '@candela/shared';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import { SearchInput } from '@/components/common/SearchInput';
 import dash from '@/components/doctor/DoctorDashboard.module.css';
+import { OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { useToast } from '@/lib/toast-context';
+import { useLoad } from '@/lib/use-load';
 import { SheetEditor, folderLabel } from './SheetEditor';
 import { adminRecords } from './records-api';
 import styles from './records.module.css';
@@ -16,8 +18,8 @@ const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? er
 /** Hospital admin: conditions, folders and shared sheets. Holds no patient results. */
 export function LibraryManager() {
   const toast = useToast();
-  const [library, setLibrary] = useState<RecordLibrary | null>(null);
-  const [error, setError] = useState('');
+  const libraryLoad = useLoad<RecordLibrary>(adminRecords.libraryPath, { fallback: 'Could not load the library.' });
+  const { data: library, loading, reload: load } = libraryLoad;
   const [current, setCurrent] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -26,18 +28,6 @@ export function LibraryManager() {
   const [conditionDialog, setConditionDialog] = useState<{ id: string; name: string } | null>(null);
   const [newCondition, setNewCondition] = useState('');
   const [editor, setEditor] = useState<{ sheet?: RecordSheet; asCopy?: boolean } | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setLibrary(await adminRecords.library());
-      setError('');
-    } catch (err) {
-      setError(messageOf(err, 'Could not load the library.'));
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const isArchived = useCallback(
     (folderId: string) => Boolean(library && recordFolderPath(library.folders, folderId).some((folder) => folder.archived)),
@@ -68,9 +58,9 @@ export function LibraryManager() {
   }
 
   if (!library) {
-    return error ? (
+    return !loading ? (
       <div role="alert" className={`${dash.card} flex flex-wrap items-center justify-between gap-3 p-5`}>
-        <p className="text-[13px] text-[var(--doc-error-text)]">{error}</p>
+        <p className="text-[13px] text-[var(--doc-error-text)]">{libraryLoad.error}</p>
         <button type="button" onClick={() => void load()} className={dash.secondaryBtn}>Retry</button>
       </div>
     ) : (
@@ -108,6 +98,8 @@ export function LibraryManager() {
     );
   }
 
+  // Editing a folder saves its whole list of conditions, so it may only start from the newest one.
+  const older = isOlder(libraryLoad);
   const query = search.trim().toLowerCase();
   const conditionNames = new Map(library.conditions.map((condition) => [condition.id, condition.name]));
   const folders = library.folders.filter(
@@ -131,6 +123,7 @@ export function LibraryManager() {
 
   return (
     <div className="space-y-5">
+      <OlderData load={libraryLoad} />
       <section className={`${dash.card} p-5`}>
         <h2 className="text-[16px] font-semibold">Conditions</h2>
         <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
@@ -250,7 +243,7 @@ export function LibraryManager() {
                     <span className="block truncate text-[12px] text-[var(--doc-muted)]">{audience(folder)}</span>
                   </span>
                 </button>
-                <button type="button" aria-label={`Edit folder ${folder.name}`} onClick={() => setFolderDialog(folder)} className={styles.iconBtn}>
+                <button type="button" aria-label={`Edit folder ${folder.name}`} disabled={older} onClick={() => setFolderDialog(folder)} className={styles.iconBtn}>
                   <Pencil className="size-4" />
                 </button>
                 <button

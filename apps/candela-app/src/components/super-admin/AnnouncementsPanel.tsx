@@ -267,7 +267,7 @@ export function AnnouncementsPanel({
         </EmptyCard>
       ) : (
         <div className={`${styles.card} overflow-x-auto`}>
-          <table className="w-full min-w-[860px] text-left text-[13px]">
+          <table className={`w-full sm:min-w-[860px] text-left text-[13px] ${styles.phoneRows}`}>
             <thead className={TABLE_HEAD}>
               <tr>
                 {['Announcement', 'Who sees it', 'Status', 'Read', 'Published'].map((heading) => (
@@ -292,10 +292,10 @@ export function AnnouncementsPanel({
                     </span>
                     <span className="mt-0.5 line-clamp-2 text-[12px] text-[var(--doc-muted)]">{item.content}</span>
                   </td>
-                  <td className="px-5 py-3.5">
+                  <td data-label="Who sees it" className="px-5 py-3.5">
                     <Audience item={item} onShow={() => setViewing(item)} />
                   </td>
-                  <td className="px-5 py-3.5">
+                  <td data-label="Status" className="px-5 py-3.5">
                     <Badge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Active' : 'Off'}</Badge>
                     <button
                       type="button"
@@ -307,16 +307,16 @@ export function AnnouncementsPanel({
                           'We could not change this announcement. Please try again.',
                         )
                       }
-                      className="mt-1 block cursor-pointer text-[12px] font-semibold text-[var(--doc-primary)] hover:underline disabled:opacity-60"
+                      className="mt-1 block cursor-pointer text-[12px] font-semibold text-[var(--doc-primary)] hover:underline max-sm:ml-auto disabled:opacity-60"
                     >
                       {item.isActive ? 'Turn off' : 'Turn on'}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
+                  <td data-label="Read" className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                     {item.readCount ?? 0} read
                     <span className="block text-[12px] text-[var(--doc-muted)]">{item.dismissedCount ?? 0} closed</span>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3.5">
+                  <td data-label="Published" className="whitespace-nowrap px-5 py-3.5">
                     {formatDate(item.createdAt)}
                     {item.expiresAt ? (
                       <span className="block text-[12px] text-[var(--doc-muted)]">Until {formatDate(item.expiresAt)}</span>
