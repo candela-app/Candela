@@ -42,7 +42,7 @@ export interface PlatformPatient {
   sessionsLast7Days: number;
   /** The 7 days before those. */
   sessionsPrevious7Days: number;
-  /** The patient turned support calls off, or asked not to be called. */
+  /** The patient asked not to be called. */
   callsOff: boolean;
   /** Null when calls are off, or without a number. */
   call: { name: string; phone: string; isGuardian: boolean } | null;

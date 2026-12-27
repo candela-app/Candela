@@ -13,6 +13,7 @@ import {
   Images,
   LayoutDashboard,
   Megaphone,
+  Settings,
   Shield,
   Stethoscope,
   UserCircle,
@@ -104,6 +105,7 @@ export function PatientShell({
               label: 'Account',
               items: [
                 item('account', 'Profile', UserCircle),
+                item('settings', 'Settings', Settings),
                 item('privacy', 'Privacy', Shield),
                 item('subscription', 'Subscription', CreditCard),
                 item('help', 'Help', CircleHelp),

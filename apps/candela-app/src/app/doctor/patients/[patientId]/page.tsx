@@ -637,6 +637,7 @@ function PatientWorkspace({
           <DoctorGameAnalytics
             key={analyticsStart.toString()}
             patientId={patient.id}
+            patientName={patient.name}
             start={{
               gameId: analyticsStart.get('game'),
               levelId: analyticsStart.get('level'),
@@ -645,7 +646,7 @@ function PatientWorkspace({
           />
         ) : null}
 
-        {workspace === 'insights' ? <DoctorPatientInsights patientId={patient.id} /> : null}
+        {workspace === 'insights' ? <DoctorPatientInsights patientId={patient.id} patientName={patient.name} /> : null}
 
         {workspace === 'sessions' ? (
           <DoctorPatientSessions patientId={patient.id} patientName={patient.name} />

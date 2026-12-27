@@ -101,13 +101,23 @@ export class PatientProfile {
   @Column({ name: 'trial_ends_at', type: 'timestamptz', nullable: true })
   trialEndsAt: Date | null;
 
-  /** Set = Kandela support must not call. The patient can change this at any time. */
+  /** Set = the patient asked Kandela not to call. */
   @Column({ name: 'support_calls_off_at', type: 'timestamptz', nullable: true })
   supportCallsOffAt: Date | null;
 
   /** Games the home page suggests each day, chosen by the doctor. Null = the usual number. */
   @Column({ name: 'games_per_day', type: 'smallint', nullable: true })
   gamesPerDay: number | null;
+
+  /** Set = emails a reminder after a few days without practice. Null = off. */
+  @Column({ name: 'reminders_on_at', type: 'timestamptz', nullable: true })
+  remindersOnAt: Date | null;
+
+  @Column({ name: 'reminder_time_zone', type: 'varchar', length: 64, nullable: true })
+  reminderTimeZone: string | null;
+
+  @Column({ name: 'reminder_sent_at', type: 'timestamptz', nullable: true })
+  reminderSentAt: Date | null;
 
   @OneToMany(() => Prescription, (prescription) => prescription.patient)
   prescriptions: Prescription[];

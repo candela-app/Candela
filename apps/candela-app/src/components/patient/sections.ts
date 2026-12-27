@@ -11,6 +11,7 @@ export const PATIENT_PAGES = [
   'photos',
   'announcements',
   'account',
+  'settings',
   'privacy',
   'subscription',
   'help',
@@ -19,7 +20,7 @@ export const PATIENT_PAGES = [
 export type PatientPage = (typeof PATIENT_PAGES)[number];
 
 /** Older links used other names. */
-const OLD_NAMES: Record<string, PatientPage> = { activities: 'plan', settings: 'doctor' };
+const OLD_NAMES: Record<string, PatientPage> = { activities: 'plan' };
 
 export function readPatientPage(param: string | null): PatientPage | null {
   if (!param) return null;

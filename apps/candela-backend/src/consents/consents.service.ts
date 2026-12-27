@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CONSENT_VERSION, ageFromIsoDate, type ConsentStatus, type SupportCallsSetting } from '@candela/shared';
+import { CONSENT_VERSION, ageFromIsoDate, type ConsentStatus } from '@candela/shared';
 import { In, Repository } from 'typeorm';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { UserConsent } from '../entities/user-consent.entity';
@@ -73,15 +73,5 @@ export class ConsentsService {
       .orIgnore()
       .execute();
     return this.status(user);
-  }
-
-  async supportCalls(user: User): Promise<SupportCallsSetting> {
-    const patient = await this.patients.findOneOrFail({ where: { userId: user.id } });
-    return { allowed: patient.supportCallsOffAt == null };
-  }
-
-  async setSupportCalls(user: User, allowed: boolean): Promise<SupportCallsSetting> {
-    await this.patients.update({ userId: user.id }, { supportCallsOffAt: allowed ? null : new Date() });
-    return { allowed };
   }
 }

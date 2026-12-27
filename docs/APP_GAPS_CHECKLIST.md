@@ -39,7 +39,7 @@ Started 26 December 2026. The games have their own list: [GAMES_CLINICAL_CHECKLI
 
 ### 6. Patient follow-up for the Super Admin
 - Super Admin → Patient calls lists every patient with their hospital, last practice and trial dates. The doctor is not shown. It can show only people who stopped practising, or whose trial has ended.
-- A call can be saved with its result and a date to call back. Every patient's phone number is shown, unless they turned calls off on the Privacy page or asked not to be called.
+- A call can be saved with its result and a date to call back. Every patient's phone number is shown, unless they asked not to be called.
 - A patient without a phone number, such as someone who signed up with Google, must add one before continuing.
 - A patient without a date of birth must add it before continuing, and cannot remove it later. If it shows someone under 18, a parent or guardian must agree, even if the patient agreed before.
 - **How to check:** open Patient calls, give a reason, choose "No practice for 7 days", then "Trial ended". Save a call with today as the call back date. It must appear under "Call back due".
@@ -105,7 +105,7 @@ Started 26 December 2026. The games have their own list: [GAMES_CLINICAL_CHECKLI
 |---|---|---|---|---|
 | 10 | Close account and download my information | Decision on how long hospital patients' records are kept | ☐ | ☐ |
 | 11 | Second sign-in step for doctors and administrators | Nothing | ☐ | ☐ |
-| 12 | Practice reminders by email | Decision on how often | ☐ | ☐ |
+| 12 | Practice reminders by email: a switch in the Spark's Settings, off at first. Sent between 5 and 8 in the evening after 2 days without practice, at least 4 days apart, until 30 days without practice. Only the live server sends them | Nothing | ☑ | ☐ |
 | 13 | Items 1 and 3 in the phone app | Nothing | ☐ | ☐ |
 | 14 | Before and after report for doctors | Best after the game scoring fixes | ☐ | ☐ |
 | 15 | More languages | Which languages, and a translator | ☐ | ☐ |

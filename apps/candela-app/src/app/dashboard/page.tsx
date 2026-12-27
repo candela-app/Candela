@@ -67,8 +67,8 @@ import { SessionTimeline } from '@/components/shared/SessionTimeline';
 import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
 import { EditPatientNameModal } from '@/components/common/EditPatientNameModal';
 import { PatientAccountCard } from '@/components/profile/PatientAccountCard';
+import { PatientSettings } from '@/components/patient/PatientSettings';
 import { RecordAccessList } from '@/components/profile/RecordAccessList';
-import { SupportCallsSetting } from '@/components/profile/SupportCallsSetting';
 import { Achievements } from '@/components/patient/Achievements';
 import { FamilyPhotos } from '@/components/patient/FamilyPhotos';
 import { HelpPage } from '@/components/patient/HelpPage';
@@ -1377,11 +1377,12 @@ function MainContent() {
               </div>
             )}
 
+            {view === 'settings' && <PatientSettings />}
+
             {view === 'privacy' && (
               <div className="mx-auto w-full max-w-[1184px] space-y-[34px] max-sm:space-y-5 px-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6">
                 <h2 className="text-[21px] font-semibold text-shell-text text-balance">Privacy</h2>
                 <RecordAccessList />
-                <SupportCallsSetting />
               </div>
             )}
 

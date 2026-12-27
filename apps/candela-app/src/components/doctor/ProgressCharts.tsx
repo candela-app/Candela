@@ -3,12 +3,16 @@ import {
   canCompare,
   insightDayLabel,
   measureChange,
+  type GameLevel,
+  type GameMeasure,
   type InsightProgress,
   type InsightVerdict,
   type MeasureChange,
 } from '@candela/shared';
 import { ArrowDownRight, ArrowUpDown, ArrowUpRight, Equal, Hourglass, Settings2, type LucideIcon } from 'lucide-react';
 import { useId, useSyncExternalStore } from 'react';
+import { SavePicture } from '@/components/shared/SaveButtons';
+import { fileName } from '@/lib/report-pdf';
 import { NAVY, Tip } from '@/components/super-admin/Charts';
 
 export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]';
@@ -57,12 +61,27 @@ export const plural = (value: number, word: string) => `${value} ${word}${value 
 export const percent = (value: number | null) => (value == null ? '—' : `${Math.round(value)}%`);
 export const seconds = (value: number | null) => (value == null ? '—' : `${value.toFixed(value < 10 ? 1 : 0)} s`);
 
+export const measureFormat = ({ unit }: GameMeasure): ((value: number | null) => string) =>
+  unit === '%' ? percent : unit === 's' ? seconds : (value) => (value == null ? '—' : value.toFixed(1));
+
+/** With more days than this, the lines on the chart would hide the results. */
+export const MARKS_SHOWN = 6;
+
+/** The setting changes of one day together, as one line on the charts. */
+export function settingMarks(level: GameLevel): Array<{ day: string; lines: string[] }> {
+  const days = new Map<string, string[]>();
+  for (const { day, label, before, now } of level.settingChanges) {
+    days.set(day, [...(days.get(day) ?? []), `${label}: ${before} → ${now}`]);
+  }
+  return Array.from(days, ([day, lines]) => ({ day, lines }));
+}
+
 export const beforeAndNow = (before: string, now: string) => (before === '—' ? now : `${before} → ${now}`);
 
 export function VerdictPill({ verdict }: { verdict: InsightVerdict }) {
   const { icon: Icon, label, help, tone } = VERDICTS[verdict];
   return (
-    <span title={help} className={`inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${tone}`}>
+    <span title={help} className={`inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold ${tone}`}>
       <Icon aria-hidden className="size-3.5 shrink-0" />
       {label}
     </span>
@@ -214,8 +233,8 @@ function phoneDots(points: DayPoint[], period: ChartPeriod): Dot[] {
 }
 
 /** What the dots on a `SessionChart` are. */
-export function DotsNote() {
-  return usePhone()
+export function DotsNote({ report = false }: { report?: boolean }) {
+  return usePhone() && !report
     ? 'Each dot is the average of a day with practice. In a long period, days next to each other share one dot.'
     : 'Pale dots are single sessions. The line joins the average of each day with practice.';
 }
@@ -287,6 +306,8 @@ export function SessionChart({
   before,
   now,
   better,
+  picture,
+  report = false,
 }: {
   title: string;
   points: readonly ChartPoint[];
@@ -303,9 +324,13 @@ export function SessionChart({
   now: number | null;
   /** Null when neither direction is clearly good. */
   better: 'higher' | 'lower' | null;
+  /** Adds a button that saves the chart as a picture, with this written above it. */
+  picture?: string;
+  /** In a report the chart looks the same on every device. */
+  report?: boolean;
 }) {
   const gradient = useGradientId();
-  const phone = usePhone();
+  const phone = usePhone() && !report;
   const points = all.filter((point): point is ChartPoint & { value: number } => point.value != null);
   if (points.length === 0) return null;
   const averages = phone ? phoneDots(dayAverages(points), period) : dayDots(dayAverages(points));
@@ -333,6 +358,7 @@ export function SessionChart({
             {better === 'higher' ? 'Higher' : unit === 's' ? 'Shorter' : 'Lower'} is better
           </span>
         ) : null}
+        {picture ? <SavePicture name={fileName(picture, title, period.to)} heading={picture} label={`${title}, ${picture}`} /> : null}
       </figcaption>
       <div className="mt-2 flex pl-11 text-[12px] leading-[16px] text-[var(--doc-muted)]">
         {[
@@ -381,7 +407,7 @@ export function SessionChart({
               <span
                 key={`${point.at}|${index}`}
                 aria-hidden
-                className="absolute size-1.5 max-sm:hidden -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className={`absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${report ? '' : 'max-sm:hidden'}`}
                 style={{
                   left: `${x(point.day)}%`,
                   top: `${y(point.value)}%`,
@@ -407,7 +433,8 @@ export function SessionChart({
                   key={line[0].day}
                   points={line.map((point) => `${xAt(point.at)},${y(point.value)}`).join(' ')}
                   fill="none"
-                  stroke={line[0].earlier ? '#9db0cc' : NAVY}
+                  // Written out, because a saved picture does not know the named colours.
+                  stroke={line[0].earlier ? '#9db0cc' : '#2c3e5c'}
                   strokeWidth="2"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"

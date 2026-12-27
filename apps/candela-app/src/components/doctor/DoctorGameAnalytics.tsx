@@ -22,27 +22,31 @@ import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EmptyCard, FIELD } from '@/components/admin/AdminUi';
 import { Loaded } from '@/components/super-admin/Loaded';
+import { DownloadReport } from '@/components/shared/SaveButtons';
+import { fileName } from '@/lib/report-pdf';
 import styles from './DoctorDashboard.module.css';
+import { GameReport } from './ProgressReports';
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
 import {
   FOCUS,
   SessionChart,
   Sparkline,
+  MARKS_SHOWN,
   VERDICTS,
   VerdictPill,
   beforeAndNow,
   ColourKey,
   DotsNote,
+  measureFormat,
   percent,
   plural,
   seconds,
+  settingMarks,
   type ChartPoint,
 } from './ProgressCharts';
 
 const ALL_LEVELS = 'all';
 const SESSIONS_SHOWN = 10;
-/** With more days than this, the lines on the chart would hide the results. */
-const MARKS_SHOWN = 6;
 const MUTED = 'text-[13px] leading-[20px] text-[var(--doc-muted)]';
 const CARD = `${styles.card} min-w-0 p-4 sm:p-6`;
 const PRESETS = ['7d', '30d', '90d'] as const;
@@ -59,7 +63,7 @@ const SESSION_GRID = 'grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr
 const levelKey = (level: GameLevel) => level.levelId ?? '';
 
 /** One game of one patient, one level at a time. Insights is the place for the patient as a whole. */
-export function DoctorGameAnalytics({ patientId, start }: { patientId: string; start: AnalyticsStart }) {
+export function DoctorGameAnalytics({ patientId, patientName, start }: { patientId: string; patientName: string; start: AnalyticsStart }) {
   const timeZone = useMemo(() => resolvedTimeZone(), []);
   const [choice, setChoice] = useState<AnalyticsRangeChoice>(() => PRESETS.find((preset) => preset === `${start.days}d`) ?? '30d');
   const [period, setPeriod] = useState<StrictLocalPeriod>(() =>
@@ -100,6 +104,8 @@ export function DoctorGameAnalytics({ patientId, start }: { patientId: string; s
             <div aria-busy={waiting} className={`space-y-5 transition-opacity ${waiting ? 'opacity-50' : ''}`}>
               <Game
                 data={data}
+                patientName={patientName}
+                waiting={waiting}
                 gameId={gameId || (data.gameId ?? '')}
                 level={level}
                 onGame={(next) => {
@@ -118,12 +124,17 @@ export function DoctorGameAnalytics({ patientId, start }: { patientId: string; s
 
 function Game({
   data,
+  patientName,
+  waiting,
   gameId,
   level,
   onGame,
   onLevel,
 }: {
   data: GameAnalytics;
+  patientName: string;
+  /** True while results for another choice are loading. */
+  waiting: boolean;
   gameId: string;
   level: string | null;
   onGame: (gameId: string) => void;
@@ -140,7 +151,7 @@ function Game({
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <label className="text-[13px] font-semibold">
           Game
           <select value={gameId} onChange={(event) => onGame(event.target.value)} className={`${FIELD} mt-1.5 w-full`}>
@@ -190,6 +201,11 @@ function Game({
             {levels.length > 1 ? <option value={ALL_LEVELS}>All levels in a list</option> : null}
           </select>
         </label>
+        {shown ? (
+          <DownloadReport name={fileName(patientName, data.gameName ?? '', all ? 'all levels' : shown.levelName, data.to)} disabled={waiting}>
+            <GameReport data={data} levels={all ? levels : [shown]} patientName={patientName} />
+          </DownloadReport>
+        ) : null}
       </div>
 
       {data.gameId === 'computer_vision' && levels.length > 0 ? <p className={MUTED}>{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p> : null}
@@ -256,15 +272,6 @@ function AllLevels({ levels, onLevel }: { levels: GameLevel[]; onLevel: (level: 
   );
 }
 
-/** The setting changes of one day together, as one line on the charts. */
-function settingMarks(level: GameLevel): Array<{ day: string; lines: string[] }> {
-  const days = new Map<string, string[]>();
-  for (const { day, label, before, now } of level.settingChanges) {
-    days.set(day, [...(days.get(day) ?? []), `${label}: ${before} → ${now}`]);
-  }
-  return Array.from(days, ([day, lines]) => ({ day, lines }));
-}
-
 function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
   const measured = level.points.some((point) => point.accuracy != null || point.timeSec != null);
   const changes = settingMarks(level);
@@ -302,6 +309,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
 
           <SessionChart
             title={level.accuracyLabel}
+            picture={`${data.gameName}, ${level.levelName}`}
             points={values((index) => level.points[index].accuracy)}
             period={data}
             format={percent}
@@ -315,6 +323,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
           />
           <SessionChart
             title={level.timeLabel}
+            picture={`${data.gameName}, ${level.levelName}`}
             points={values((index) => level.points[index].timeSec)}
             period={data}
             format={seconds}
@@ -371,7 +380,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
           </summary>
           <div className="grid gap-x-10 gap-y-6 px-4 pb-6 sm:px-6 lg:grid-cols-2">
             {level.measures.map((measure) => (
-              <Measure key={measure.id} verdict={level.verdict} measure={measure} points={values((index) => measure.values[index])} data={data} />
+              <Measure key={measure.id} picture={`${data.gameName}, ${level.levelName}`} verdict={level.verdict} measure={measure} points={values((index) => measure.values[index])} data={data} />
             ))}
           </div>
         </details>
@@ -393,24 +402,25 @@ function Figure({ label, value }: { label: string; value: string }) {
 
 function Measure({
   measure,
+  picture,
   verdict,
   points,
   data,
 }: {
   measure: GameMeasure;
+  picture: string;
   verdict: InsightVerdict;
   points: ChartPoint[];
   data: GameAnalytics;
 }) {
-  const format =
-    measure.unit === '%' ? percent : measure.unit === 's' ? seconds : (value: number | null) => (value == null ? '—' : value.toFixed(1));
   return (
     <div className="min-w-0">
       <SessionChart
         title={measure.label}
+        picture={picture}
         points={points}
         period={data}
-        format={format}
+        format={measureFormat(measure)}
         unit={measure.unit}
         verdict={verdict}
         before={measure.before}

@@ -327,15 +327,11 @@ describe('follow-up calls', () => {
       ['do_not_call', null, null],
       ['call_back', 'Evening', '2026-12-30'],
     ]);
-    expect(await consents.supportCalls(user)).toEqual({ allowed: false });
   });
 
-  it('calls the guardian of a child, and the patient can turn calls off and on', async () => {
+  it('calls the guardian of a child', async () => {
     const child = await patient({ dateOfBirth: '2020-01-01', guardianName: 'Asha Rao', guardianPhone: '+919000000000' });
     await consents.give(child, { version: CONSENT_VERSION, givenBy: 'guardian', guardianName: 'Asha Rao', guardianRelationship: 'parent' });
-    await consents.setSupportCalls(child, false);
-    expect((await find(child)).call).toBeNull();
-    await consents.setSupportCalls(child, true);
     expect((await find(child)).call).toEqual({ name: 'Asha Rao', phone: '+919000000000', isGuardian: true });
   });
 });
