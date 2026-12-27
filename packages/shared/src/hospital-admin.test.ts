@@ -14,7 +14,7 @@ describe('hospital admin', () => {
   });
 
   it('names log entries in plain words', () => {
-    expect(hospitalLogLabel('patient_moved')).toBe('Patient moved to another doctor');
+    expect(hospitalLogLabel('patient_moved')).toBe('Spark moved to another doctor');
     expect(hospitalLogLabel('blocked_membership_change')).toBe('Blocked membership change');
   });
 });

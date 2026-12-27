@@ -81,7 +81,7 @@ export class GameSessionsService {
   async createForPatient(patientId: string, dto: CreateGameSessionDto) {
     const patient = await this.patients.findOne({ where: { userId: patientId } });
     if (!patient) {
-      throw new ForbiddenException('Only patient accounts can save sessions');
+      throw new ForbiddenException('Only Spark accounts can save sessions');
     }
     if (!isTherapyModuleId(dto.gameId)) {
       throw new BadRequestException('Unknown game module');
@@ -369,7 +369,7 @@ export class GameSessionsService {
   private async assertPatient(patientId: string) {
     const patient = await this.patients.findOne({ where: { userId: patientId } });
     if (!patient) {
-      throw new ForbiddenException('Only patient accounts can read sessions');
+      throw new ForbiddenException('Only Spark accounts can read sessions');
     }
   }
 

@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/lib/auth-context';
+import { PendingSessionsSync } from '../src/lib/pending-sessions';
 import { enablePoppinsText, POPPINS_FONTS } from '../src/lib/typography';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -33,6 +34,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
+          <PendingSessionsSync />
           <StatusBar style="dark" />
           <Stack initialRouteName="index" screenOptions={{ headerShown: false, animation: 'fade' }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />

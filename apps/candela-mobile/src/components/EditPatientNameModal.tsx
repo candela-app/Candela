@@ -41,7 +41,7 @@ export function EditPatientNameModal({
   async function handleSave() {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Please enter a valid patient name.');
+      setError('Please enter a valid Spark name.');
       return;
     }
 
@@ -61,7 +61,7 @@ export function EditPatientNameModal({
       applySession(updated);
       onClose();
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to update patient name.';
+      const msg = err instanceof ApiError ? err.message : 'Failed to update Spark name.';
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -134,7 +134,7 @@ export function EditPatientNameModal({
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: fs(18), fontWeight: '800', color: '#111827' }}>
-                {isWelcome ? 'Welcome! Who is playing?' : 'Change Patient Name'}
+                {isWelcome ? 'Welcome! Who is playing?' : 'Change Spark Name'}
               </Text>
             </View>
           </View>
@@ -149,7 +149,7 @@ export function EditPatientNameModal({
           >
             {isWelcome
               ? `Signed in as ${session?.user?.name || 'Google User'}. If this account is for a family member or child, enter their name below so therapies and progress reports are personalized.`
-              : 'Update the patient display name shown across games, therapies, and clinical reports.'}
+              : 'Update the Spark display name shown across games, therapies, and clinical reports.'}
           </Text>
 
           {error ? (
@@ -178,7 +178,7 @@ export function EditPatientNameModal({
                 marginBottom: s(6),
               }}
             >
-              Patient / Player Name
+              Spark / Player Name
             </Text>
             <TextInput
               value={name}

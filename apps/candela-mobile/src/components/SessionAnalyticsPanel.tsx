@@ -28,6 +28,7 @@ import {
   formatDoctorDetail,
   formatPatientSummary,
   formatReportSeconds,
+  earlierScoringNote,
   formatSessionReport,
   levelContextMatchText,
   levelEmptyMessage,
@@ -775,7 +776,10 @@ function DoctorSessionList({
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: fs(13), fontWeight: '600', color: colors.ink }}>{report.moduleName}</Text>
                   <Text style={{ fontSize: fs(13), color: colors.muted, marginTop: s(4) }}>{report.levelName}</Text>
-                  <Text style={{ fontSize: fs(13), color: colors.muted, marginTop: s(4) }}>{formatReportDate(report.recordedAt)}</Text>
+                  <Text style={{ fontSize: fs(13), color: colors.muted, marginTop: s(4) }}>
+                    {formatReportDate(report.recordedAt)}
+                    {report.earlierScoring ? ' · Earlier scoring' : ''}
+                  </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ fontSize: fs(13), fontWeight: '600', color: colors.ink }}>
@@ -1030,6 +1034,7 @@ export function SessionAnalyticsPanel({
     };
   }, [patientId, activeGameId, activeLevelId, from, to, requestKey, timeZone]);
 
+  const scoringNote = useMemo(() => earlierScoringNote(rows), [rows]);
   const stored = useMemo(() => (activeGameId ? rows.map(toStored) : []), [rows, activeGameId]);
   const analytics = useMemo(() => buildGameSessionAnalytics(stored, { timeZone }), [stored, timeZone]);
   const loaded = loadedKey === requestKey;
@@ -1072,6 +1077,9 @@ export function SessionAnalyticsPanel({
         ) : null}
         {activeGameId && truncated ? (
           <Text style={{ fontSize: fs(13), lineHeight: fs(21), color: colors.ink }}>{TRUNCATED_HISTORY_NOTE}</Text>
+        ) : null}
+        {activeGameId && loaded && scoringNote ? (
+          <Text style={{ fontSize: fs(13), lineHeight: fs(21), color: colors.ink }}>{scoringNote}</Text>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: s(13) }}>
           {lockedLevel ? null : <View style={{ flexGrow: 1, minWidth: s(144) }}>

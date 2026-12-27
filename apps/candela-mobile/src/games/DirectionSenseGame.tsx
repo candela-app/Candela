@@ -149,6 +149,8 @@ export function DirectionSenseGame({
   const sessionFrozen = playBlocked || isResultsOpen;
   usePauseShiftedClock(sessionFrozen, Boolean(gameStarted && startTime != null), (delta) => {
     setStartTime((prev) => (prev == null ? prev : prev + delta));
+    const shownAt = trialShownAtRef.current;
+    if (shownAt != null) trialShownAtRef.current = Math.min(Date.now(), shownAt + delta);
   }, startTime);
   const [durationSec, setDurationSec] = useState(0);
   const [reactionTimes, setReactionTimes] = useState<number[]>([]);
@@ -220,6 +222,7 @@ export function DirectionSenseGame({
     };
   }, [choiceCount, patientName, shapeSizePx, timeLimitSec, trialsConfigured, turnDirection]);
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (
       endedBy: 'cleared' | 'timeout',
@@ -234,9 +237,10 @@ export function DirectionSenseGame({
         completedTrials: number;
       },
     ) => {
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       const duration = stats.startedAt
         ? Math.max(1, Math.round((Date.now() - stats.startedAt) / 1000))
-        : durationSec;
+        : 1;
       const data: DirectionSenseSessionResultData = {
         patientName,
         sessionId: Date.now(),
@@ -251,6 +255,8 @@ export function DirectionSenseGame({
         ...buildSessionMetrics({
           correct: stats.correct,
           wrongTaps: stats.wrong,
+          // Questions left without an answer when the time ran out.
+          timeouts: endedBy === 'timeout' ? Math.max(0, trialsConfigured - stats.completedTrials) : 0,
           reactionMs: stats.reactions,
         }),
         trialsConfigured,
@@ -270,7 +276,6 @@ export function DirectionSenseGame({
     [
       choiceCount,
       deviceTier,
-      durationSec,
       isStraighten,
       lockedMode,
       patientName,
@@ -356,7 +361,7 @@ export function DirectionSenseGame({
         flipErrors,
         reactions: reactionTimes,
         startedAt: startTime,
-        completedTrials: trialIndex,
+        completedTrials: correctCount + wrongCount,
       });
       return;
     }
@@ -388,10 +393,8 @@ export function DirectionSenseGame({
     setFeedbackCorrect(option.isCorrect);
 
     const shownAt = trialShownAtRef.current;
-    if (shownAt) {
-      const rt = Date.now() - shownAt;
-      setReactionTimes((prev) => [...prev, rt]);
-    }
+    const answered = shownAt ? [...reactionTimes, Math.max(0, Date.now() - shownAt)] : reactionTimes;
+    setReactionTimes(answered);
 
     let nextCorrect = correctCount;
     let nextWrong = wrongCount;
@@ -424,7 +427,7 @@ export function DirectionSenseGame({
           clicks: clicks + 1,
           faceErrors: nextFaceErr,
           flipErrors: nextFlipErr,
-          reactions: shownAt ? [...reactionTimes, Date.now() - (shownAt || Date.now())] : reactionTimes,
+          reactions: answered,
           startedAt: startTime,
           completedTrials: nextIndex,
         });
@@ -443,9 +446,8 @@ export function DirectionSenseGame({
     setRotateDeg(0);
     setClicks((c) => c + 1);
     const shownAt = trialShownAtRef.current;
-    if (shownAt) {
-      setReactionTimes((prev) => [...prev, Date.now() - shownAt]);
-    }
+    const answered = shownAt ? [...reactionTimes, Math.max(0, Date.now() - shownAt)] : reactionTimes;
+    setReactionTimes(answered);
     const nextCorrect = correctCount + 1;
     setCorrectCount(nextCorrect);
     void hapticCorrect();
@@ -458,7 +460,7 @@ export function DirectionSenseGame({
           clicks: clicks + 1,
           faceErrors,
           flipErrors,
-          reactions: shownAt ? [...reactionTimes, Date.now() - shownAt] : reactionTimes,
+          reactions: answered,
           startedAt: startTime,
           completedTrials: nextIndex,
         });
@@ -845,7 +847,7 @@ export function DirectionSenseGame({
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Level', value: levelTitle },
           ...(isStraighten
             ? []

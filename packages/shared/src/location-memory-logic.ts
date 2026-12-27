@@ -200,6 +200,11 @@ export function locationMemoryActiveCellsFromLevelId(levelId: string | null | un
   return 9; // standard
 }
 
+/** Practice shows 5 numbers and Full Grid 9, so both need the 3×3 board. */
+export function locationMemoryGridSizeFromLevelId(levelId: string | null | undefined): number {
+  return levelId === 'match' ? DEFAULT_LOCATION_MEMORY_GRID_SIZE : LOCATION_MEMORY_GRID_SIZE;
+}
+
 export function locationMemoryModeFromLevelId(levelId: string | null | undefined): LocationMemoryPlayMode {
   if (levelId === 'match') return 'pairs';
   return 'recall';

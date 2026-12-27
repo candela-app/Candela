@@ -1062,7 +1062,7 @@ export function ClinicalSettingsModal({
                       ? 'Configure glyph size, digit count, layout density, and high-contrast field colors.'
                       : showPeripheralViewControls
                         ? 'Configure hive size, batch density, and therapy stimulus colors for peripheral fields.'
-                        : 'Configure patient parameters, stimulus diameter & optical symbol scaling.'}
+                        : 'Configure Spark parameters, stimulus diameter & optical symbol scaling.'}
                 </Text>
               </View>
               <Pressable
@@ -1170,7 +1170,7 @@ export function ClinicalSettingsModal({
 
                 <Card>
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -1685,7 +1685,7 @@ export function ClinicalSettingsModal({
 
                 <Card>
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -1794,7 +1794,7 @@ export function ClinicalSettingsModal({
             {showBeeTracingControls ? (
               <>
                 <FloatingLabelInput
-                  label="Patient Name"
+                  label="Spark Name"
                   value={tempPatientName}
                   onChangeText={setTempPatientName}
                   variant="dark"
@@ -1862,10 +1862,10 @@ export function ClinicalSettingsModal({
                       marginBottom: s(12),
                     }}
                   >
-                    Patient & Glyph
+                    Spark & Glyph
                   </Text>
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -1976,7 +1976,7 @@ export function ClinicalSettingsModal({
                     Pursuit Stimulus & Target Profile
                   </Text>
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -2350,7 +2350,7 @@ export function ClinicalSettingsModal({
                     );
                   })()}
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -2569,7 +2569,7 @@ export function ClinicalSettingsModal({
                     );
                   })()}
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -2786,7 +2786,7 @@ export function ClinicalSettingsModal({
                     );
                   })()}
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"
@@ -3005,7 +3005,7 @@ export function ClinicalSettingsModal({
                     ))}
                   </View>
                   <FloatingLabelInput
-                    label="Patient Name"
+                    label="Spark Name"
                     value={tempPatientName}
                     onChangeText={setTempPatientName}
                     variant="dark"

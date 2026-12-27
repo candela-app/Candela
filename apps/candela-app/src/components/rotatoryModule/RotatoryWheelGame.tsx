@@ -982,7 +982,7 @@ export function RotatoryWheelGame({
               Clinical Parameters
             </span>
             <div className="flex justify-between items-center">
-              <span className="text-gray-400">Patient:</span>
+              <span className="text-gray-400">Spark:</span>
               <span className="text-white font-bold">{patientName}</span>
             </div>
             {mode === 'colors' ? null : (
@@ -1194,7 +1194,7 @@ export function RotatoryWheelGame({
           </div>
         }
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           ...(mode === 'colors'
             ? []
             : [{ label: 'Letter Size', value: <span className="text-blue-400 font-bold">{letterSize}</span> }]),

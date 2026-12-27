@@ -1296,7 +1296,7 @@ export function GeoboardGame({
         resetButtonLabel="Restart Board"
         sessionInProgress={isPlayingPhase}
         settingsSummary={[
-          { label: 'Patient', value: protocol.patientName },
+          { label: 'Spark', value: protocol.patientName },
           { label: 'Board', value: board.shortLabel },
           ...(board.supportsLetterCase
             ? [{ label: 'Letter Case', value: protocol.alphabetVariant === 'lowercase' ? 'Lowercase' : 'Uppercase' }]

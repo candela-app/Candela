@@ -22,6 +22,7 @@ import {
   createLookDwellState,
   resolveLookOverId,
   buildSessionMetrics,
+  pursuitTapAverages,
   useHowToPlayGate,
 } from '@candela/shared';
 import { sessionDisplayName, useAuth } from '@/lib/auth-context';
@@ -154,15 +155,7 @@ const LookPursuitMovingGame: React.FC<{
       timeouts,
       reactionMs: allTrials.filter((t) => t.outcome === 'correct').map((t) => t.reactionTimeMs),
     });
-    const avgTrackingErrorPx =
-      allTrials.length > 0
-        ? Math.round(allTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / allTrials.length)
-        : 0;
-    const anticipationRatios = allTrials.map((t) => t.anticipationRatio);
-    const avgAnticipation =
-      anticipationRatios.length > 0
-        ? anticipationRatios.reduce((a, b) => a + b, 0) / anticipationRatios.length
-        : 0;
+    const { avgTrackingErrorPx, meanAnticipationRatio: avgAnticipation } = pursuitTapAverages(allTrials);
     const anticipationVsLagScore =
       avgAnticipation > 0.1
         ? `Optimal Anticipation (${Math.round((avgAnticipation + 1) * 50)}% Leading)`
@@ -175,10 +168,7 @@ const LookPursuitMovingGame: React.FC<{
       return {
         blockIndex: bIdx,
         accuracyPercent: Math.round((bCorrect / Math.max(1, bTrials.length)) * 100),
-        avgTrackingErrorPx:
-          bTrials.length > 0
-            ? Math.round(bTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / bTrials.length)
-            : 0,
+        avgTrackingErrorPx: pursuitTapAverages(bTrials).avgTrackingErrorPx ?? 0,
         avgReactionTimeMs:
           bTrials.length > 0
             ? Math.round(bTrials.reduce((sum, t) => sum + t.reactionTimeMs, 0) / bTrials.length)
@@ -415,7 +405,7 @@ const LookPursuitMovingGame: React.FC<{
   };
 
   const settingsSummary: ClinicalSettingSummaryItem[] = [
-    { label: 'Patient Name', value: settings.patientName },
+    { label: 'Spark Name', value: settings.patientName },
     { label: 'Movement Pattern', value: pursuitPatternName(settings.movementPattern) },
     { label: 'Decoy Count', value: `${activeDecoyCount} Decoys` },
     { label: 'Pursuit Speed', value: `${settings.speedPxPerSec} px/s` },

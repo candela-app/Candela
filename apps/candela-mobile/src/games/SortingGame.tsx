@@ -406,7 +406,7 @@ export function SortingGame({ variant = 'uppercase', onExit }: { variant?: Sorti
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Variant', value: variant },
           { label: 'Stimuli Color', value: stimuliColorLabel(stimuliColor) },
           { label: 'Bubble Style', value: bubbleAppearanceLabel(bubbleAppearance) },

@@ -41,7 +41,7 @@ export function SessionTimeline({ rows, timeZone }: { rows: StoredGameSession[];
               >
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-shell-text">{summary.moduleName}</span>
-                  <span className="mt-0.5 block truncate text-[12px] text-shell-muted">{summary.levelName}</span>
+                  <span className="mt-0.5 block truncate text-[12px] text-shell-muted">{summary.levelName}{report.earlierScoring ? ' · Earlier scoring' : ''}</span>
                   <span className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-shell-muted sm:text-[12px]">
                     {summary.scoreText ? <span>{summary.scoreText}</span> : null}
                     {summary.timeText ? <span>{summary.timeText}</span> : null}

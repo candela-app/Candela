@@ -59,7 +59,7 @@ interface PeripheralViewGameProps {
 
 function sessionPatientName(session: { user?: { name?: string | null } } | null | undefined): string {
   const name = session?.user?.name?.trim();
-  return name && name.length > 0 ? name : 'Demo Patient';
+  return name && name.length > 0 ? name : 'Demo Spark';
 }
 
 export function PeripheralViewGame({ field: fieldProp = 'both', onExit }: PeripheralViewGameProps) {
@@ -810,7 +810,7 @@ export function PeripheralViewGame({ field: fieldProp = 'both', onExit }: Periph
             </button>
           </div>
           <div className={styles.infoSectionLabel}>Clinical parameters</div>
-          <InfoRow label="Patient" value={patientName} />
+          <InfoRow label="Spark" value={patientName} />
           <InfoRow label="Hex size" value={`${hexSizePx}px`} accent="#60A5FA" />
           <InfoRow label="Stimuli / batch" value={String(stimuliCount)} accent="#60A5FA" />
           <InfoRow label="Batches" value={String(batchesPerSession)} />

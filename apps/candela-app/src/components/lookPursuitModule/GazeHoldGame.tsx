@@ -185,7 +185,7 @@ export function GazeHoldGame({ onExit }: { onExit: () => void }) {
       : null;
 
   const settingsSummary: ClinicalSettingSummaryItem[] = [
-    { label: 'Patient Name', value: settings.patientName },
+    { label: 'Spark Name', value: settings.patientName },
     { label: 'Gaze Time', value: `${settings.dwellMs} ms` },
     { label: 'Glyph Color', value: gazeHoldColorLabel(settings.glyphColor) },
     { label: 'Glyph Size', value: `${settings.glyphSizePx}px` },

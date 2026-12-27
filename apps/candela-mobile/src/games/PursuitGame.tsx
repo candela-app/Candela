@@ -21,6 +21,7 @@ import {
   usePauseShiftedClock,
   buildSessionMetrics,
   copyCompletedPursuitTrials,
+  pursuitTapAverages,
   clinicalColorSessionFields,
   MODULE_CTA,
 } from '@candela/shared/rn';
@@ -113,12 +114,11 @@ export function PursuitGame({
       timeouts,
       reactionMs: completedTrials.filter((t) => t.outcome === 'correct').map((t) => t.reactionTimeMs),
     });
-    const avgTrackingErrorPx =
-      completedTrials.length > 0 ? Math.round(completedTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / completedTrials.length) : 0;
-    const avgAnticipation =
-      completedTrials.length > 0 ? completedTrials.reduce((a, t) => a + t.anticipationRatio, 0) / completedTrials.length : 0;
+    const { avgTrackingErrorPx, meanAnticipationRatio: avgAnticipation } = pursuitTapAverages(completedTrials);
     const anticipationVsLagScore =
-      avgAnticipation > 0.1
+      avgTrackingErrorPx == null
+        ? 'Not measured'
+        : avgAnticipation > 0.1
         ? `Optimal Anticipation (${Math.round((avgAnticipation + 1) * 50)}% Leading)`
         : avgAnticipation < -0.1
           ? `Lagging Pursuit (${Math.round((1 - avgAnticipation) * 50)}% Trailing)`
@@ -276,8 +276,9 @@ export function PursuitGame({
     const now = performance.now();
     const reactionTimeMs = trialStartTime ? Math.max(100, now - trialStartTime) : settings.trialTimeoutSec * 1000;
     const ts = targetStateRef.current;
-    const trackingErrorPx =
-      outcome === 'timeout' ? Math.round(containerBounds.width * 0.25) : calculateTrackingError(tapPos.x, tapPos.y, ts.x, ts.y);
+    // Nothing was tapped in a round that ran out of time, so it has no distance.
+    const tapped = outcome === 'correct';
+    const trackingErrorPx = tapped ? calculateTrackingError(tapPos.x, tapPos.y, ts.x, ts.y) : undefined;
     const vectorAlignment = calculateAnticipationVsLag(tapPos.x, tapPos.y, ts.x, ts.y, ts.vx, ts.vy);
     if (outcome === 'correct') void hapticCorrect();
     else void hapticMiss();
@@ -287,7 +288,7 @@ export function PursuitGame({
       outcome,
       reactionTimeMs,
       trackingErrorPx,
-      anticipationRatio: vectorAlignment.ratio,
+      anticipationRatio: tapped ? vectorAlignment.ratio : undefined,
       targetPositionAtTap: { x: Math.round(ts.x), y: Math.round(ts.y) },
       tapPosition: tapPos,
     });
@@ -501,7 +502,7 @@ export function PursuitGame({
         resetButtonLabel="Restart Session"
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient Name', value: settings.patientName },
+          { label: 'Spark Name', value: settings.patientName },
           { label: 'Movement Pattern', value: pursuitPatternName(settings.movementPattern) },
           { label: 'Decoy Count', value: `${activeDecoyCount} Decoys` },
           { label: 'Pursuit Speed', value: `${settings.speedPxPerSec} px/s` },

@@ -36,7 +36,7 @@ export const ANALYTICS_DOTS_GUIDE = {
 
 export const ANALYTICS_SESSION_GUIDE = {
   title: 'Session #',
-  body: 'Sequential for this patient and does not reset if they change doctor. One module per chart. A level filter compares that level only. All levels stays inside the selected module.',
+  body: 'Sequential for this Spark and does not reset if they change doctor. One module per chart. A level filter compares that level only. All levels stays inside the selected module.',
 };
 
 export const ANALYTICS_RATES_NOTE =

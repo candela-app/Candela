@@ -208,7 +208,7 @@ export function GeoboardSettingsModal({
                 </Text>
               </View>
               <FloatingLabelInput
-                label="Patient Name"
+                label="Spark Name"
                 value={draft.patientName}
                 onChangeText={(patientName) => patch({ patientName })}
                 variant="dark"

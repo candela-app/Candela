@@ -70,7 +70,7 @@ export function useAuth(): AuthContextValue {
 
 export function sessionDisplayName(session: SessionUser | null | undefined): string {
   const name = session?.user.name?.trim();
-  return name && name.length > 0 ? name : 'Demo Patient';
+  return name && name.length > 0 ? name : 'Demo Spark';
 }
 
 export function roleHomePath(role: string): string {
