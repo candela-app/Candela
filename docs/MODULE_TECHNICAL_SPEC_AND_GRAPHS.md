@@ -49,7 +49,8 @@ flowchart TD
 - **Web Game Components:** `apps/candela-app/src/components/rotatoryModule/RotatoryWheelGame.tsx` & `sortingModule/SortingGame.tsx`
 - **Database Entity:** `apps/candela-backend/src/entities/game-session.entity.ts`
 - **Backend Service:** `apps/candela-backend/src/game-sessions/game-sessions.service.ts`
-- **Charts Component:** `apps/candela-app/src/components/shared/SessionAnalyticsPanel.tsx`
+- **Charts by date:** `apps/candela-app/src/components/shared/SessionAnalyticsPanel.tsx`
+- **Doctor's graphs:** `apps/candela-app/src/components/doctor/ProgressCharts.tsx`, see [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md)
 
 ---
 
@@ -166,6 +167,8 @@ This guarantees monotonic incrementation of `session_number` without race condit
 ## 4. Graph Storage & Analytics Plotting Engine
 
 ### 4.1 Temporal Scales & Visual Slots
+> This section covers the older charts by date. The doctor's Analytics and Insights graphs on the web compare two periods and are described in [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md).
+
 The analytics dashboard (`SessionAnalyticsPanel.tsx`) plots data across three zoom tiers:
 
 | Scale | Visible Window | Slot Width ($N_{\text{slots}}$) | Tick Formatter | Date Key Unit |

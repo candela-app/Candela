@@ -24,7 +24,9 @@ Game walkthroughs live next to modules under `apps/candela-app/src/components/*/
 | [`docs/AUTH_AND_ROLES_FLOW.md`](docs/AUTH_AND_ROLES_FLOW.md) | Roles, login, invitations, Option C, scoping |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Hospital admin panel: doctors, suspend or end, transfers |
 | [`docs/DEPLOYMENT_AND_ENV.md`](docs/DEPLOYMENT_AND_ENV.md) | Env vars, migrations, email/OAuth/Supabase status |
-| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–007) |
+| [`docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md`](docs/CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Chronological architecture decisions (Entries 002–008) |
+| [`docs/GRAPHS_AND_INSIGHTS.md`](docs/GRAPHS_AND_INSIGHTS.md) | Graphs, Insights and Analytics |
+| [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md) | Colours, words, menus and shared parts |
 | [`docs/SESSION_METRICS_AND_ANALYTICS.md`](docs/SESSION_METRICS_AND_ANALYTICS.md) | Scoring and analytics |
 
 ## Local development (typical)

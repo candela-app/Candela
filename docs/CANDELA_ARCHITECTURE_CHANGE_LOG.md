@@ -1,5 +1,36 @@
 # Candela Architecture Change Log
 
+## Entry 008 — Corrected scoring, doctor's Insights and Analytics, "Spark"
+
+**Date:** 2026-12-27  
+**Status:** Built and tested. Not committed or deployed when this was written.
+
+### Scoring
+
+- Scoring corrected in Bee Tracing, Bubble Chase, Location Memory, Direction Sense and Pursuit, on web and phone. They now save `metricsVersion = 2`. Older sessions are marked and never compared with newer ones.
+- A session that cannot be saved is kept on the device and tried again.
+- A seizure question before the blink game, and a "stop if you feel unwell" message in every game.
+- Details: [GAMES_CLINICAL_CHECKLIST.md](./GAMES_CLINICAL_CHECKLIST.md).
+
+### Doctor's pages (web)
+
+- New **Insights** view on a patient's page. **Analytics** rebuilt to show one game and level at a time, compared with the period before.
+- Two new doctor-only endpoints, both in the access log. No new tables or migrations.
+- The area under each line shows better, about the same, worse or not compared, with words and averages beside it. Not every area is green, because green under a falling result would mislead.
+- Rules: [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md).
+
+### Wording and look
+
+- Patients are called **Spark** on every signed-in screen, in emails and in the phone app. Code, addresses, database, consent page and public website keep "patient".
+- Announcement banner is now a calm card.
+- New [UI_GUIDE.md](./UI_GUIDE.md).
+
+### Not built
+
+- Print or save for Analytics, a simpler My progress page, insights for hospital-device results, and the new pages in the phone app.
+
+---
+
 ## Entry 007 — Public website separated from the application
 
 **Date:** 2026-12-26

@@ -265,6 +265,8 @@ Details and diagram: [ARCHITECTURE.md](./ARCHITECTURE.md) §9.
 | GET | `/api/doctors/me/insights` | Doctor: own patients' totals for graphs, without scores |
 | GET | `/api/doctors/me/recent-practice?days=7` | Doctor: one row for each own patient who practised in the last 1, 7 or 30 days, without scores |
 | GET | `/api/doctors/me/recent-practice/:patientId?days=7` | Doctor: that patient's finished games in the same period, up to 15, without scores |
+| GET | `/api/doctors/me/patients/:patientId/insights?days=30` | Doctor: one own patient's habits, plan and progress, with scores. Access is logged |
+| GET | `/api/doctors/me/patients/:patientId/game-analytics?game=&from=&to=` | Doctor: one game of one own patient, with scores. Access is logged |
 | PUT | `/api/doctors/me/patients/:id/games-per-day` | Doctor: games suggested each day (1–10) |
 | GET | `/api/me/plan-changes` | Patient: what their doctor changed in their plan |
 | GET | `/api/admin/invitations` | Hospital Admin: accounts not opened yet |

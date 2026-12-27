@@ -234,7 +234,7 @@ export interface CreateGameSessionPayload {
   bgColor?: string;            // Background hex
   stimulusColor?: string;      // Stimulus hex or 'mixed'
   contrastPercent?: number;    // Calculated contrast ratio
-  metricsVersion: number;      // Schema version = 1
+  metricsVersion: number;      // Scoring version: 2 for games with corrected scoring, otherwise 1
 }
 ```
 
