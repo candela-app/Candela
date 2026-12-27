@@ -37,7 +37,7 @@ export function EditPatientNameModal({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Please enter a valid patient name.');
+      setError('Please enter a valid Spark name.');
       return;
     }
 
@@ -56,10 +56,10 @@ export function EditPatientNameModal({
         body: JSON.stringify({ name: trimmed }),
       });
       applySession(updated);
-      toast.success(isWelcome ? `Welcome, ${trimmed}!` : 'Patient name updated successfully.');
+      toast.success(isWelcome ? `Welcome, ${trimmed}!` : 'Spark name updated successfully.');
       onClose();
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to update patient name.';
+      const msg = err instanceof ApiError ? err.message : 'Failed to update Spark name.';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -102,7 +102,7 @@ export function EditPatientNameModal({
           </div>
           <div>
             <h2 id="patient-name-title" className="text-xl font-bold text-shell-text">
-              {isWelcome ? 'Welcome! Who is playing?' : 'Change Patient Name'}
+              {isWelcome ? 'Welcome! Who is playing?' : 'Change Spark Name'}
             </h2>
           </div>
         </div>
@@ -110,7 +110,7 @@ export function EditPatientNameModal({
         <p className="text-sm text-shell-muted mb-5 leading-relaxed">
           {isWelcome
             ? `Signed in as ${session?.user?.name || 'Google User'}. If this account is for a child, parent, or family member, enter their name below so games and progress reports are personalized.`
-            : 'Update the patient display name shown across games, therapies, and clinical reports.'}
+            : 'Update the Spark display name shown across games, therapies, and clinical reports.'}
         </p>
 
         {error && (
@@ -122,7 +122,7 @@ export function EditPatientNameModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
             <label htmlFor="patient-name-input" className="block text-xs font-semibold text-shell-muted mb-1.5 uppercase tracking-wider">
-              Patient / Player Name
+              Spark / Player Name
             </label>
             <input
               id="patient-name-input"

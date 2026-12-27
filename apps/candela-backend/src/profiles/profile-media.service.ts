@@ -50,7 +50,7 @@ export class ProfileMediaService {
     const { ext, buffer, contentType } = this.validateFile(file);
     if (actor.role === 'patient') {
       const patient = await this.patients.findOne({ where: { userId: actor.id } });
-      if (!patient) throw new NotFoundException('Patient profile not found');
+      if (!patient) throw new NotFoundException('Spark profile not found');
       const path = `patients/${actor.id}/${randomUUID()}${ext}`;
       await this.storage.uploadProfile(path, buffer, contentType);
       const previous = patient.profilePhotoPath;
@@ -70,13 +70,13 @@ export class ProfileMediaService {
       await this.safeRemove(previous);
       return { path, url: await this.safeSignedUrl(path) };
     }
-    throw new BadRequestException('Only patients and doctors upload personal profile photos here');
+    throw new BadRequestException('Only Sparks and doctors upload personal profile photos here');
   }
 
   async deleteMePhoto(actor: User): Promise<{ ok: true }> {
     if (actor.role === 'patient') {
       const patient = await this.patients.findOne({ where: { userId: actor.id } });
-      if (!patient) throw new NotFoundException('Patient profile not found');
+      if (!patient) throw new NotFoundException('Spark profile not found');
       await this.safeRemove(patient.profilePhotoPath);
       patient.profilePhotoPath = null;
       await this.patients.save(patient);
@@ -90,7 +90,7 @@ export class ProfileMediaService {
       await this.doctors.save(doctor);
       return { ok: true };
     }
-    throw new BadRequestException('Only patients and doctors manage personal profile photos here');
+    throw new BadRequestException('Only Sparks and doctors manage personal profile photos here');
   }
 
   async uploadOrganizationLogo(

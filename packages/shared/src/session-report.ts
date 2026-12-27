@@ -1,3 +1,4 @@
+import { isEarlierScoring } from './scoring-version';
 import { reactionStatsFromMs } from './game-logic';
 import { GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId } from './game-registry';
 import { efficiencyIndex, round1, sessionAccuracy, sessionErrorRate } from './session-metrics';
@@ -23,6 +24,7 @@ export interface SessionReportSource {
   stimuliCount: number;
   gameName: string;
   contrastPercent?: number | null;
+  metricsVersion?: number | null;
 }
 
 export type SessionTimeSource = 'samples' | 'stored_average' | 'unavailable';
@@ -57,6 +59,8 @@ export interface SessionReport {
   deviceTier: string | null;
   contrastPercent: number | null;
   notices: string[];
+  /** Saved before the scoring of this game was corrected. */
+  earlierScoring: boolean;
 }
 
 export const GAZE_HOLD_UNSUPPORTED_MESSAGE =
@@ -80,6 +84,8 @@ function attemptKeys(gameId: string): CountKey[] {
       return ['correct', 'wrongTaps', 'misses'];
     case 'location_memory':
     case 'direction_sense':
+      // Timeouts are the items left when the time ran out. The results card counts them too.
+      return ['correct', 'wrongTaps', 'timeouts'];
     case 'familiar_faces':
       return ['correct', 'wrongTaps'];
     default:
@@ -205,8 +211,13 @@ function countLabel(gameId: string, key: CountKey): string {
     if (gameId === 'rotatory') return 'Wheel tap';
     return 'Empty tap';
   }
+  if (gameId === 'location_memory' || gameId === 'direction_sense') return 'Not answered';
   return 'Timeout';
 }
+
+/** How the time was worked out. It does not change how the result is read. */
+export const REBUILT_TIME_NOTICE = 'Mean and median were reconstructed from the stored time samples.';
+export const AVERAGE_TIME_NOTICE = 'Stored average time. Individual times were not saved.';
 
 function reportTime(row: SessionReportSource, label: string): SessionReport['time'] & { notice: string | null } {
   const samples = row.reactionMs;
@@ -219,7 +230,7 @@ function reportTime(row: SessionReportSource, label: string): SessionReport['tim
         meanSec: stats.avgSec,
         medianSec: stats.medianSec,
         sampleCount: stats.count,
-        notice: 'Mean and median were reconstructed from the stored time samples.',
+        notice: REBUILT_TIME_NOTICE,
       };
     }
     return { source: 'unavailable', label, meanSec: null, medianSec: null, sampleCount: 0, notice: null };
@@ -232,7 +243,7 @@ function reportTime(row: SessionReportSource, label: string): SessionReport['tim
       meanSec: row.avgReactionSec,
       medianSec: median,
       sampleCount: 0,
-      notice: 'Stored average time. Individual times were not saved.',
+      notice: AVERAGE_TIME_NOTICE,
     };
   }
   return { source: 'unavailable', label, meanSec: null, medianSec: null, sampleCount: 0, notice: null };
@@ -275,6 +286,8 @@ export function formatSessionReport(row: SessionReportSource): SessionReport {
   const identity = computerVisionIdentity(row);
   if (identity === 'look_pursuit') notices.push('This row is not a Gaze Hold measurement.');
   if (identity === 'unverified') notices.push('The activity type could not be verified from this session.');
+  const earlierScoring = isEarlierScoring(row);
+  if (earlierScoring) notices.push('Earlier scoring: do not compare this score with newer ones.');
   if (bee && score.value == null) notices.push('Path adherence was not stored.');
 
   return {
@@ -301,6 +314,7 @@ export function formatSessionReport(row: SessionReportSource): SessionReport {
     deviceTier: row.deviceTier,
     contrastPercent: row.contrastPercent ?? null,
     notices,
+    earlierScoring,
   };
 }
 

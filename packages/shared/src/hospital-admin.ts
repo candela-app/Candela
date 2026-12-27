@@ -132,8 +132,8 @@ const HOSPITAL_LOG_ACTIONS: Record<string, string> = {
   doctor_membership_reactivated: 'Doctor reactivated',
   doctor_membership_ended: 'Doctor left',
   doctor_emergency_suspended: 'Doctor suspended urgently',
-  patient_linked: 'Patient linked to a doctor',
-  patient_moved: 'Patient moved to another doctor',
+  patient_linked: 'Spark linked to a doctor',
+  patient_moved: 'Spark moved to another doctor',
   admin_added: 'Administrator added',
   admin_removed: 'Administrator removed',
 };

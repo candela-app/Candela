@@ -11,7 +11,7 @@ export function DoctorReview() {
   return (
     <>
       <PageHeading
-        title="Patients to review"
+        title="Sparks to review"
         description="People who may need a message, new games or a closer look. This is about practice, not a medical result."
       />
       <Caseload>{({ patients }) => <Review items={patientsToReview(patients)} />}</Caseload>
@@ -52,7 +52,7 @@ function Review({ items }: { items: ReviewItem[] }) {
       </div>
       {chosen ? <p className="text-[13px] text-[var(--doc-muted)]">{chosen.help}</p> : null}
       <AlphabetList names={shown.map(({ patient }) => patient.name)} enabled={order === 'name'}>
-        <section aria-label="Patients" className={`${styles.card} px-3 py-1 sm:px-4`}>
+        <section aria-label="Sparks" className={`${styles.card} px-3 py-1 sm:px-4`}>
           <ReviewList items={shown} />
         </section>
       </AlphabetList>

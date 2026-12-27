@@ -41,7 +41,7 @@ export function Legend({ series }: { series: Series[] }) {
   );
 }
 
-function Tip({ title, lines, className }: { title: string; lines: string[]; className: string }) {
+export function Tip({ title, lines, className }: { title: string; lines: string[]; className: string }) {
   return (
     <span
       aria-hidden

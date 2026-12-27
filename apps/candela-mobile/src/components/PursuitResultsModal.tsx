@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parentSummaryCells, sessionErrorCounts, type PursuitSessionResultData } from '@candela/shared/rn';
 import { shareSessionCsv } from '../lib/csv';
 import { useLayout } from '../lib/layout';
-import { useSavedSessionNumber } from '../lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '../lib/use-saved-session-number';
 
 export function PursuitResultsModal({
   isOpen,
@@ -89,9 +89,9 @@ export function PursuitResultsModal({
             </Text>
             <Text style={{ color: '#fff', fontSize: fs(24), fontWeight: '900', marginTop: s(4) }}>Session Completed</Text>
             <Text style={{ color: '#9CA3AF', fontSize: fs(12), marginTop: s(4) }}>
-              Patient: <Text style={{ color: '#fff', fontWeight: '700' }}>{data.patientName || 'Demo Patient'}</Text>
+              Spark: <Text style={{ color: '#fff', fontWeight: '700' }}>{data.patientName || 'Demo Spark'}</Text>
               {'  ·  '}
-              Session #: {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+              Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
               {'  ·  '}
               {formattedDate}
             </Text>
@@ -184,7 +184,7 @@ export function PursuitResultsModal({
                   {[
                     { label: 'Accuracy', value: `${data.accuracy}%`, color: '#22D3EE' },
                     { label: 'Avg Reaction', value: `${Math.round(data.avgReactionSec * 1000)}ms`, color: '#FBBF24' },
-                    { label: 'Avg Error', value: `${data.avgTrackingErrorPx || 0}px`, color: '#FB7185' },
+                    { label: 'Avg Error', value: data.avgTrackingErrorPx == null ? '—' : `${data.avgTrackingErrorPx}px`, color: '#FB7185' },
                     { label: 'Pattern', value: data.movementPattern.replace(/_/g, ' '), color: '#60A5FA' },
                   ].map((item) => (
                     <View

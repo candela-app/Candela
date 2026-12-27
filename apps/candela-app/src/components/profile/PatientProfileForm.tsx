@@ -293,7 +293,7 @@ export function PatientProfileForm() {
 
   async function reload() {
     const me = await api<MeProfileResponse>('/api/me/profile');
-    if (me.role !== 'patient') throw new Error('Not a patient profile');
+    if (me.role !== 'patient') throw new Error('Not a Spark profile');
     setProfile(me.profile);
     const next = fromProfile(me.profile);
     const knownState = INDIA_STATE_OPTIONS.some((s) => s.value === next.state);
@@ -622,8 +622,8 @@ export function PatientProfileForm() {
           <p className="text-[13px] font-semibold text-shell-text">Guardian details</p>
           <p className="mt-[8px] text-[13px] text-shell-muted">
             {isMinor
-              ? 'Required for patients under 18.'
-              : 'Optional for adults; required if the patient is under 18.'}
+              ? 'Required for Sparks under 18.'
+              : 'Optional for adults; required if the Spark is under 18.'}
           </p>
         </div>
         <div className="grid gap-[21px] sm:grid-cols-2">
@@ -656,7 +656,7 @@ export function PatientProfileForm() {
                 });
               }}
             />
-            Same as patient contact
+            Same as Spark contact
           </label>
           <SelectField
             label="Guardian relationship"

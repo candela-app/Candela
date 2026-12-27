@@ -38,7 +38,7 @@ function whenLabel(iso: string): string {
 
 function columns(days: PracticeDays): TableColumn<PatientPractice>[] {
   const all: TableColumn<PatientPractice>[] = [
-    { key: 'name', label: 'Patient', value: (row) => row.name },
+    { key: 'name', label: 'Spark', value: (row) => row.name },
     {
       key: 'last',
       label: 'Last practice',
@@ -68,14 +68,14 @@ export function DoctorRecentPractice() {
   const [search, setSearch] = useState('');
   return (
     <>
-      <PageHeading title="Recent practice" description="Who has practised lately. Open a patient to see their sessions." />
+      <PageHeading title="Recent practice" description="Who has practised lately. Open a Spark to see their sessions." />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search name"
-          aria-label="Search patients"
+          aria-label="Search Sparks"
           className={`${FIELD} w-full sm:w-[320px]`}
         />
         <FilterTabs
@@ -109,7 +109,7 @@ function PracticeTable({ data, days, search }: { data: RecentPractice; days: Pra
         <div>
           <FilterNote table={table} />
           <AlphabetList names={table.rows.map(({ name }) => name)} enabled={table.sort?.key === 'name'}>
-            <section aria-label="Patients who practised" className={`${styles.card} overflow-x-auto`}>
+            <section aria-label="Sparks who practised" className={`${styles.card} overflow-x-auto`}>
               <table className="w-full text-left text-[13px]">
                 <thead className={TABLE_HEAD}>
                   <tr>
@@ -182,9 +182,9 @@ function PracticeTable({ data, days, search }: { data: RecentPractice; days: Pra
       )}
       {data.withoutPractice > 0 ? (
         <p className="text-[13px] text-[var(--doc-muted)]">
-          {plural(data.withoutPractice, 'patient')} did not practise {days === 1 ? 'today' : 'in this period'}.{' '}
+          {plural(data.withoutPractice, 'Spark')} did not practise {days === 1 ? 'today' : 'in this period'}.{' '}
           <Link href={doctorPath('review')} className="font-semibold text-[var(--doc-primary)] hover:underline">
-            Open Patients to review
+            Open Sparks to review
           </Link>
         </p>
       ) : null}

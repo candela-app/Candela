@@ -185,7 +185,7 @@ export function HomePageContent({
           Precision Visual & Cognitive Therapy Tools
         </Text>
         <Text style={{ color: '#D1D5DB', fontSize: fs(15), textAlign: 'center', marginTop: s(12), lineHeight: fs(22) }}>
-          Scientifically formulated visual pursuit, ocular motor tracking, and visual discrimination modules designed for clinical accuracy and patient engagement.
+          Scientifically formulated visual pursuit, ocular motor tracking, and visual discrimination modules designed for clinical accuracy and Spark engagement.
         </Text>
         <View style={{ marginTop: s(20), gap: s(10) }}>
           <Pressable
@@ -299,7 +299,7 @@ export function HomePageContent({
           Therapy Platform Capabilities
         </Text>
         <Text style={{ fontSize: fs(14), color: '#4B5563', textAlign: 'center', marginTop: s(8), marginBottom: s(24) }}>
-          Designed for clinical flexibility, custom patient sessions, and detailed performance tracking.
+          Designed for clinical flexibility, custom Spark sessions, and detailed performance tracking.
         </Text>
         {[
           {
@@ -375,7 +375,7 @@ export function HomePageContent({
           Personalized Rehabilitation Workflows
         </Text>
         <Text style={{ fontSize: fs(13), color: '#4B5563', marginTop: s(8), lineHeight: fs(20) }}>
-          [Placeholder content: Detailed information regarding therapy protocols, patient progress charts, and clinical guidance notes can be placed here.]
+          [Placeholder content: Detailed information regarding therapy protocols, Spark progress charts, and clinical guidance notes can be placed here.]
         </Text>
         <View style={{ flexDirection: 'row', marginTop: s(16), gap: s(16) }}>
           {[

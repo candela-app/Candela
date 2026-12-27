@@ -33,6 +33,8 @@ function write(list: PendingSession[]): boolean {
   }
 }
 
+const RETRY_EVERY_MS = 30_000;
+
 export type SaveOutcome =
   | { status: 'saved'; record: StoredGameSessionRecord }
   | { status: 'queued' }
@@ -82,7 +84,12 @@ export function PendingSessionsSync() {
     };
     void run();
     window.addEventListener('online', run);
-    return () => window.removeEventListener('online', run);
+    // The device can be online while the server is not. With nothing waiting, this sends nothing.
+    const timer = window.setInterval(run, RETRY_EVERY_MS);
+    return () => {
+      window.removeEventListener('online', run);
+      window.clearInterval(timer);
+    };
   }, [userId, showSuccess]);
 
   return null;

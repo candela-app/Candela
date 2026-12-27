@@ -48,7 +48,7 @@ interface NumberSearchGameProps {
 
 function sessionPatientName(session: { user?: { name?: string | null } } | null | undefined): string {
   const name = session?.user?.name?.trim();
-  return name && name.length > 0 ? name : 'Demo Patient';
+  return name && name.length > 0 ? name : 'Demo Spark';
 }
 
 export function NumberSearchGame({ onExit }: NumberSearchGameProps) {
@@ -173,6 +173,7 @@ export function NumberSearchGame({ onExit }: NumberSearchGameProps) {
     [glyphs, poppingIds],
   );
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (endedBy: 'cleared' | 'timeout') => {
       if (endingRef.current) return;
@@ -185,7 +186,7 @@ export function NumberSearchGame({ onExit }: NumberSearchGameProps) {
       const elapsed =
         startTimeRef.current != null
           ? Math.max(1, Math.floor((performance.now() - startTimeRef.current) / 1000))
-          : durationSec;
+          : 1;
 
       if (endedBy === 'cleared') {
         playSuccessSoundAndHaptic();
@@ -223,7 +224,7 @@ export function NumberSearchGame({ onExit }: NumberSearchGameProps) {
       setGameStarted(false);
       setTimeLeft(0);
     },
-    [deviceTier, durationSec],
+    [deviceTier],
   );
 
   // Timed round countdown
@@ -522,7 +523,7 @@ export function NumberSearchGame({ onExit }: NumberSearchGameProps) {
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Glyph Size', value: <span className="text-amber-400 font-bold">{letterSize}</span> },
           { label: 'Digits', value: <span className="text-amber-400 font-bold">{targetDigitCount}</span> },
           {

@@ -710,6 +710,9 @@ export function PrescriptionPractice({
             </div>
           ) : null}
 
+          {period.earlierScoringNote ? (
+            <p className="text-[13px] leading-[21px] text-shell-text">{period.earlierScoringNote}</p>
+          ) : null}
           {period.truncated ? (
             <p className="text-[13px] leading-[21px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>
           ) : null}

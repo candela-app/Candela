@@ -40,15 +40,15 @@ export function AdminOverview({
 
   const metrics = [
     { label: 'Active doctors', value: active, icon: Stethoscope, onClick: () => onOpenDoctors('active') },
-    { label: 'Patients', value: patients.length, icon: Users, onClick: () => onOpenPatients('all') },
-    { label: 'Patients without a doctor', value: unassigned, icon: UserX, onClick: () => onOpenPatients('unassigned') },
+    { label: 'Sparks', value: patients.length, icon: Users, onClick: () => onOpenPatients('all') },
+    { label: 'Sparks without a doctor', value: unassigned, icon: UserX, onClick: () => onOpenPatients('unassigned') },
     { label: 'Suspended doctors', value: suspended, icon: PauseCircle, onClick: () => onOpenDoctors('suspended') },
   ];
 
   const actions = [
     { label: 'Add doctor', icon: UserPlus, onClick: onAddDoctor },
     { label: 'Request a DocID transfer', icon: ArrowLeftRight, onClick: onOpenTransfers },
-    { label: 'View all patients', icon: Users, onClick: () => onOpenPatients('all') },
+    { label: 'View all Sparks', icon: Users, onClick: () => onOpenPatients('all') },
   ];
 
   return (
@@ -68,7 +68,7 @@ export function AdminOverview({
       <div className={styles.overviewSplitGrid}>
         <section className={`${styles.card} p-5 sm:p-6`}>
           <div className="flex items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
-            <h2 className="text-[16px] font-semibold">Doctors by patient count</h2>
+            <h2 className="text-[16px] font-semibold">Doctors by Spark count</h2>
             <button
               type="button"
               onClick={() => onOpenDoctors('all')}
@@ -83,7 +83,7 @@ export function AdminOverview({
             </p>
           ) : (
             <BarChart
-              series={[{ label: 'Patients', color: NAVY }]}
+              series={[{ label: 'Sparks', color: NAVY }]}
               rows={busiest.map((doctor) => ({
                 id: doctor.id,
                 label: doctorDisplayName(doctor.name),
@@ -91,7 +91,7 @@ export function AdminOverview({
                 note: doctor.email,
                 onOpen: () => onOpenDoctor(doctor.id),
               }))}
-              empty="No doctor has patients yet."
+              empty="No doctor has Sparks yet."
             />
           )}
         </section>

@@ -9,7 +9,7 @@ import { Loaded } from '@/components/super-admin/Loaded';
 import { StatCard } from '@/components/super-admin/StatCard';
 import { PageHeading, TABLE_HEAD } from './AdminUi';
 
-const HEADINGS = ['Month', 'New patients', 'Patients who practised', 'Sessions', 'Average days practised'];
+const HEADINGS = ['Month', 'New Sparks', 'Sparks who practised', 'Sessions', 'Average days practised'];
 
 const monthName = (month: string, style: 'long' | 'short' = 'long') =>
   new Date(`${month}T00:00:00`).toLocaleDateString('en-GB', { month: style, ...(style === 'long' ? { year: 'numeric' } : {}) });
@@ -41,7 +41,7 @@ export function AdminReports() {
           <>
             <PageHeading
               title="Reports"
-              description="Monthly totals for your hospital, for the patients you have now."
+              description="Monthly totals for your hospital, for the Sparks you have now."
               action={
                 <button type="button" onClick={() => download(months)} className={styles.secondaryBtn}>
                   <Download className="size-4" />
@@ -51,13 +51,13 @@ export function AdminReports() {
             />
             <h2 className="text-[16px] font-semibold">This month so far</h2>
             <div className={styles.overviewMetricsGrid}>
-              <StatCard label="New patients" value={now.newPatients} note={note('newPatients')} />
-              <StatCard label="Patients who practised" value={now.patientsPractised} note={note('patientsPractised')} />
+              <StatCard label="New Sparks" value={now.newPatients} note={note('newPatients')} />
+              <StatCard label="Sparks who practised" value={now.patientsPractised} note={note('patientsPractised')} />
               <StatCard label="Sessions" value={now.sessions} note={note('sessions')} />
-              <StatCard label="Average days practised" value={averageDays(now)} note="For each patient who practised" />
+              <StatCard label="Average days practised" value={averageDays(now)} note="For each Spark who practised" />
             </div>
             <section className={`${styles.card} p-5 sm:p-6`}>
-              <h2 className="text-[16px] font-semibold">Patients who practised each month</h2>
+              <h2 className="text-[16px] font-semibold">Sparks who practised each month</h2>
               <ColumnChart
                 columns={months
                   .slice()
@@ -68,7 +68,7 @@ export function AdminReports() {
                     short: monthName(row.month, 'short'),
                     values: [row.patientsPractised],
                   }))}
-                series={[{ label: 'Patients', color: NAVY }]}
+                series={[{ label: 'Sparks', color: NAVY }]}
                 empty="Nobody has practised yet."
               />
             </section>

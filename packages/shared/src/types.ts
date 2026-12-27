@@ -326,8 +326,10 @@ export interface PursuitTrialMetric {
   blockIndex: number; // 0..3
   outcome: 'correct' | 'incorrect' | 'timeout'; // timeout = miss
   reactionTimeMs: number; // ms to tap
-  trackingErrorPx: number; // distance in px between tap and target center
-  anticipationRatio: number; // >0 anticipation (leading), <0 lag (trailing)
+  /** Distance in px between tap and target center. Missing when nothing was tapped in time. */
+  trackingErrorPx?: number;
+  /** >0 anticipation (leading), <0 lag (trailing). Missing when nothing was tapped in time. */
+  anticipationRatio?: number;
   targetPositionAtTap: { x: number; y: number };
   tapPosition: { x: number; y: number };
 }
@@ -344,7 +346,8 @@ export interface PursuitSessionResultData extends SessionResultData {
   movementPattern: PursuitMovementPattern;
   decoyCount: number;
   speedPxPerSec: number;
-  avgTrackingErrorPx: number;
+  /** Null when no bubble was tapped in time. */
+  avgTrackingErrorPx: number | null;
   /** Numeric lead or lag from the full trial list. The display sentence stays separate. */
   meanAnticipationRatio?: number;
   /** Plain copy of finished trials, taken before the live list is cleared. */
@@ -352,8 +355,8 @@ export interface PursuitSessionResultData extends SessionResultData {
     trialIndex: number;
     outcome: 'correct' | 'incorrect' | 'timeout';
     reactionTimeMs: number;
-    trackingErrorPx: number;
-    anticipationRatio: number;
+    trackingErrorPx?: number;
+    anticipationRatio?: number;
   }>;
   anticipationVsLagScore: string; // e.g. "Optimal Leading (65% Anticipation)" or "Trailing Lag"
   blockMetrics: PursuitBlockMetric[];

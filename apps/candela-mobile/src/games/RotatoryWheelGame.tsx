@@ -936,7 +936,7 @@ export function RotatoryWheelGame({
           <Text style={{ color: '#9CA3AF', fontSize: fs(10), fontWeight: '800', marginBottom: s(6) }}>
             CLINICAL PARAMETERS
           </Text>
-          <InfoRow label="Patient" value={patientName} />
+          <InfoRow label="Spark" value={patientName} />
           {mode === 'colors' ? null : <InfoRow label="Letter Size" value={`${letterSize} rem`} accent="#60A5FA" />}
           <InfoRow label="Bubble Size" value={`${bubbleSize} px`} accent="#60A5FA" />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: s(4) }}>
@@ -1144,7 +1144,7 @@ export function RotatoryWheelGame({
         resetButtonLabel="Reset Level"
         onOpenSettings={() => setIsSettingsOpen(true)}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           ...(mode === 'colors' ? [] : [{ label: 'Letter Size', value: String(letterSize) }]),
           { label: 'Bubble Size', value: String(bubbleSize) },
           ...(mode === 'colors'

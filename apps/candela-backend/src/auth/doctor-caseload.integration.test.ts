@@ -47,13 +47,13 @@ async function patientOf(doctorId: string, organizationId: string, name?: string
   return id;
 }
 
-function play(patientId: string, gameId: string, daysAgo: number, accuracy = 90) {
+function play(patientId: string, gameId: string, daysAgo: number, accuracy = 90, metricsVersion = 1) {
   sessionNumber += 1;
   return db.getRepository(GameSession).insert({
     patientId, gameId, recordedAt: new Date(Date.now() - daysAgo * 86_400_000), sessionNumber,
     clientEventId: randomUUID(), gameName: gameId, levelId: 'uppercase', durationSec: 60, correct: 1, wrongTaps: 0,
     misses: 0, timeouts: 0, accuracy, avgReactionSec: 1, medianReactionSec: 1, efficiencyIndex: 1, reactionMs: [],
-    stimuliCount: 1,
+    stimuliCount: 1, metricsVersion,
   });
 }
 
@@ -148,6 +148,18 @@ it('counts practice, the plan and a fall in accuracy', async () => {
     planGamesPlayedLast7Days: 1, gamesPerDay: null, hospitalResults: 0,
     accuracyDrop: { gameId: 'sorting', levelId: 'uppercase', now: 68, before: 90 },
   });
+});
+
+it('does not compare corrected scores with earlier ones', async () => {
+  const org = await hospital();
+  const doctorId = await doctorAt([org.id, 'active']);
+  const patientId = await patientOf(doctorId, org.id);
+  for (const day of [15, 16, 17]) await play(patientId, 'bee_tracing', day, 100, 1);
+  for (const day of [1, 2, 3]) await play(patientId, 'bee_tracing', day, 60, 2);
+  expect((await service.caseload(doctorId, 'UTC')).patients[0].accuracyDrop).toBeNull();
+
+  for (const day of [18, 19, 20]) await play(patientId, 'bee_tracing', day, 90, 2);
+  expect((await service.caseload(doctorId, 'UTC')).patients[0].accuracyDrop).toMatchObject({ now: 60, before: 90 });
 });
 
 it('lets only the patient’s own doctor set the games per day', async () => {

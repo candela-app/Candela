@@ -5,7 +5,6 @@ import {
   DEFAULT_LOCATION_MEMORY_BG,
   DEFAULT_LOCATION_MEMORY_CHAR_COLOR,
   DEFAULT_LOCATION_MEMORY_EXPLORE_SEC,
-  DEFAULT_LOCATION_MEMORY_GRID_SIZE,
   DEFAULT_LOCATION_MEMORY_LETTER_SIZE,
   DEFAULT_LOCATION_MEMORY_RECALL_SEC,
   DEFAULT_LOCATION_MEMORY_ROUNDS,
@@ -16,6 +15,7 @@ import {
   getDeviceTier,
   locationMemoryActiveCellsFromLevelId,
   locationMemoryDeviceDefaults,
+  locationMemoryGridSizeFromLevelId,
   locationMemoryExploreLabel,
   locationMemoryGridLabel,
   locationMemoryModeFromLevelId,
@@ -72,7 +72,7 @@ export function LocationMemoryGame({
 
   const [patientName, setPatientName] = useState(() => sessionDisplayName(session));
   const [activeCells, setActiveCells] = useState(levelActiveCells);
-  const [gridSize, setGridSize] = useState(defaults.gridSize || DEFAULT_LOCATION_MEMORY_GRID_SIZE);
+  const [gridSize, setGridSize] = useState(() => locationMemoryGridSizeFromLevelId(levelId));
   const [roundsPerSession, setRoundsPerSession] = useState(defaults.rounds || DEFAULT_LOCATION_MEMORY_ROUNDS);
   const [exploreSec, setExploreSec] = useState(defaults.exploreSec ?? DEFAULT_LOCATION_MEMORY_EXPLORE_SEC);
   const [recallSec, setRecallSec] = useState(defaults.recallSec ?? DEFAULT_LOCATION_MEMORY_RECALL_SEC);
@@ -118,6 +118,7 @@ export function LocationMemoryGame({
   usePauseShiftedClock(sessionFrozen, Boolean(gameStarted && startTime != null), (delta) => {
     setStartTime((prev) => (prev == null ? prev : prev + delta));
     if (startTimeRef.current != null) startTimeRef.current += delta;
+    setTargetShownAt((prev) => (prev == null ? prev : Math.min(Date.now(), prev + delta)));
   }, startTime);
 
   useEffect(() => {
@@ -136,7 +137,8 @@ export function LocationMemoryGame({
 
   const currentTarget = recallQueue[recallIndex] ?? null;
   const targetsRemaining = Math.max(0, recallQueue.length - recallIndex);
-  const minExploresBeforeRecall = Math.min(activeCells, Math.max(1, Math.ceil(activeCells * 0.5)));
+  const numbersOnBoard = Math.min(activeCells, gridSize * gridSize);
+  const minExploresBeforeRecall = Math.max(1, Math.ceil(numbersOnBoard * 0.5));
   const gridCols = gridSize;
   const gridGap = s(8);
   const boardWidth = Math.min(width - s(32), isPairs ? width - s(28) : s(400));
@@ -172,6 +174,7 @@ export function LocationMemoryGame({
     return () => clearInterval(id);
   }, [gameStarted, startTime, playBlocked, isMenuOpen, isResultsOpen]);
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (endedBy: 'cleared' | 'timeout') => {
       if (endingRef.current) return;
@@ -184,7 +187,7 @@ export function LocationMemoryGame({
       const elapsed =
         startTimeRef.current != null
           ? Math.max(1, Math.floor((Date.now() - startTimeRef.current) / 1000))
-          : durationSec;
+          : 1;
 
       setResultsData({
         patientName,
@@ -206,6 +209,8 @@ export function LocationMemoryGame({
         ...buildSessionMetrics({
           correct: stats.correct,
           wrongTaps: stats.wrong,
+          // Numbers and pairs that were not found before the time ran out.
+          timeouts: endedBy === 'timeout' ? Math.max(0, stats.targetsConfigured - stats.correct) : 0,
           reactionMs: stats.reactions,
         }),
         activeCellsConfigured: isPairs ? cells.length : activeCells,
@@ -230,7 +235,6 @@ export function LocationMemoryGame({
       activeCells,
       exploreSec,
       deviceTier,
-      durationSec,
       isPairs,
       playMode,
       cells.length,
@@ -346,7 +350,8 @@ export function LocationMemoryGame({
     setOpenIndex(cell.index);
     if (!exploredSetRef.current.has(cell.index)) {
       exploredSetRef.current.add(cell.index);
-      setExploredCount(exploredSetRef.current.size);
+      // Empty boxes do not count: the label is about the numbers.
+      if (cell.value != null) setExploredCount((count) => count + 1);
     }
   };
 
@@ -558,7 +563,7 @@ export function LocationMemoryGame({
               }}
             >
               <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: fs(13) }}>
-                Begin Recall ({exploredCount}/{activeCells})
+                Begin Recall ({exploredCount}/{numbersOnBoard})
               </Text>
             </Pressable>
           </>
@@ -714,7 +719,7 @@ export function LocationMemoryGame({
               ? `${pairsFound}/${pairsTotal} pairs · ${wrongCount} wrong`
               : phase === 'recall'
                 ? `${targetsRemaining} left · ${correctCount} found${wrongCount > 0 ? ` · ${wrongCount} wrong` : ''}`
-                : `Explored ${exploredCount}/${activeCells}`}
+                : `Explored ${exploredCount}/${numbersOnBoard}`}
           </Text>
           <Text style={{ color: '#FBBF24', fontWeight: '800', fontSize: fs(12) }}>{durationSec}s</Text>
         </View>
@@ -740,7 +745,7 @@ export function LocationMemoryGame({
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Level', value: levelTitle },
           { label: 'Grid', value: locationMemoryGridLabel(gridSize) },
           ...(isPairs

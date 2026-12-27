@@ -166,7 +166,7 @@ export function PeripheralBlinkGame({
 }) {
   const field = resolveBlinkField(fieldProp);
   const { session } = useAuth();
-  const patientName = session?.user?.name?.trim() || 'Demo Patient';
+  const patientName = session?.user?.name?.trim() || 'Demo Spark';
   const deviceTier = useMemo(() => getDeviceTier(), []);
   const {
     showHowToPlay,
@@ -197,6 +197,8 @@ export function PeripheralBlinkGame({
     contrast: 1,
   }));
   const [started, setStarted] = useState(false);
+  /** Asked every time the game opens. The answer is not saved. */
+  const [seizureCheck, setSeizureCheck] = useState<'ask' | 'clear' | 'stop'>('ask');
   const [round, setRound] = useState(1);
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState<{ cell: TriangleCell; caught: boolean } | null>(null);
@@ -222,7 +224,7 @@ export function PeripheralBlinkGame({
     [landscape, size.w, size.h, side, field, mark],
   );
   const tooSmall = landscape && cells.length === 0;
-  const running = started && !playBlocked && !resultsOpen && !hidden && landscape && cells.length > 0;
+  const running = started && seizureCheck === 'clear' && !playBlocked && !resultsOpen && !hidden && landscape && cells.length > 0;
 
   const dark = isDarkClinicalBg(settings.bgColor);
   const blinkColor = getContrastAdjustedColor(settings.stimulusColor, settings.bgColor, settings.contrast);
@@ -728,6 +730,53 @@ export function PeripheralBlinkGame({
             you, ask your doctor before playing.
           </p>
         </ClickToStartOverlay>
+      ) : null}
+
+      {seizureCheck !== 'clear' ? (
+        <div
+          className="fixed inset-0 z-[1300] flex flex-col items-center justify-center gap-[21px] overflow-y-auto bg-[#06070D] p-[21px] text-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Before you play"
+        >
+          {seizureCheck === 'ask' ? (
+            <>
+              <h2 className="max-w-lg text-2xl font-semibold text-white">This game has blinking lights</h2>
+              <p className="max-w-md text-[15px] leading-relaxed text-gray-300">
+                Blinking lights can cause seizures in some people, even people who have never had one.
+              </p>
+              <p className="max-w-md text-lg font-semibold leading-relaxed text-white">
+                Do you have epilepsy, have you ever had a seizure, or do flashing lights affect you?
+              </p>
+              <div className="flex flex-wrap justify-center gap-[13px]">
+                <button
+                  type="button"
+                  onClick={() => setSeizureCheck('stop')}
+                  className="min-h-[52px] rounded-full border border-gray-400 px-9 text-lg font-semibold text-white"
+                >
+                  Yes or not sure
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSeizureCheck('clear')}
+                  className="min-h-[52px] rounded-full border border-gray-400 px-9 text-lg font-semibold text-white"
+                >
+                  No
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="max-w-lg text-2xl font-semibold text-white">Please do not play this game</h2>
+              <p className="max-w-md text-[15px] leading-relaxed text-gray-300">
+                Blinking lights may not be safe for you. Talk to your doctor. They can choose another game.
+              </p>
+            </>
+          )}
+          <button type="button" onClick={onExit} className="min-h-[44px] px-6 text-[15px] font-semibold text-gray-300 underline">
+            Back to games
+          </button>
+        </div>
       ) : null}
 
       <GameMenuDrawer

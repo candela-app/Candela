@@ -185,9 +185,9 @@ export function BeeSettingsModal({
               </Pressable>
             </View>
 
-            <Card title="Patient & Session Configuration" color="#60A5FA">
+            <Card title="Spark & Session Configuration" color="#60A5FA">
               <FloatingLabelInput
-                label="Patient Name"
+                label="Spark Name"
                 value={draft.patientName}
                 onChangeText={(patientName) => patch({ patientName })}
                 variant="dark"

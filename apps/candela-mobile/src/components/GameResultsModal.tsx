@@ -19,7 +19,7 @@ import { useLayout } from '../lib/layout';
 import { playClapBed, playPartyBlast, preloadClapBed, stopClapBed } from '../lib/sfx';
 import { speakClapFor, stopSpeaking } from '../lib/speech';
 import { ResultsConfetti } from './ResultsConfetti';
-import { useSavedSessionNumber } from '../lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '../lib/use-saved-session-number';
 
 export function GameResultsModal({
   isOpen,
@@ -160,11 +160,11 @@ export function GameResultsModal({
                 Session Completed
               </Text>
               <Text style={{ color: '#9CA3AF', fontSize: fs(13), marginTop: s(6), textAlign: 'center' }}>
-                {data.gameName} • Patient:{' '}
-                <Text style={{ color: '#34D399', fontWeight: '700' }}>{data.patientName || 'Demo Patient'}</Text>
+                {data.gameName} • Spark:{' '}
+                <Text style={{ color: '#34D399', fontWeight: '700' }}>{data.patientName || 'Demo Spark'}</Text>
               </Text>
               <Text style={{ color: '#9CA3AF', fontSize: fs(12), marginTop: s(4) }}>
-                Session #: {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+                Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
                 {'  ·  '}
                 Date: <Text style={{ color: '#D1D5DB' }}>{formattedDate}</Text>
               </Text>
@@ -502,7 +502,7 @@ export function GameResultsModal({
                         color: '#60A5FA',
                       },
                       { label: 'Decoys', value: String(pursuitData.decoyCount ?? 0), color: '#C084FC' },
-                      { label: 'Tracking Error', value: `${pursuitData.avgTrackingErrorPx ?? 0}px`, color: '#FB7185' },
+                      { label: 'Tracking Error', value: pursuitData.avgTrackingErrorPx == null ? '—' : `${pursuitData.avgTrackingErrorPx}px`, color: '#FB7185' },
                       { label: 'Pursuit Speed', value: `${pursuitData.speedPxPerSec ?? 180} px/s`, color: '#22D3EE' },
                       { label: 'Duration', value: `${data.durationSec}s`, color: '#34D399' },
                       { label: 'Trials', value: String(data.stimuliCount), color: '#E879F9' },

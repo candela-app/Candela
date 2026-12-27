@@ -2,10 +2,9 @@ import { reactionStatsFromMs, validReactionSamples } from './game-logic';
 import { GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId, pediatricOnlyModuleIds } from './game-registry';
 import { efficiencyIndex, round1, sessionAccuracy, sessionErrorRate } from './session-metrics';
 import type { AnalyticsMetricId } from './session-analytics-copy';
+import { scoringVersion } from './scoring-version';
 import { extractSessionDetail, type SessionDetail } from './session-detail';
 import { PERSISTABLE_SESSION_ENDED_BY, type DeviceTier, type SessionResultData, type TherapyModuleId } from './types';
-
-export const GAME_SESSION_METRICS_VERSION = 1;
 
 export type DailyAggMode = 'pooled' | 'best';
 
@@ -499,7 +498,7 @@ export function payloadFromSessionResult(
     bgColor: data.bgColor,
     stimulusColor: data.stimulusColor,
     contrastPercent: data.contrastPercent,
-    metricsVersion: GAME_SESSION_METRICS_VERSION,
+    metricsVersion: scoringVersion(gameId),
     detail,
   };
 }

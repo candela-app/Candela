@@ -121,7 +121,7 @@ export const PursuitResultsModal: React.FC<PursuitResultsModalProps> = ({
               Session Completed
             </h2>
             <p className="text-xs text-gray-400 mt-1">
-              Patient: <strong className="text-white">{data.patientName || 'Demo Patient'}</strong>
+              Spark: <strong className="text-white">{data.patientName || 'Demo Spark'}</strong>
               {' · '}
               Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
               {' · '}
@@ -226,7 +226,7 @@ export const PursuitResultsModal: React.FC<PursuitResultsModalProps> = ({
 
               <div className="bg-[#121522] border border-gray-800 p-3 rounded-xl text-center">
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Avg Error</span>
-                <span className="text-xl font-black text-rose-400">{data.avgTrackingErrorPx || 0}px</span>
+                <span className="text-xl font-black text-rose-400">{data.avgTrackingErrorPx == null ? '—' : `${data.avgTrackingErrorPx}px`}</span>
               </div>
 
               <div className="bg-[#121522] border border-gray-800 p-3 rounded-xl text-center">

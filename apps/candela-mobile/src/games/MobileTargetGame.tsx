@@ -189,7 +189,7 @@ export function MobileTargetGame({
   );
 
   const generateSetPair = useCallback(
-    (setIdx: number, mode: GameMode, variant?: AlphabetVariant, customSettings?: MobileTargetSettings, shouldSpeak = false, avoidTargetSlot?: number) => {
+    (setIdx: number, mode: GameMode, variant?: AlphabetVariant, customSettings?: MobileTargetSettings, shouldSpeak = false) => {
       const effSettings = customSettings || settings;
       if (shuffledPoolRef.current.length === 0 || setIdx === 0) {
         generateShuffledPool(
@@ -260,12 +260,7 @@ export function MobileTargetGame({
       }
       const existingB0 = setIdx > 0 && bubblesRef.current.length >= 2 ? bubblesRef.current[0] : null;
       const existingB1 = setIdx > 0 && bubblesRef.current.length >= 2 ? bubblesRef.current[1] : null;
-      const targetSlot =
-        setIdx > 0 && (avoidTargetSlot === 0 || avoidTargetSlot === 1)
-          ? 1 - avoidTargetSlot
-          : Math.random() < 0.5
-            ? 0
-            : 1;
+      const targetSlot = Math.random() < 0.5 ? 0 : 1;
       const initialBubbles: MovingBubble[] = [
         {
           id: `b_0_${setIdx}`,
@@ -315,7 +310,6 @@ export function MobileTargetGame({
 
   const advanceToNextSet = useCallback(
     (outcome: 'correct', reactionMs: number) => {
-      const poppedSlot = bubblesRef.current.findIndex((b) => b.isTarget);
       const metric: MobileTargetSetMetric = {
         setIndex: currentSetIndex,
         targetValue: targetItem.value,
@@ -374,7 +368,6 @@ export function MobileTargetGame({
           settings.alphabetVariant,
           undefined,
           true,
-          poppedSlot >= 0 ? poppedSlot : undefined,
         );
       }
     },
@@ -792,7 +785,7 @@ export function MobileTargetGame({
           <Text style={{ color: '#9CA3AF', fontSize: fs(10), fontWeight: '800', marginBottom: s(6) }}>
             CLINICAL PARAMETERS
           </Text>
-          <InfoRow label="Patient" value={settings.patientName} />
+          <InfoRow label="Spark" value={settings.patientName} />
           {isColors ? null : <InfoRow label="Letter Size" value={`${settings.letterSize || 32} px`} accent="#60A5FA" />}
           <InfoRow label="Bubble Size" value={`${settings.bubbleSize || 96} px`} accent="#60A5FA" />
           <InfoRow label="Set" value={`${currentSetIndex + 1} / ${settings.totalSets}`} accent="#60A5FA" />
@@ -890,7 +883,7 @@ export function MobileTargetGame({
           setShowSettings(true);
         }}
         settingsSummary={[
-          { label: 'Patient', value: settings.patientName },
+          { label: 'Spark', value: settings.patientName },
           { label: 'Speed', value: `${settings.speedPxPerSec} px/s` },
           { label: 'Axis', value: mobileTargetAxisLabel(settings.movementAxis) },
           ...(settings.gameMode === 'numbers'

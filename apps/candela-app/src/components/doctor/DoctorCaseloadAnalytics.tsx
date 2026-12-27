@@ -65,9 +65,9 @@ export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <section className={`${styles.card} min-w-0 p-5 sm:p-6`}>
-        <h2 className="text-[16px] font-semibold">When patients last practised</h2>
+        <h2 className="text-[16px] font-semibold">When Sparks last practised</h2>
         <RingChart
-          unit={patients.length === 1 ? 'patient' : 'patients'}
+          unit={patients.length === 1 ? 'Spark' : 'Sparks'}
           parts={[
             { label: 'In the last 7 days', value: inRange(-Infinity, 7), color: STEPS[0] },
             { label: '7 to 30 days ago', value: inRange(7, 30), color: STEPS[1] },
@@ -80,7 +80,7 @@ export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
         <h2 className="text-[16px] font-semibold">Plan games played this week</h2>
         <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
           The games in each plan, and how many were finished in the last 7 days
-          {planned.length > CHARTED ? `. First ${CHARTED} of ${planned.length} patients.` : '.'}
+          {planned.length > CHARTED ? `. First ${CHARTED} of ${planned.length} Sparks.` : '.'}
         </p>
         <BarChart
           series={[
@@ -93,7 +93,7 @@ export function PracticeNow({ patients }: { patients: CaseloadPatient[] }) {
             values: [patient.planGamesPlayedLast7Days, patient.prescribedGameIds.length - patient.planGamesPlayedLast7Days],
             href: patientPath(patient.id, 'sessions'),
           }))}
-          empty="No patient has a plan yet."
+          empty="No Spark has a plan yet."
         />
       </section>
     </div>
@@ -170,24 +170,24 @@ export function DoctorCaseloadAnalytics({
 
   const snapshotCards = [
     {
-      label: 'My patients',
+      label: 'My Sparks',
       value: caseload?.authorizedPatientCount ?? 0,
       note: 'Linked to you now.',
     },
     {
       label: 'Practised',
       value: caseload?.patientsWithCompletedSessionsCount ?? 0,
-      note: 'Patients with at least 1 finished game in this period.',
+      note: 'Sparks with at least 1 finished game in this period.',
     },
     {
       label: 'Did not practise',
       value: caseload?.patientsWithNoCompletedSessionsCount ?? 0,
-      note: 'Patients without a finished game in this period.',
+      note: 'Sparks without a finished game in this period.',
     },
     {
       label: 'Sessions',
       value: caseload?.totalCompletedSessionsCount ?? 0,
-      note: 'Finished games of all your patients in this period.',
+      note: 'Finished games of all your Sparks in this period.',
     },
   ];
 
@@ -197,7 +197,7 @@ export function DoctorCaseloadAnalytics({
         <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">Analytics</h1>
       </div>
 
-      <section aria-label="Practice of your patients" className="space-y-3">
+      <section aria-label="Practice of your Sparks" className="space-y-3">
           <DoctorPeriodControls
             choice={choice}
             period={period}
@@ -263,7 +263,7 @@ export function DoctorCaseloadAnalytics({
                 id="patient-directory-heading"
                 className="text-[18px] font-semibold text-[var(--doc-text)]"
               >
-                All patients
+                All Sparks
               </h2>
             </div>
           )}
@@ -298,8 +298,8 @@ export function DoctorCaseloadAnalytics({
                       ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)]'
                       : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
                   }`}
-                  title={searchOpen ? 'Close search' : 'Search patients'}
-                  aria-label={searchOpen ? 'Close search' : 'Search patients'}
+                  title={searchOpen ? 'Close search' : 'Search Sparks'}
+                  aria-label={searchOpen ? 'Close search' : 'Search Sparks'}
                 >
                   {searchOpen ? <XIcon className="size-4" /> : <SearchIcon className="size-4" />}
                 </button>
@@ -325,11 +325,11 @@ export function DoctorCaseloadAnalytics({
             </button>
           </div>
         ) : patients.length === 0 ? (
-          <p className="mt-4 text-[13px] text-[var(--doc-muted)]">No patients yet.</p>
+          <p className="mt-4 text-[13px] text-[var(--doc-muted)]">No Sparks yet.</p>
         ) : filteredDirectory.length === 0 ? (
           <div className="py-8 text-center">
             <SearchIcon className="mx-auto mb-2 size-8 text-gray-300" />
-            <p className="text-[13px] font-semibold text-[var(--doc-text)]">No matching patients</p>
+            <p className="text-[13px] font-semibold text-[var(--doc-text)]">No matching Sparks</p>
             <p className="mt-1 text-[12px] text-[var(--doc-muted)]">
               Change the search or the filter.
             </p>

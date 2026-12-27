@@ -558,7 +558,7 @@ export function SortingGame({ variant = 'uppercase', onExit }: SortingGameProps)
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Letter Size', value: <span className="text-blue-400 font-bold">{letterSize}</span> },
           { label: 'Bubble Size', value: <span className="text-blue-400 font-bold">{bubbleSize}</span> },
           { label: 'Stimuli Color', value: stimuliColorLabel(stimuliColor) },

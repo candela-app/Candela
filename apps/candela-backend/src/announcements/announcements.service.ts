@@ -20,7 +20,7 @@ const ROLE_LABELS: Record<User['role'], string> = {
   super_admin: 'Super Admin',
   admin: 'Hospital Admin',
   doctor: 'Doctor',
-  patient: 'Patient',
+  patient: 'Spark',
 };
 
 @Injectable()

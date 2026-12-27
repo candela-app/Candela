@@ -20,7 +20,7 @@ export function GamesGuide() {
   const pediatric = new Set(PEDIATRIC_GAME_FAMILIES.flatMap((family) => family.moduleIds));
   return (
     <>
-      <PageHeading title="Games guide" description="What each game practises, its levels, and how many of your patients have it." />
+      <PageHeading title="Games guide" description="What each game practises, its levels, and how many of your Sparks have it." />
       <Caseload>
         {({ patients }) => (
           <div className="space-y-6">
@@ -50,7 +50,7 @@ export function GamesGuide() {
                           </p>
                         ) : null}
                         <p className="mt-auto pt-3 text-[12px] font-medium text-[var(--doc-muted)]">
-                          {count === 0 ? 'None of your patients have it' : `In the plan of ${plural(count, 'patient')}`}
+                          {count === 0 ? 'None of your Sparks have it' : `In the plan of ${plural(count, 'Spark')}`}
                         </p>
                       </li>
                     );

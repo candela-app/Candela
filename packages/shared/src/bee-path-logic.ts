@@ -433,14 +433,20 @@ export function findNearestPathPointInWindow(
   return { nearestPoint, distance: minDistance, index: nearestIndex };
 }
 
+/** How far ahead on the path the finger is looked for, so another loop nearby does not count. */
+export const BEE_SEARCH_WINDOW = 80;
+
 /**
- * Evaluates tracing accuracy, deviation count, and recovery time metrics.
+ * Evaluates tracing accuracy, deviation count, and recovery time metrics from the real finger positions.
+ * `toleranceBandPx` is the distance that counts as on the path. `corridorPx` is the wider distance in
+ * which the bee keeps following the finger, so it decides how far along the path the patient is.
  */
 export function evaluateTracingMetrics(
   tracedPoints: PathPoint[],
   targetPoints: PathPoint[],
   toleranceBandPx: number,
-  timestamps: number[] // timestamps corresponding to tracedPoints in ms
+  timestamps: number[], // timestamps corresponding to tracedPoints in ms
+  corridorPx: number = toleranceBandPx,
 ): {
   accuracyPercent: number;
   deviationCount: number;
@@ -454,11 +460,13 @@ export function evaluateTracingMetrics(
   let deviationCount = 0;
   let currentDeviationStartTime: number | null = null;
   const recoveryTimesMs: number[] = [];
+  let progress = 0;
 
   for (let i = 0; i < tracedPoints.length; i++) {
     const p = tracedPoints[i];
     const t = timestamps[i] || 0;
-    const { distance } = findNearestPathPoint(p, targetPoints);
+    const { distance, index } = findNearestPathPointInWindow(p, targetPoints, progress, BEE_SEARCH_WINDOW);
+    if (distance <= Math.max(toleranceBandPx, corridorPx)) progress = Math.max(progress, index);
 
     if (distance <= toleranceBandPx) {
       inBandCount++;

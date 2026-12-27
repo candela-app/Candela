@@ -90,7 +90,7 @@ describe('level analytics performance', () => {
     expect(result.sessionCount).toBe(2);
   });
 
-  it('uses only correct and wrong taps for location memory', () => {
+  it('leaves misses out for location memory, but counts items left when the time ran out', () => {
     const result = buildLevelAnalytics({
       gameId: 'location_memory',
       levelId: 'standard',
@@ -102,13 +102,13 @@ describe('level analytics performance', () => {
           recordedAt: '2026-01-02T15:00:00.000Z',
           correct: 1,
           misses: 40,
-          timeouts: 40,
+          timeouts: 4,
         }),
       ],
     });
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    expect(result.performanceValue).toBe(100);
+    expect(result.performanceValue).toBe(20);
     expect(result.performanceLabel).toBe('Accuracy');
   });
 

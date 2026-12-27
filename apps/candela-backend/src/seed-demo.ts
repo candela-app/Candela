@@ -6,6 +6,7 @@ import {
   buildSessionMetrics,
   computeTrialEnd,
   parseRecordSheetDefinition,
+  scoringVersion,
   type RecordSheetDefinition,
   type TherapyModuleId,
 } from '@candela/shared';
@@ -149,31 +150,68 @@ const between = (low: number, high: number) => low + random() * (high - low);
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
 const isoDay = (days: number) => daysAgo(days).toISOString().slice(0, 10);
 
+/** About -1.7 to 1.7, mostly near 0. */
+const normal = () => (random() + random() + random() + random() - 2) * 0.87;
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+
 /** The chance that this patient practises on a day, and how many games. */
 function habit(pattern: Pattern, day: number): { chance: number; games: number } {
   switch (pattern) {
     case 'main':
-      return { chance: day < 3 ? 1 : 0.78, games: 4 };
+      // Two quiet weeks: a holiday and a cold.
+      if (day >= 52 && day < 57) return { chance: 0.1, games: 2 };
+      if (day >= 20 && day < 24) return { chance: 0.25, games: 2 };
+      return { chance: day < 3 ? 1 : 0.8, games: 5 };
     case 'steady':
-      return { chance: day < 40 ? 0.7 : 0, games: 2 };
+      return { chance: 0.68, games: 3 };
     case 'lower':
-      return { chance: day < 28 ? 0.9 : 0, games: 2 };
+      return { chance: 0.75, games: 3 };
     case 'slowing':
-      return { chance: day < 7 ? (day === 4 ? 1 : 0) : day < 35 ? 0.9 : 0, games: 2 };
+      return { chance: day < 7 ? (day === 4 ? 1 : 0) : 0.8, games: 3 };
     case 'stopped':
-      return { chance: day >= 11 && day < 45 ? 0.8 : 0, games: 2 };
+      return { chance: day >= 11 ? 0.7 : 0, games: 3 };
     case 'gone':
-      return { chance: day >= 38 && day < 70 ? 0.8 : 0, games: 2 };
+      return { chance: day >= 38 ? 0.7 : 0, games: 3 };
+    case 'new':
+      return { chance: 0.8, games: 2 };
     default:
       return { chance: 0, games: 0 };
   }
 }
 
-/** Mostly a slow improvement, with better and worse days. */
-function skill(pattern: Pattern, day: number, newToGame: boolean): number {
-  if (pattern === 'lower') return day < 14 ? between(0.58, 0.68) : between(0.84, 0.93);
-  return Math.min(0.98, 0.93 - (Math.min(day, 75) / 75) * 0.25 - (newToGame ? 0.05 : 0) + between(-0.05, 0.05));
-}
+/**
+ * What a session of each game looks like. `share`: usual part right. `targets`: how many in a session.
+ * `answer`: seconds to answer. `each`: seconds for one target. `wrong`: part of the errors that are wrong taps.
+ */
+const GAME_STYLE: Partial<Record<TherapyModuleId, { share: number; targets: [number, number]; answer: number; each: number; wrong: number }>> = {
+  rotatory: { share: 0.72, targets: [18, 26], answer: 1.6, each: 2.4, wrong: 0.65 },
+  sorting: { share: 0.78, targets: [16, 26], answer: 1.7, each: 2.1, wrong: 0.35 },
+  mobile_target: { share: 0.72, targets: [14, 40], answer: 1.05, each: 1.3, wrong: 0.8 },
+  pursuit: { share: 0.7, targets: [20, 20], answer: 1.1, each: 1.8, wrong: 0.2 },
+  peripheral_view: { share: 0.62, targets: [14, 18], answer: 1.4, each: 2.2, wrong: 0.45 },
+  bee_tracing: { share: 0.86, targets: [5, 10], answer: 1.05, each: 9, wrong: 1 },
+  location_memory: { share: 0.66, targets: [5, 9], answer: 1.3, each: 3.4, wrong: 0.7 },
+  direction_sense: { share: 0.6, targets: [12, 12], answer: 1.9, each: 2.9, wrong: 0.75 },
+  number_search: { share: 0.6, targets: [6, 10], answer: 2.6, each: 5, wrong: 0.4 },
+  pattern_match: { share: 0.66, targets: [6, 10], answer: 1.8, each: 4, wrong: 0.7 },
+  geoboard: { share: 0.64, targets: [5, 10], answer: 4.6, each: 13, wrong: 0.4 },
+};
+
+/** How much better (or worse) a game gets over the weeks. The main patient shows every kind of result. */
+const MAIN_TRENDS: Partial<Record<TherapyModuleId, number>> = {
+  sorting: 0.3,
+  rotatory: 0.24,
+  pursuit: 0.03,
+  mobile_target: 0.32,
+  peripheral_view: -0.3,
+  location_memory: 0.1,
+  direction_sense: 0.1,
+};
+const trendOf = (pattern: Pattern, game: TherapyModuleId, place: number): number => {
+  if (pattern === 'main') return MAIN_TRENDS[game] ?? 0;
+  if (pattern === 'lower') return place === 0 ? -0.34 : -0.08;
+  return [0.28, 0.05, 0.16][place % 3];
+};
 
 interface Plan {
   id: string;
@@ -186,35 +224,68 @@ const assign = (games: TherapyModuleId[]): StoredAssignment[] => games.map((modu
 
 function sessionsFor(patientId: string, pattern: Pattern, plans: Plan[]): Array<Partial<GameSession>> {
   const sessions: Array<Partial<GameSession>> = [];
+  const talent = between(-0.05, 0.05);
+  const pace = between(0.88, 1.2);
+  const usualHour = between(12, 14.5); // Early evening in India.
+  const device = random() < 0.6 ? 'tablet' : 'mobile';
+  const order = Array.from(new Set(plans.flatMap(({ assignments }) => assignments.map(({ moduleId }) => moduleId))));
   for (let day = 75; day >= 0; day -= 1) {
     const { chance, games } = habit(pattern, day);
-    if (random() >= chance) continue;
     const start = daysAgo(day);
-    // Between 7 in the morning and 8 in the evening in India.
-    start.setUTCHours(1, 30, 0, 0);
-    let at = start.getTime() + between(0, 13) * 3_600_000;
+    const weekend = [0, 6].includes(start.getUTCDay());
+    if (random() >= chance * (weekend && chance < 1 ? 0.8 : 1)) continue;
+    start.setUTCHours(0, 0, 0, 0);
+    // Now and then before work or school instead.
+    let at = start.getTime() + (random() < 0.2 ? between(1.5, 3.5) : usualHour + between(-1, 1.5)) * 3_600_000;
     const plan = plans.find(({ from, to }) => from.getTime() <= at && (!to || to.getTime() > at));
     if (!plan || plan.assignments.length === 0) continue;
+    const mood = normal() * 0.04;
+    // The weeks from the first day until now, as 0 to 1. Most of the change is in the last month.
+    const time = clamp((58 - day) / 45, 0, 1);
     const first = Math.floor(random() * plan.assignments.length);
-    for (let index = 0; index < Math.min(games, plan.assignments.length); index += 1) {
+    const count = Math.max(1, Math.round(games * between(0.6, 1.2)));
+    for (let index = 0; index < count; index += 1) {
       const { moduleId, levels } = plan.assignments[(first + index) % plan.assignments.length];
-      const share = skill(pattern, day, !plans[0].assignments.some((game) => game.moduleId === moduleId));
-      const stimuli = 20;
-      const correct = Math.round(stimuli * share);
-      const wrongTaps = Math.round((stimuli - correct) * 0.6);
-      const reactionMs = Array.from({ length: correct }, () => Math.round(between(700, 1100) + (1 - share) * 1500));
-      const metrics = buildSessionMetrics({ correct, wrongTaps, timeouts: stimuli - correct - wrongTaps, reactionMs });
-      const durationSec = Math.round(between(55, 130));
+      const game = moduleId as TherapyModuleId;
+      const style = GAME_STYLE[game];
+      if (!style) continue;
+      const trend = trendOf(pattern, game, order.indexOf(moduleId));
+      const level = random() < 0.62 ? 0 : Math.floor(random() * levels.length);
+      // Tired after a few games, and sometimes interrupted.
+      let share = style.share + talent + trend * (time - 0.5) + mood - level * 0.04 - index * 0.01 + normal() * 0.06;
+      if (random() < 0.05) share -= between(0.1, 0.25);
+      share = clamp(share, 0.2, 0.98);
+      const stimuli = Math.round(between(...style.targets));
+      const correct = clamp(Math.round(stimuli * share + normal() * 0.6), 1, stimuli);
+      const errors = stimuli - correct;
+      const wrongTaps = Math.round(errors * clamp(style.wrong + normal() * 0.15, 0, 1));
+      // These two games count what was not answered in time. The others count taps beside the target.
+      const timed = game === 'location_memory' || game === 'direction_sense';
+      const usual = style.answer * pace * (1 - trend * 1.1 * (time - 0.5)) * (1 - mood) * between(0.9, 1.12);
+      const reactionMs = Array.from({ length: correct }, () =>
+        Math.round(clamp(usual * (1 + normal() * 0.25) * (random() < 0.06 ? between(1.6, 2.8) : 1), 0.35, 20) * 1000),
+      );
+      const metrics = buildSessionMetrics({
+        correct,
+        wrongTaps,
+        misses: timed ? 0 : errors - wrongTaps,
+        timeouts: timed ? errors - wrongTaps : 0,
+        reactionMs,
+        // This game is scored by how well the path was followed.
+        accuracyPercent: game === 'bee_tracing' ? share * 100 : undefined,
+      });
+      const durationSec = Math.round(stimuli * style.each * between(0.8, 1.3));
       const recordedAt = new Date(at + durationSec * 1000);
-      at = recordedAt.getTime() + between(30, 120) * 1000;
+      at = recordedAt.getTime() + between(15, 100) * 1000;
       if (recordedAt.getTime() > Date.now()) continue;
       sessions.push({
         patientId,
         sessionNumber: sessions.length + 1,
         clientEventId: randomUUID(),
         gameId: moduleId,
-        gameName: GAME_CATALOG[moduleId as TherapyModuleId].name,
-        levelId: levels[Math.floor(random() * levels.length)] ?? null,
+        gameName: GAME_CATALOG[game].name,
+        levelId: levels[level] ?? null,
+        deviceTier: random() < 0.93 ? device : device === 'tablet' ? 'mobile' : 'tablet',
         recordedAt,
         durationSec,
         correct,
@@ -227,6 +298,7 @@ function sessionsFor(patientId: string, pattern: Pattern, plans: Plan[]): Array<
         efficiencyIndex: metrics.efficiencyIndex,
         reactionMs: metrics.reactionMs,
         stimuliCount: stimuli,
+        metricsVersion: scoringVersion(game),
         prescriptionRevisionId: plan.id,
       });
     }
@@ -285,11 +357,13 @@ async function addHospitalResults(db: EntityManager, organizationId: string, pat
   );
   for (const [index, { id: patientId, doctorId }] of patients.entries()) {
     await db.query('INSERT INTO patient_record_conditions (patient_id, condition_id, started_on) VALUES ($1, $2, $3)', [patientId, condition.id, isoDay(80)]);
-    for (let visit = 0; visit < (index === 0 ? 6 : 3); visit += 1) {
+    const [npc, right, left] = [between(12, 16), between(95, 135), between(85, 125)];
+    const visits = index === 0 ? 6 : 3 + Math.floor(random() * 2);
+    for (let visit = 0; visit < visits; visit += 1) {
       const values = {
-        npc: Math.round(between(13, 14) - visit * 1.5),
-        right: Math.round(118 + visit * 9 + between(-4, 4)),
-        left: Math.round(109 + visit * 10 + between(-4, 4)),
+        npc: Math.round((npc - visit * between(0.5, 1.4)) * 2) / 2,
+        right: Math.round(right + visit * 6 + between(-9, 9)),
+        left: Math.round(left + visit * 7 + between(-9, 9)),
       };
       await db.query(
         `INSERT INTO record_entries (id, organization_id, patient_id, sheet_id, entered_by_id, tested_on, status, "values", fields)
@@ -300,7 +374,7 @@ async function addHospitalResults(db: EntityManager, organizationId: string, pat
           patientId,
           sheet.id,
           doctorId,
-          isoDay(74 - visit * 14),
+          isoDay(Math.round(62 - visit * (56 / (visits - 1)) + between(-2, 2))),
           JSON.stringify(values),
           JSON.stringify(checked.definition.fields),
         ],
@@ -452,7 +526,7 @@ async function add(db: EntityManager, password: string): Promise<{ patients: num
     const main = person.pattern === 'main';
     const invited = person.pattern === 'invited';
     const doctorId = doctorIds[person.second ? 1 : 0];
-    const joined = person.pattern === 'new' || person.pattern === 'no_games' ? 5 : invited ? 2 : 77 - index * 2;
+    const joined = person.pattern === 'new' || person.pattern === 'no_games' ? 5 : invited ? 2 : 77 - index;
     const phone = `+9190000001${String(index + 1).padStart(2, '0')}`;
     const user = await users.save({
       email: patientEmail(index),

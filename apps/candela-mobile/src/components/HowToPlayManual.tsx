@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { getHowToPlay, type HowToPlayMode, type TherapyModuleId } from '@candela/shared/rn';
+import { getHowToPlay,
+  STOP_IF_UNWELL, type HowToPlayMode, type TherapyModuleId } from '@candela/shared/rn';
 import { useLayout } from '../lib/layout';
 
 function VisualFrame({ children }: { children: ReactNode }) {
@@ -369,6 +370,25 @@ export function HowToPlayManual({
           })}
         </View>
       </ScrollView>
+
+      <Text
+        style={{
+          color: '#FEF3C7',
+          fontSize: fs(13),
+          lineHeight: fs(19),
+          borderWidth: 1,
+          borderColor: '#B45309',
+          borderRadius: s(16),
+          paddingHorizontal: s(14),
+          paddingVertical: s(10),
+          marginBottom: s(12),
+          maxWidth: isTablet ? 520 : 480,
+          width: '100%',
+          alignSelf: 'center',
+        }}
+      >
+        {STOP_IF_UNWELL}
+      </Text>
 
       {isReview ? null : (
         <Pressable

@@ -229,7 +229,7 @@ export default function SuperAdminScreen() {
                   <UsersIcon size={22} color="#d97706" />
                 </View>
                 <Text style={styles.metricValue}>{metrics?.totalPatients ?? 0}</Text>
-                <Text style={styles.metricLabel}>Total Patients</Text>
+                <Text style={styles.metricLabel}>Total Sparks</Text>
               </View>
 
               <View style={styles.metricCard}>
@@ -244,7 +244,7 @@ export default function SuperAdminScreen() {
             <View style={styles.quickActionsCard}>
               <Text style={styles.quickActionsTitle}>Admin Notice</Text>
               <Text style={styles.quickActionsDesc}>
-                Use the website to add or pause hospitals, call patients and help people sign in. Each hospital's doctors and patients are visible only to that hospital.
+                Use the website to add or pause hospitals, call Sparks and help people sign in. Each hospital's doctors and Sparks are visible only to that hospital.
               </Text>
             </View>
           </View>

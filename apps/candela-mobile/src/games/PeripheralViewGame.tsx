@@ -896,7 +896,7 @@ export function PeripheralViewGame({
           <Text style={{ color: '#9CA3AF', fontSize: fs(10), fontWeight: '800', marginBottom: s(6) }}>
             CLINICAL PARAMETERS
           </Text>
-          <InfoRow label="Patient" value={patientName} />
+          <InfoRow label="Spark" value={patientName} />
           <InfoRow label="Hex size" value={`${hexSizePx}px`} accent="#60A5FA" />
           <InfoRow label="Stimuli / batch" value={String(stimuliCount)} accent="#60A5FA" />
           <InfoRow label="Batches" value={String(batchesPerSession)} />

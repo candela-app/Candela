@@ -18,6 +18,7 @@ import {
   buildLevelAnalytics,
   dailyLinePath,
   dailyMetricPlotted,
+  earlierScoringNote,
   formatPlotAxisName,
   formatPlotTick,
   formatPlotTooltip,
@@ -412,7 +413,10 @@ export function DoctorSessionList({
                 <span className="min-w-0">
                   <span className="block text-[13px] font-semibold text-shell-text">{report.moduleName}</span>
                   <span className="mt-[4px] block text-[13px] text-shell-muted">{report.levelName}</span>
-                  <span className="mt-[4px] block text-[13px] text-shell-muted">{formatReportDate(report.recordedAt)}</span>
+                  <span className="mt-[4px] block text-[13px] text-shell-muted">
+                    {formatReportDate(report.recordedAt)}
+                    {report.earlierScoring ? ' · Earlier scoring' : ''}
+                  </span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block text-[13px] font-semibold text-shell-text">
@@ -717,6 +721,7 @@ export function SessionAnalyticsPanel({
     };
   }, [patientId, activeGameId, activeLevelId, from, to, requestKey, timeZone]);
 
+  const scoringNote = useMemo(() => earlierScoringNote(rows), [rows]);
   const stored = useMemo(() => (activeGameId ? latestPeripheralStyleOnly(rows.map(toStored)) : []), [rows, activeGameId]);
   const analytics = useMemo(
     () => buildGameSessionAnalytics(stored, { timeZone }),
@@ -852,6 +857,9 @@ export function SessionAnalyticsPanel({
       </div>}
 
       {error ? <p className="text-[13px] text-red-600">{error}</p> : null}
+      {activeGameId && loaded && scoringNote ? (
+        <p className="text-[13px] leading-[21px] text-shell-text">{scoringNote}</p>
+      ) : null}
       {identityError ? (
         <p className="text-[13px] text-red-600">These sessions are not limited to the selected level, so this level was not summarized.</p>
       ) : null}

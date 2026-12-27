@@ -87,7 +87,7 @@ function HospitalDetails({ org, reload }: { org: OrganizationSummary; reload: ()
         ))}
       </dl>
       <p className="text-[13px] text-[var(--doc-muted)]">
-        Its doctors, patients and practice are visible only to the hospital.
+        Its doctors, Sparks and practice are visible only to the hospital.
       </p>
 
       {addingAdmin ? (
@@ -103,7 +103,7 @@ function HospitalDetails({ org, reload }: { org: OrganizationSummary; reload: ()
           description={
             paused
               ? 'Its administrators and doctors will be able to sign in again.'
-              : 'Its administrators are signed out and cannot sign in. Doctors who work only here are signed out too. Doctors who also work elsewhere lose access to this hospital’s patient records. Patients can still practise, and nothing is deleted.'
+              : 'Its administrators are signed out and cannot sign in. Doctors who work only here are signed out too. Doctors who also work elsewhere lose access to this hospital’s Spark records. Sparks can still practise, and nothing is deleted.'
           }
           note="The reason is recorded, and the hospital’s administrators get an email about the change."
           action={paused ? 'Make active' : 'Pause hospital'}

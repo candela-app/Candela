@@ -61,7 +61,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
                 item('overview', 'Overview', LayoutDashboard),
                 item('insights', 'Insights', Lightbulb),
                 item('hospitals', 'Hospitals', Building2),
-                item('patients', 'Patient calls', Phone),
+                item('patients', 'Spark calls', Phone),
                 item('accounts', 'Users and access', KeyRound),
               ],
             },

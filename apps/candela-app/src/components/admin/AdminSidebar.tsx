@@ -51,7 +51,7 @@ export function AdminSidebar({ activeSection, adminName, unreadAnnouncements, on
           items: [
             item('overview', 'Overview', LayoutDashboard),
             item('doctors', 'Doctors', Stethoscope),
-            item('patients', 'Patients', Users),
+            item('patients', 'Sparks', Users),
             item('invitations', 'Invitations', MailPlus),
             item('transfers', 'Transfers', ArrowLeftRight),
           ],
@@ -60,7 +60,7 @@ export function AdminSidebar({ activeSection, adminName, unreadAnnouncements, on
           label: 'Insights',
           items: [
             item('insights', 'Insights', Lightbulb),
-            item('activity', 'Patient activity', Activity),
+            item('activity', 'Spark activity', Activity),
             item('reports', 'Reports', ChartColumn),
             item('devices', 'Device records', FolderOpen),
           ],

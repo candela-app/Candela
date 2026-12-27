@@ -171,7 +171,7 @@ export class DeviceRecordsService {
 
   private sheetIn(overview: PatientRecordsOverview, sheetId: string): PatientRecordSheet {
     const sheet = overview.sheets.find((item) => item.id === sheetId);
-    if (!sheet) throw new NotFoundException('Sheet not found for this patient.');
+    if (!sheet) throw new NotFoundException('Sheet not found for this Spark.');
     return sheet;
   }
 
@@ -251,7 +251,7 @@ export class DeviceRecordsService {
     const repeated = await this.repeatedSave(doctorId, patientId, sheetId, dto.id);
     if (repeated) return repeated;
     const sheet = this.sheetIn(await this.overview(patientId, organizationId, doctorId), sheetId);
-    if (!sheet.canEnter) throw new BadRequestException('This sheet is read only for this patient.');
+    if (!sheet.canEnter) throw new BadRequestException('This sheet is read only for this Spark.');
     if (sheet.version !== dto.sheetVersion) {
       throw new ConflictException('This sheet has changed. Reload it and enter the values again.');
     }

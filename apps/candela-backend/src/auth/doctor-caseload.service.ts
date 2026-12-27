@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  CORRECTED_SCORING,
   PRACTICE_DAYS,
   PRACTICE_SESSIONS_SHOWN,
   type AccuracyDrop,
@@ -97,6 +98,8 @@ export class DoctorCaseloadService {
            AVG(s.accuracy) FILTER (WHERE s.recorded_at <= now() - interval '14 days') AS before
          FROM game_sessions s JOIN mine ON mine.user_id = s.patient_id
          WHERE s.recorded_at > now() - interval '28 days'
+           -- Scores from before a game's scoring was corrected would look like a drop.
+           AND s.metrics_version >= COALESCE(($4::jsonb ->> s.game_id)::int, 1)
          GROUP BY s.patient_id, s.game_id, s.level_id
          HAVING COUNT(*) FILTER (WHERE s.recorded_at > now() - interval '14 days') >= $2
            AND COUNT(*) FILTER (WHERE s.recorded_at <= now() - interval '14 days') >= $2
@@ -126,7 +129,7 @@ export class DoctorCaseloadService {
        LEFT JOIN largest_drop ON largest_drop.patient_id = u.id
        LEFT JOIN results ON results.patient_id = u.id
        ORDER BY u.name, u.id`,
-      [doctorId, ACCURACY_FROM_SESSIONS, ACCURACY_DROP_POINTS],
+      [doctorId, ACCURACY_FROM_SESSIONS, ACCURACY_DROP_POINTS, JSON.stringify(CORRECTED_SCORING)],
     );
     return rows.map((row) => ({
       id: row.id,

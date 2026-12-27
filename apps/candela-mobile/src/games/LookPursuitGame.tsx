@@ -17,6 +17,7 @@ import {
   resolveLookPursuitPattern,
   type LookSample,
   buildSessionMetrics,
+  pursuitTapAverages,
   MODULE_CTA,
   useHowToPlayGate,
 } from '@candela/shared/rn';
@@ -124,10 +125,7 @@ function LookPursuitMovingGame({
       timeouts,
       reactionMs: allTrials.filter((t) => t.outcome === 'correct').map((t) => t.reactionTimeMs),
     });
-    const avgTrackingErrorPx =
-      allTrials.length > 0 ? Math.round(allTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / allTrials.length) : 0;
-    const avgAnticipation =
-      allTrials.length > 0 ? allTrials.reduce((a, t) => a + t.anticipationRatio, 0) / allTrials.length : 0;
+    const { avgTrackingErrorPx, meanAnticipationRatio: avgAnticipation } = pursuitTapAverages(allTrials);
     const anticipationVsLagScore =
       avgAnticipation > 0.1
         ? `Optimal Anticipation (${Math.round((avgAnticipation + 1) * 50)}% Leading)`
@@ -139,8 +137,7 @@ function LookPursuitMovingGame({
       return {
         blockIndex: bIdx,
         accuracyPercent: Math.round((bTrials.filter((t) => t.outcome === 'correct').length / Math.max(1, bTrials.length)) * 100),
-        avgTrackingErrorPx:
-          bTrials.length > 0 ? Math.round(bTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / bTrials.length) : 0,
+        avgTrackingErrorPx: pursuitTapAverages(bTrials).avgTrackingErrorPx ?? 0,
         avgReactionTimeMs:
           bTrials.length > 0 ? Math.round(bTrials.reduce((sum, t) => sum + t.reactionTimeMs, 0) / bTrials.length) : 0,
         trials: bTrials,
@@ -515,7 +512,7 @@ function LookPursuitMovingGame({
         resetButtonLabel="Restart Session"
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient Name', value: settings.patientName },
+          { label: 'Spark Name', value: settings.patientName },
           { label: 'Movement Pattern', value: pursuitPatternName(settings.movementPattern) },
           { label: 'Decoy Count', value: `${activeDecoyCount} Decoys` },
           { label: 'Pursuit Speed', value: `${settings.speedPxPerSec} px/s` },

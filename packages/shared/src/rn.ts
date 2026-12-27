@@ -10,6 +10,8 @@ export * from './practice-insights';
 export * from './prescription-coverage';
 export * from './practice-snapshot';
 export * from './game-session';
+export * from './scoring-version';
+export * from './pending-sessions';
 export * from './rotatory-logic';
 export * from './bee-path-logic';
 export * from './device-config';

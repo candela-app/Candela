@@ -61,11 +61,11 @@ export class MembershipsService {
       where: { userId: patientId },
     });
     if (!patient || patient.doctorId !== doctorUserId) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     if (!patient.organizationId) {
       throw new ForbiddenException(
-        'Patient has no owning organisation. Associate the patient with an organisation before clinical access.',
+        'Spark has no owning organisation. Associate the Spark with an organisation before clinical access.',
       );
     }
     const membership = await this.memberships.findOne({
@@ -86,14 +86,14 @@ export class MembershipsService {
     });
     if (decision.ok === false) {
       if (decision.reason === 'not_assigned') {
-        throw new NotFoundException('Patient not found');
+        throw new NotFoundException('Spark not found');
       }
       if (decision.reason === 'missing_organization') {
         throw new ForbiddenException(
-          'Patient has no owning organisation. Associate the patient with an organisation before clinical access.',
+          'Spark has no owning organisation. Associate the Spark with an organisation before clinical access.',
         );
       }
-      throw new ForbiddenException('No active membership for the patient organisation');
+      throw new ForbiddenException('No active membership for the Spark organisation');
     }
     return patient;
   }
@@ -138,7 +138,7 @@ export class MembershipsService {
       const patientRepo = manager.getRepository(PatientProfile);
       const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
       const discovered = await patientRepo.findOne({ where: { userId: patientId } });
-      if (!discovered) throw new NotFoundException('Patient not found');
+      if (!discovered) throw new NotFoundException('Spark not found');
       await lockDoctorOrganizationAnchors(manager, {
         doctorIds: [discovered.doctorId], organizationIds: [discovered.organizationId, organizationId],
       });
@@ -150,7 +150,7 @@ export class MembershipsService {
       const org = await orgRepo.findOne({ where: { id: organizationId } });
       if (!org) throw new NotFoundException('Organisation not found');
       if (!patient) {
-        throw new NotFoundException('Patient not found');
+        throw new NotFoundException('Spark not found');
       }
 
       if (patient.organizationId === organizationId) {
@@ -165,12 +165,12 @@ export class MembershipsService {
         }
         if (patient.organizationId != null) {
           throw new ForbiddenException(
-            'Patient already belongs to another organisation. Cross-organisation ownership changes require a super administrator.',
+            'Spark already belongs to another organisation. Cross-organisation ownership changes require a super administrator.',
           );
         }
         if (!patient.doctorId) {
           throw new BadRequestException(
-            'Unassigned patients cannot be ownership-repaired by hospital admins; complete DocID association first or use super admin',
+            'Unassigned Sparks cannot be ownership-repaired by hospital admins; complete DocID association first or use super admin',
           );
         }
         const membership = await membershipRepo.findOne({
@@ -719,12 +719,12 @@ export class MembershipsService {
         const assignments = await lockPatientRows(manager, discoveredAssignments.map((row) => row.userId));
         if (assignments.some((patient) => patient.organizationId == null)) {
           throw new ConflictException(
-            'Membership cannot be changed while this doctor has patients with ambiguous organization ownership',
+            'Membership cannot be changed while this doctor has Sparks with ambiguous organization ownership',
           );
         }
         if (assignments.some((patient) => patient.organizationId === organizationId)) {
           throw new ConflictException(
-            'Transfer all of this doctor\'s patients in this organisation before ending the membership',
+            'Transfer all of this doctor\'s Sparks in this organisation before ending the membership',
           );
         }
       }

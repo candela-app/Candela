@@ -27,8 +27,8 @@ export function axisTop(max: number): number {
 }
 
 export const PATIENTS_DETAIL: Detail<Day & { patients: number }> = {
-  label: 'Patients',
-  of: (day) => count(day.patients, 'patient'),
+  label: 'Sparks',
+  of: (day) => count(day.patients, 'Spark'),
 };
 
 /** Practice sessions per day, oldest first. */

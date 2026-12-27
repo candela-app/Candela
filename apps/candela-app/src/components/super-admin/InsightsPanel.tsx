@@ -18,7 +18,7 @@ export const insightsPath = () =>
 export function CareList({ care, hideEmpty = false }: { care: PlatformInsights['care']; hideEmpty?: boolean }) {
   const shown = CARE_REASONS.filter(({ value }) => !hideEmpty || care[value] > 0);
   if (shown.length === 0) {
-    return <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">No patients need attention right now.</p>;
+    return <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">No Sparks need attention right now.</p>;
   }
   return (
     <ul className="mt-3 divide-y divide-[var(--doc-border)]">
@@ -57,21 +57,21 @@ function Insights({ data }: { data: PlatformInsights }) {
     <>
       <div className={styles.overviewMetricsGrid}>
         <StatCard label="Sessions this week" value={data.sessions.now} note={comparedWithBefore(data.sessions)} icon={Activity} />
-        <StatCard label="Patients practising this week" value={data.patients.now} note={comparedWithBefore(data.patients)} icon={Users} />
-        <StatCard label="New patients this week" value={data.newPatients.now} note={comparedWithBefore(data.newPatients)} icon={UserPlus} />
+        <StatCard label="Sparks practising this week" value={data.patients.now} note={comparedWithBefore(data.patients)} icon={Users} />
+        <StatCard label="New Sparks this week" value={data.newPatients.now} note={comparedWithBefore(data.newPatients)} icon={UserPlus} />
         <StatCard label="Need attention" value={needCare} note="See who below" icon={HeartHandshake} />
       </div>
 
       <InsightCard
         title="Who to take care of"
-        description="Each patient is counted once, under the most urgent reason. Open one to see names and phone numbers."
+        description="Each Spark is counted once, under the most urgent reason. Open one to see names and phone numbers."
       >
         <CareList care={data.care} />
       </InsightCard>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <GameCards games={data.games} />
-        <InsightCard title="Where patients live" description="City from the patient’s profile, and how many practised in the last 30 days">
+        <InsightCard title="Where Sparks live" description="City from the Spark’s profile, and how many practised in the last 30 days">
           <BarChart
             series={[
               { label: 'Practised', color: NAVY },
@@ -82,7 +82,7 @@ function Insights({ data }: { data: PlatformInsights }) {
               label: place.name,
               values: [place.practising, place.patients - place.practising],
             }))}
-            empty="No patient has given a city yet."
+            empty="No Spark has given a city yet."
           />
           {otherPlaces + placeNotGiven > 0 ? (
             <p className="mt-4 border-t border-[var(--doc-border)] pt-3 text-[12px] text-[var(--doc-muted)]">
@@ -92,14 +92,14 @@ function Insights({ data }: { data: PlatformInsights }) {
             </p>
           ) : null}
         </InsightCard>
-        <InsightCard title="Age of patients" description="From the date of birth in their profile">
+        <InsightCard title="Age of Sparks" description="From the date of birth in their profile">
           <ColumnChart
-            series={[{ label: 'Patients', color: NAVY }]}
+            series={[{ label: 'Sparks', color: NAVY }]}
             columns={data.ages.map((age) => ({ id: age.label, label: age.label, short: age.label, values: [age.patients] }))}
           />
         </InsightCard>
       </div>
-      <InsightCard title="New patients each week" description="By the day they first opened their account">
+      <InsightCard title="New Sparks each week" description="By the day they first opened their account">
         <ColumnChart
           series={[
             { label: 'Invited', color: NAVY },
@@ -109,7 +109,7 @@ function Insights({ data }: { data: PlatformInsights }) {
             ...weekLabels(week.weekStart),
             values: [week.hospital, week.direct],
           }))}
-          empty="No patients joined in the last 8 weeks."
+          empty="No Sparks joined in the last 8 weeks."
         />
       </InsightCard>
       <PracticeTimesCard times={data} description="Sessions in the last 30 days. Useful for choosing when to call." />
@@ -120,7 +120,7 @@ function Insights({ data }: { data: PlatformInsights }) {
 export function InsightsPanel() {
   return (
     <>
-      <PageHeading title="Insights" description="What works, where patients are, and who may stop. Totals for all of Kandela." />
+      <PageHeading title="Insights" description="What works, where Sparks are, and who may stop. Totals for all of Kandela." />
       <Loaded<PlatformInsights> path={insightsPath()}>{(data) => <Insights data={data} />}</Loaded>
     </>
   );

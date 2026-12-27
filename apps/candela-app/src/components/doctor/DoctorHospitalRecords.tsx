@@ -13,11 +13,11 @@ export function DoctorHospitalRecords() {
     <>
       <PageHeading
         title="Hospital records"
-        description="Results measured on hospital equipment. Choose a patient to add or read results."
+        description="Results measured on hospital equipment. Choose a Spark to add or read results."
       />
       <Caseload>
         {({ patients }) => (
-          <SearchedPatients patients={patients} empty="You have no patients yet.">
+          <SearchedPatients patients={patients} empty="You have no Sparks yet.">
             {(shown) => (
               <ul className={`${styles.card} divide-y divide-[var(--doc-border)] px-3 sm:px-4`}>
                 {shown.map((patient) => (

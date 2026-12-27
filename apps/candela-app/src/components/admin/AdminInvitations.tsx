@@ -27,7 +27,7 @@ const listName = (row: HospitalInvitation) => withoutTitle(row.name);
 
 const COLUMNS: TableColumn<HospitalInvitation>[] = [
   { key: 'name', label: 'Name', value: listName },
-  { key: 'kind', label: 'Role', value: (row) => (row.kind === 'doctor' ? 'Doctor' : 'Patient') },
+  { key: 'kind', label: 'Role', value: (row) => (row.kind === 'doctor' ? 'Doctor' : 'Spark') },
   { key: 'doctor', label: 'Doctor', value: (row) => (row.doctorName ? doctorDisplayName(row.doctorName) : 'None') },
   { key: 'added', label: 'Added', kind: 'date', value: (row) => formatDate(row.createdAt), sort: (row) => Date.parse(row.createdAt) },
   {
@@ -48,7 +48,7 @@ const HIDDEN: Record<string, string> = {
 export function AdminInvitations() {
   return (
     <>
-      <PageHeading title="Invitations" description="Doctors and patients who have not opened their account yet." />
+      <PageHeading title="Invitations" description="Doctors and Sparks who have not opened their account yet." />
       <Loaded<HospitalInvitation[]> path="/api/admin/invitations">
         {(rows, reload) =>
           rows.length === 0 ? (
@@ -97,7 +97,7 @@ function InvitationTable({ rows, onSent }: { rows: HospitalInvitation[]; onSent:
         options={[
           { value: 'all', label: 'All', count: rows.length },
           { value: 'doctor', label: 'Doctors', count: inKind('doctor').length },
-          { value: 'patient', label: 'Patients', count: inKind('patient').length },
+          { value: 'patient', label: 'Sparks', count: inKind('patient').length },
         ]}
       />
       {table.all.length === 0 ? (
@@ -139,7 +139,7 @@ function InvitationTable({ rows, onSent }: { rows: HospitalInvitation[]; onSent:
                           <p className="font-semibold">{row.kind === 'doctor' ? doctorDisplayName(row.name) : row.name}</p>
                           <p className="break-all text-[12px] text-[var(--doc-muted)]">{row.email}</p>
                         </td>
-                        <td className={`px-4 py-3 ${HIDDEN.kind}`}>{row.kind === 'doctor' ? 'Doctor' : 'Patient'}</td>
+                        <td className={`px-4 py-3 ${HIDDEN.kind}`}>{row.kind === 'doctor' ? 'Doctor' : 'Spark'}</td>
                         <td className={`px-4 py-3 ${HIDDEN.doctor}`}>{row.doctorName ? doctorDisplayName(row.doctorName) : '—'}</td>
                         <td className={`whitespace-nowrap px-4 py-3 ${HIDDEN.added}`}>{formatDate(row.createdAt)}</td>
                         <td className="px-4 py-3">
