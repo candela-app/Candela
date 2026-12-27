@@ -35,9 +35,9 @@ export function MyPlan({
   return (
     <PatientPageFrame title="My plan" description={description}>
       {games.length > 0 ? (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-4 max-sm:gap-3 md:grid-cols-2">
           {games.map((game) => (
-            <li key={game.uiId} className={`${styles.card} flex flex-col p-5`}>
+            <li key={game.uiId} className={`${styles.card} flex flex-col p-5 max-sm:p-4`}>
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden

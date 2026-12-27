@@ -58,11 +58,11 @@ function DetailRow({
   valueClassName?: string;
 }) {
   return (
-    <div className="flex flex-col gap-[4px] py-[8px] sm:flex-row sm:items-start sm:justify-between sm:gap-[13px]">
+    <div className="flex items-start justify-between gap-[13px] py-[8px]">
       <dt className="shrink-0 text-[13px] text-shell-muted">{label}</dt>
-      <dd className="flex min-w-0 items-center justify-start gap-[8px] sm:max-w-[70%] sm:justify-end">
+      <dd className="flex min-w-0 items-center max-w-[70%] justify-end max-sm:max-w-none gap-[8px]">
         <span
-          className={`min-w-0 break-words text-[13px] font-semibold leading-[21px] text-gray-950 sm:text-right ${valueClassName}`}
+          className={`min-w-0 break-words text-[13px] font-semibold leading-[21px] text-right text-gray-950 ${valueClassName}`}
         >
           {value}
         </span>
@@ -82,8 +82,8 @@ function InfoGroup({
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
-      <h3 className="flex items-center justify-center gap-[8px] text-center text-[13px] font-semibold uppercase text-gray-400">
+    <div className="min-w-0 rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)] max-sm:p-4 max-sm:shadow-none">
+      <h3 className="flex items-center justify-center max-sm:justify-start gap-[8px] text-center text-[13px] font-semibold uppercase text-gray-400">
         <span className="inline-flex size-[14px] shrink-0 items-center justify-center text-shell-muted" aria-hidden>
           {icon}
         </span>
@@ -162,10 +162,10 @@ function SummaryStatCard({ label, value, hint, index, onClick }: IdentitySummary
             {label}
           </span>
         </p>
-        <p className="mt-[8px] truncate text-[13px] leading-[21px] text-shell-muted">{hint}</p>
+        <p className="mt-[8px] truncate text-[13px] leading-[21px] text-shell-muted max-sm:hidden">{hint}</p>
       </div>
       <div className="flex shrink-0 items-center gap-[8px]">
-        <p className="whitespace-nowrap text-[34px] font-semibold leading-none tabular-nums text-shell-text">
+        <p className="whitespace-nowrap text-[34px] font-semibold leading-none max-sm:text-[20px] tabular-nums text-shell-text">
           {value}
         </p>
         {onClick ? (
@@ -176,7 +176,7 @@ function SummaryStatCard({ label, value, hint, index, onClick }: IdentitySummary
   );
 
   const layout =
-    'flex h-full w-full items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]';
+    'flex h-full w-full items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)] max-sm:flex-col-reverse max-sm:items-start max-sm:justify-end max-sm:gap-0.5 max-sm:rounded-none max-sm:border-0 max-sm:p-0 max-sm:shadow-none';
 
   if (onClick) {
     return (
@@ -237,7 +237,7 @@ function PhotoBlock({
           <div className="flex size-[55px] items-center justify-center rounded-full bg-white text-[21px] font-semibold text-shell-muted shadow-sm">
             {initial}
           </div>
-          <UserIcon className="absolute bottom-[13px] right-[13px] size-[21px] opacity-40" />
+          <UserIcon className="absolute bottom-[13px] right-[13px] size-[21px] opacity-40 max-sm:hidden" />
         </div>
       )}
     </div>
@@ -332,27 +332,27 @@ export function DoctorPatientIdentityPanel({
   return (
     <div className="space-y-[21px]" aria-busy={loading}>
       {/* Hero: photo + identity | KPIs */}
-      <section className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]">
-        <div className="flex flex-col gap-[21px] lg:flex-row lg:items-stretch lg:justify-between">
-          <div className="flex min-w-0 flex-col gap-[21px] sm:flex-row sm:items-start">
+      <section className="rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)] max-sm:p-4 max-sm:shadow-none">
+        <div className="flex flex-col gap-[21px] max-sm:gap-4 lg:flex-row lg:items-stretch lg:justify-between">
+          <div className="flex min-w-0 items-start gap-[21px] max-sm:gap-[13px]">
             <PhotoBlock
               loading={loading}
               photoUrl={photoUrl}
               photoLoaded={photoLoaded}
               onPhotoLoad={() => setPhotoLoaded(true)}
               initial={initial}
-              className="mx-auto h-[330px] w-full max-w-none shrink-0 sm:mx-0 sm:aspect-[2/3] sm:h-auto sm:w-[220px] sm:max-w-[220px]"
+              className="size-[76px] shrink-0 sm:aspect-[2/3] sm:h-auto sm:w-[220px] sm:max-w-[220px]"
             />
 
-            <div className="min-w-0 flex-1 space-y-[13px] text-center sm:text-left">
-              <div className="inline-flex max-w-full items-center gap-[8px] rounded-[8px] border border-brand-border bg-brand-soft px-[13px] py-[8px]">
+            <div className="min-w-0 flex-1 space-y-[13px] max-sm:space-y-2.5">
+              <div className="inline-flex max-w-full items-center gap-[8px] rounded-[8px] border border-brand-border bg-brand-soft px-[13px] py-[8px] max-sm:py-1">
                 <span className="truncate text-[13px] font-semibold text-brand">
                   Spark ID <span className="font-mono">{code}</span>
                 </span>
                 <CopyButton text={code} label="Spark ID" iconSize={13} />
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-[8px] sm:justify-start">
+              <div className="flex flex-wrap items-center gap-[8px] max-sm:gap-1.5">
                 {loading ? (
                   <>
                     <SkeletonBar className="h-[24px] w-[72px] rounded-full" />
@@ -398,7 +398,7 @@ export function DoctorPatientIdentityPanel({
           </div>
 
           {stats.length > 0 ? (
-            <div className="mx-auto grid w-full min-w-0 max-w-[377px] grid-cols-1 grid-rows-3 items-stretch gap-[21px] sm:mx-0 lg:w-[377px] lg:shrink-0">
+            <div className="mx-auto grid w-full min-w-0 max-w-[377px] grid-cols-1 grid-rows-3 items-stretch gap-[21px] max-sm:max-w-none max-sm:grid-cols-3 max-sm:grid-rows-1 max-sm:gap-3 max-sm:border-t max-sm:border-shell-border max-sm:pt-3.5 sm:mx-0 lg:w-[377px] lg:shrink-0">
               {stats.map((stat) => (
                 <SummaryStatCard key={stat.label} {...stat} />
               ))}
@@ -417,11 +417,11 @@ export function DoctorPatientIdentityPanel({
         ) : null}
 
         {loading || !profile ? (
-          <div className="grid grid-cols-1 gap-[21px] sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+          <div className="grid grid-cols-1 gap-[21px] max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
             {Array.from({ length: 3 }).map((_, group) => (
               <div
                 key={group}
-                className="min-w-0 space-y-[8px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)]"
+                className="min-w-0 space-y-[8px] rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_13px_34px_-13px_rgba(15,23,42,0.45)] max-sm:p-4 max-sm:shadow-none"
               >
                 <SkeletonBar className="h-[13px] w-[89px]" />
                 {Array.from({ length: 4 }).map((__, i) => (
@@ -434,7 +434,7 @@ export function DoctorPatientIdentityPanel({
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-[21px] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[21px] max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <InfoGroup title="Reach them" icon={<MailIcon className="size-full" />}>
               <DetailRow
                 label="Email"

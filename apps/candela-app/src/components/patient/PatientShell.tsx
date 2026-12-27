@@ -110,10 +110,16 @@ export function PatientShell({
               ],
             },
           ]}
+          phoneTabs={[
+            { id: 'home', label: 'Home' },
+            { id: 'plan', label: 'My plan' },
+            { id: 'analytics', label: 'Progress' },
+          ]}
           onSignOut={onSignOut}
           expanded={expanded}
           onToggleExpanded={toggleExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
         <div ref={scrollRef} onScroll={onScroll} className={`${styles.mainColumn} ${SCROLL}`}>

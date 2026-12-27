@@ -186,7 +186,7 @@ export function AccountsPanel() {
       ) : (
         <>
           <div className={`${styles.card} overflow-x-auto`}>
-            <table className="w-full min-w-[760px] text-left text-[13px]">
+            <table className={`w-full sm:min-w-[760px] text-left text-[13px] ${styles.phoneRows}`}>
               <thead className={TABLE_HEAD}>
                 <tr>
                   {['Person', 'Role', 'Signs in with', 'Last used'].map((title) => (
@@ -206,11 +206,11 @@ export function AccountsPanel() {
                       <p className="font-semibold">{account.name}</p>
                       <p className="break-all text-[12px] text-[var(--doc-muted)]">{account.email}</p>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5">{ROLES[account.role]}</td>
-                    <td className="whitespace-nowrap px-5 py-3.5">
+                    <td data-label="Role" className="whitespace-nowrap px-5 py-3.5">{ROLES[account.role]}</td>
+                    <td data-label="Signs in with" className="whitespace-nowrap px-5 py-3.5">
                       {account.invitationPending ? <Badge tone="warning">Invitation not accepted</Badge> : signInMethod(account)}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-[var(--doc-muted)]">
+                    <td data-label="Last used" className="whitespace-nowrap px-5 py-3.5 text-[var(--doc-muted)]">
                       {account.lastSeenAt ? formatDate(account.lastSeenAt) : 'Never'}
                     </td>
                     <td className="px-5 py-3.5 text-right">

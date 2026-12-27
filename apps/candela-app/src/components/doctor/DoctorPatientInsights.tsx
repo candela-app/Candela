@@ -25,7 +25,7 @@ import { Loaded } from '@/components/super-admin/Loaded';
 import { StatCard } from '@/components/super-admin/StatCard';
 import { patientGamePath, patientPath } from './CaseloadUi';
 import styles from './DoctorDashboard.module.css';
-import { ColourKey, FOCUS, SessionChart, Sparkline, VERDICTS, VerdictPill, beforeAndNow, percent, plural, seconds } from './ProgressCharts';
+import { ColourKey, DotsNote, FOCUS, SessionChart, Sparkline, VERDICTS, VerdictPill, beforeAndNow, percent, plural, seconds } from './ProgressCharts';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const ROWS_SHOWN = 6;
@@ -89,7 +89,7 @@ function Insights({ data, patientId }: { data: PatientInsights; patientId: strin
   };
   return (
     <>
-      <section className={`${styles.card} p-5 sm:p-6`}>
+      <section className={`${styles.card} p-4 sm:p-6`}>
         <div className={`grid gap-x-10 gap-y-5 ${data.checks.length > 0 ? 'lg:grid-cols-2' : ''}`}>
           <div>
             <h3 className="text-[16px] font-semibold">In short</h3>
@@ -398,7 +398,7 @@ function ProgressDetail({
 }) {
   const hasTime = row.points.some((point) => point.timeSec != null);
   return (
-    <div className="mb-4 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-4 sm:p-5">
+    <div className="mb-4 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-4 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 sm:p-5">
       <p className="text-pretty text-[13px] leading-[20px]">{help}</p>
       {row.changedSettings.length > 0 ? (
         <ul className="mt-1 text-[13px] leading-[20px]">
@@ -433,7 +433,7 @@ function ProgressDetail({
         better="lower"
       />
       <p className="mt-3 text-pretty text-[12px] leading-[18px] text-[var(--doc-muted)]">
-        Pale dots are single sessions. The line joins the average of each day with practice.
+        <DotsNote />
         {row.points.some((point) => point.earlier) ? ' Hollow dots use the earlier scoring and are not in the averages.' : ''}
       </p>
       <details className="mt-3 text-[13px]">

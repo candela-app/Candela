@@ -134,7 +134,7 @@ Not every area is green on purpose: green under a falling result would look like
 - **Title line:** measure, result in words, and "Higher is better", "Lower is better" or "Shorter is better".
 - **Above the two halves:** "Period before: average …" and "This period: average …".
 - **Background:** the darker left part is the period before.
-- **Dots and line:** pale dots are single sessions. The line joins the average of each day with practice.
+- **Dots and line:** pale dots are single sessions. The line joins the average of each day with practice. On phones, single sessions are hidden and days close together share one dot.
 - **Hollow dots:** sessions with the earlier scoring. They have their own pale line, no coloured area, and are not in the averages.
 - **Pointing at a dot** (or reaching it with the keyboard) shows the day, the value and the number of sessions.
 

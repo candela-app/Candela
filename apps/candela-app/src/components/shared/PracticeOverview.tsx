@@ -36,7 +36,7 @@ import {
   type StoredGameSessionRecord,
 } from '@/lib/api';
 
-const CARD = 'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+const CARD = 'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none';
 const CHEVRON =
   'mt-[8px] size-4 shrink-0 text-shell-muted transition-transform duration-300 ease-out motion-reduce:transition-none';
 

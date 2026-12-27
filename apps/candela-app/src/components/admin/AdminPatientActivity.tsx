@@ -82,7 +82,7 @@ function Activity({ rows }: { rows: HospitalPatientActivity[] }) {
   const count = (status: PracticeStatus) => rows.filter((row) => practiceStatus(row, today()) === status).length;
   return (
     <>
-      <section className={`${styles.card} p-5 sm:p-6`}>
+      <section className={`${styles.card} p-4 sm:p-6`}>
         <h2 className="text-[16px] font-semibold">Practice now</h2>
         <PracticeStatusRing counts={PRACTICE_STATUSES.map(count)} />
       </section>

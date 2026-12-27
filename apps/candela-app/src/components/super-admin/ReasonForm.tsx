@@ -36,7 +36,7 @@ export function ReasonForm({
   }
 
   return (
-    <form onSubmit={submit} className={`${styles.card} max-w-[560px] p-5 sm:p-6`}>
+    <form onSubmit={submit} className={`${styles.card} max-w-[560px] p-4 sm:p-6`}>
       <h2 className="text-[16px] font-semibold">{title}</h2>
       <p className="mt-1 text-pretty text-[13px] leading-[21px] text-[var(--doc-muted)]">{description}</p>
       <div className="mt-4 flex flex-wrap gap-2">

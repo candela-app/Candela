@@ -444,7 +444,7 @@ function DoctorDashboard() {
                 )}
 
                 {listTab === 'patients' && (
-                  <section className={`${styles.card} p-5 sm:p-6`}>
+                  <section className={`${styles.card} p-4 sm:p-6`}>
                     {patientsError ? (
                       <div className="rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
                         <p className="text-[13px] font-medium text-[var(--doc-error-text)]">
@@ -526,12 +526,12 @@ function DoctorDashboard() {
                           </div>
                         ) : (
                           <AlphabetList names={filteredPatients.map((patient) => patient.name)}>
-                          <ul className="grid grid-cols-1 gap-[10px] sm:grid-cols-2">
+                          <ul className="grid grid-cols-1 gap-[10px] max-sm:gap-0 max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:grid-cols-2">
                             {filteredPatients.map((patient) => (
                               <li key={patient.id} {...letterRow(patient.name)} className="min-w-0 rounded-xl">
                                 <Link
                                   href={`/doctor/patients/${patient.id}`}
-                                  className="group flex min-w-0 items-center gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] font-semibold text-[var(--doc-text)] transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
+                                  className="group flex min-w-0 items-center gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-[13px] py-[13px] text-[13px] font-semibold text-[var(--doc-text)] transition max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)]"
                                 >
                                   <span
                                     aria-hidden
@@ -634,7 +634,7 @@ function TransferQueue({
   onSettle: (id: string, accept: boolean) => void;
 }) {
   return (
-    <section className={`${styles.card} space-y-[21px] p-5 sm:p-6`}>
+    <section className={`${styles.card} space-y-[21px] p-4 sm:p-6`}>
       <div>
         <h2 className="text-balance text-[18px] font-semibold text-[var(--doc-text)]">
           Incoming requests
@@ -643,11 +643,11 @@ function TransferQueue({
           Confirm or reject attach requests for your DocID.
         </p>
       </div>
-      <ul className="space-y-[8px]">
+      <ul className="max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:space-y-[8px]">
         {incoming.map((request) => (
           <li
             key={request.id}
-            className="flex flex-col gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-[13px] sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-[13px] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold text-[var(--doc-text)]">

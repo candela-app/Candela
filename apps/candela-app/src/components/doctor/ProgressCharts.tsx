@@ -8,7 +8,7 @@ import {
   type MeasureChange,
 } from '@candela/shared';
 import { ArrowDownRight, ArrowUpDown, ArrowUpRight, Equal, Hourglass, Settings2, type LucideIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { NAVY, Tip } from '@/components/super-admin/Charts';
 
 export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]';
@@ -92,10 +92,10 @@ function AreaGradient({ id, change, height }: { id: string; change: MeasureChang
   );
 }
 
-/** What the colours under the lines mean. */
+/** What the colours under the lines mean. Not on phones, where each chart already names its own colour. */
 export function ColourKey({ className = '' }: { className?: string }) {
   return (
-    <ul aria-label="Colours under the lines" className={`flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--doc-muted)] ${className}`}>
+    <ul aria-label="Colours under the lines" className={`flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--doc-muted)] max-sm:hidden ${className}`}>
       {[
         { area: AREAS.better, word: 'Better' },
         { area: AREAS.same, word: 'About the same' },
@@ -150,8 +150,78 @@ function dayAverages(points: readonly ChartPoint[]): DayPoint[] {
   }));
 }
 
+const PHONE = '(max-width: 639px)';
+
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia(PHONE);
+      query.addEventListener('change', changed);
+      return () => query.removeEventListener('change', changed);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
+
+/** One dot on a chart: one day, or on a phone a few days next to each other. */
+interface Dot extends DayPoint {
+  label: string;
+  /** Where it stands on the time axis, in milliseconds. */
+  at: number;
+}
+
+const middleOf = (day: string) => Date.parse(day) + DAY_MS / 2;
+const dayDots = (points: DayPoint[]): Dot[] =>
+  points.map((point) => ({ ...point, label: insightDayLabel(point.day), at: middleOf(point.day) }));
+
+/** The width of the chart on a small phone, and the room one dot needs. */
+const PHONE_PLOT = 270;
+const PHONE_DOT = 14;
+
+/** Joins days until the dots no longer touch. The two periods are never joined with each other. */
+function phoneDots(points: DayPoint[], period: ChartPeriod): Dot[] {
+  const start = Date.parse(period.previousFrom);
+  const split = Date.parse(period.from);
+  const end = Date.parse(period.to) + DAY_MS;
+  const step = Math.ceil((PHONE_DOT * (end - start)) / DAY_MS / PHONE_PLOT) * DAY_MS;
+  if (step <= DAY_MS) return dayDots(points);
+  const groups = new Map<string, { at: number; days: DayPoint[] }>();
+  for (const point of points) {
+    const now = Date.parse(point.day) >= split;
+    // Counted back from the end of the period, so that the newest dot always covers full days.
+    const last = now ? end : split;
+    const index = Math.floor((last - middleOf(point.day)) / step);
+    const from = Math.max(now ? split : start, last - (index + 1) * step);
+    const key = `${now}|${index}|${point.earlier}`;
+    const group = groups.get(key) ?? { at: (from + last - index * step) / 2, days: [] };
+    group.days.push(point);
+    groups.set(key, group);
+  }
+  return Array.from(groups.values(), ({ at, days }) => {
+    const sorted = days.slice().sort((a, b) => a.day.localeCompare(b.day));
+    const [first, last] = [sorted[0], sorted[sorted.length - 1]];
+    const sessions = days.reduce((sum, point) => sum + point.sessions, 0);
+    return {
+      day: first.day,
+      earlier: first.earlier,
+      sessions,
+      value: days.reduce((sum, point) => sum + point.value * point.sessions, 0) / sessions,
+      label: first === last ? insightDayLabel(first.day) : `${insightDayLabel(first.day)} to ${insightDayLabel(last.day)}`,
+      at,
+    };
+  }).sort((a, b) => a.at - b.at);
+}
+
+/** What the dots on a `SessionChart` are. */
+export function DotsNote() {
+  return usePhone()
+    ? 'Each dot is the average of a day with practice. In a long period, days next to each other share one dot.'
+    : 'Pale dots are single sessions. The line joins the average of each day with practice.';
+}
+
 /** Two lines when the scoring was corrected in between, because those scores cannot be joined. */
-const linesOf = (points: DayPoint[]) =>
+const linesOf = <T extends DayPoint>(points: T[]) =>
   [points.filter((point) => point.earlier), points.filter((point) => !point.earlier)].filter((line) => line.length > 1);
 
 export function Sparkline({ progress }: { progress: InsightProgress }) {
@@ -235,13 +305,15 @@ export function SessionChart({
   better: 'higher' | 'lower' | null;
 }) {
   const gradient = useGradientId();
+  const phone = usePhone();
   const points = all.filter((point): point is ChartPoint & { value: number } => point.value != null);
   if (points.length === 0) return null;
-  const averages = dayAverages(points);
+  const averages = phone ? phoneDots(dayAverages(points), period) : dayDots(dayAverages(points));
   const top = full ? 100 : niceTop(Math.max(unit === '%' ? 10 : 0, ...points.map((point) => point.value)));
   const start = Date.parse(period.previousFrom);
   const total = Date.parse(period.to) - start + DAY_MS;
-  const x = (day: string) => ((Date.parse(day) - start + DAY_MS / 2) / total) * 100;
+  const xAt = (at: number) => ((at - start) / total) * 100;
+  const x = (day: string) => xAt(middleOf(day));
   const y = (value: number) => 100 - (Math.min(value, top) / top) * 100;
   const divider = ((Date.parse(period.from) - start) / total) * 100;
   const change = better ? changeIn(verdict, { before, now, unit, better }) : null;
@@ -309,7 +381,7 @@ export function SessionChart({
               <span
                 key={`${point.at}|${index}`}
                 aria-hidden
-                className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="absolute size-1.5 max-sm:hidden -translate-x-1/2 -translate-y-1/2 rounded-full"
                 style={{
                   left: `${x(point.day)}%`,
                   top: `${y(point.value)}%`,
@@ -326,14 +398,14 @@ export function SessionChart({
                 .map((line) => (
                   <polygon
                     key={line[0].day}
-                    points={`${x(line[0].day)},100 ${line.map((point) => `${x(point.day)},${y(point.value)}`).join(' ')} ${x(line[line.length - 1].day)},100`}
+                    points={`${xAt(line[0].at)},100 ${line.map((point) => `${xAt(point.at)},${y(point.value)}`).join(' ')} ${xAt(line[line.length - 1].at)},100`}
                     fill={`url(#${gradient})`}
                   />
                 ))}
               {linesOf(averages).map((line) => (
                 <polyline
                   key={line[0].day}
-                  points={line.map((point) => `${x(point.day)},${y(point.value)}`).join(' ')}
+                  points={line.map((point) => `${xAt(point.at)},${y(point.value)}`).join(' ')}
                   fill="none"
                   stroke={line[0].earlier ? '#9db0cc' : NAVY}
                   strokeWidth="2"
@@ -353,18 +425,18 @@ export function SessionChart({
                   key={`${point.day}|${point.earlier}`}
                   tabIndex={0}
                   role="img"
-                  aria-label={`${insightDayLabel(point.day)}: ${lines.join(', ')}`}
-                  className={`group absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:z-10 ${FOCUS}`}
-                  style={{ left: `${x(point.day)}%`, top: `${y(point.value)}%` }}
+                  aria-label={`${point.label}: ${lines.join(', ')}`}
+                  className={`group absolute flex size-5 max-sm:w-3.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:z-10 ${FOCUS}`}
+                  style={{ left: `${xAt(point.at)}%`, top: `${y(point.value)}%` }}
                 >
                   <span
                     className="size-2 rounded-full ring-2 ring-white"
                     style={point.earlier ? { background: '#ffffff', border: '1.5px solid #56719c' } : { background: NAVY }}
                   />
                   <Tip
-                    title={insightDayLabel(point.day)}
+                    title={point.label}
                     lines={lines}
-                    className={`bottom-full ${x(point.day) < 50 ? 'left-1/2' : 'right-1/2'}`}
+                    className={`bottom-full ${xAt(point.at) < 50 ? 'left-1/2' : 'right-1/2'}`}
                   />
                 </span>
               );

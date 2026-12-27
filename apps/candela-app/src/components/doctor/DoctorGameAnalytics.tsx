@@ -32,6 +32,7 @@ import {
   VerdictPill,
   beforeAndNow,
   ColourKey,
+  DotsNote,
   percent,
   plural,
   seconds,
@@ -43,7 +44,7 @@ const SESSIONS_SHOWN = 10;
 /** With more days than this, the lines on the chart would hide the results. */
 const MARKS_SHOWN = 6;
 const MUTED = 'text-[13px] leading-[20px] text-[var(--doc-muted)]';
-const CARD = `${styles.card} min-w-0 p-5 sm:p-6`;
+const CARD = `${styles.card} min-w-0 p-4 sm:p-6`;
 const PRESETS = ['7d', '30d', '90d'] as const;
 
 /** What a link asked to show. Anything unknown is ignored, so the page opens as usual. */
@@ -289,7 +290,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
               </p>
             </div>
             <div className="shrink-0 xl:text-right">
-              <dl className="flex flex-wrap gap-x-10 gap-y-4 xl:justify-end">
+              <dl className="flex flex-wrap gap-x-10 gap-y-4 max-sm:gap-x-6 xl:justify-end">
                 <Figure label={level.accuracyLabel} value={beforeAndNow(percent(level.before.accuracy), percent(level.now.accuracy))} />
                 {level.points.some((point) => point.timeSec != null) ? (
                   <Figure label={level.timeLabel} value={beforeAndNow(seconds(level.before.timeSec), seconds(level.now.timeSec))} />
@@ -344,7 +345,9 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
           <details className="mt-4 text-[13px]">
             <summary className={`w-fit cursor-pointer font-semibold text-[var(--doc-primary)] ${FOCUS}`}>How to read this</summary>
             <ul className={`mt-2 max-w-[72ch] list-disc space-y-1 pl-5 ${MUTED}`}>
-              <li>Pale dots are single sessions. The line joins the average of each day with practice.</li>
+              <li>
+                <DotsNote />
+              </li>
               <li>Green under the line: better than before, or about the same. Gold: worse. Grey: not compared.</li>
               <li>The darker part on the left is the period before.</li>
               <li>
@@ -359,14 +362,14 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
 
       {level.measures.length > 0 ? (
         <details className={`${styles.card} group/more min-w-0`}>
-          <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 rounded-[inherit] px-5 py-4 sm:px-6 ${FOCUS}`}>
+          <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 rounded-[inherit] px-4 py-4 sm:px-6 ${FOCUS}`}>
             <span>
               <span className="block text-[16px] font-semibold">More measures</span>
               <span className={MUTED}>{level.measures.map((measure) => measure.label).join(', ')}</span>
             </span>
             <ChevronDown aria-hidden className="size-[18px] shrink-0 text-[var(--doc-muted)] transition-transform group-open/more:rotate-180" />
           </summary>
-          <div className="grid gap-x-10 gap-y-6 px-5 pb-6 sm:px-6 lg:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-6 px-4 pb-6 sm:px-6 lg:grid-cols-2">
             {level.measures.map((measure) => (
               <Measure key={measure.id} verdict={level.verdict} measure={measure} points={values((index) => measure.values[index])} data={data} />
             ))}
@@ -383,7 +386,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-[13px] text-[var(--doc-muted)]">{label}</dt>
-      <dd className="text-[24px] font-semibold leading-tight tabular-nums">{value}</dd>
+      <dd className="text-[24px] font-semibold leading-tight tabular-nums max-sm:text-[20px]">{value}</dd>
     </div>
   );
 }

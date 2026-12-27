@@ -163,7 +163,7 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
 
   return (
     <form onSubmit={onSave} className="flex flex-col gap-[18px] lg:gap-[22px]">
-      <section className={`${styles.card} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5 sm:p-6`}>
+      <section className={`${styles.card} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 sm:p-6`}>
         <div className="min-w-0 max-w-[640px]">
           <h2 className="text-[16px] font-semibold">
             Organisation code: <span className="tracking-wider">{profile.code}</span>
@@ -232,7 +232,7 @@ export function OrganizationProfileForm({ organizationId }: { organizationId?: s
         </div>
       </section>
 
-      <section className={`${styles.card} p-5 sm:p-6`}>
+      <section className={`${styles.card} p-4 sm:p-6`}>
         <h2 className="text-[16px] font-semibold">Details</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <FloatingLabelInput

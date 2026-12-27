@@ -20,7 +20,7 @@ import { useAuth } from '@/lib/auth-context';
 import { CameraIcon, TrashIcon } from '@/components/icons/VectorIcons';
 
 const CARD =
-  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)]';
+  'rounded-[13px] border border-shell-border bg-white p-[21px] shadow-[0_12px_32px_-14px_rgba(15,23,42,0.35)] max-sm:p-4 max-sm:shadow-none';
 const LABEL = 'mb-[8px] block text-[13px] font-semibold text-shell-muted';
 const FIELD =
   'w-full min-h-[55px] rounded-[13px] border border-shell-border bg-white px-[13px] py-[13px] text-[13px] font-semibold text-shell-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60';

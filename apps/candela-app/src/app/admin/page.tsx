@@ -475,6 +475,7 @@ function AdminDashboard() {
           expanded={navExpanded}
           onToggleExpanded={toggleNavExpanded}
           mobileOpen={navOpen}
+          onOpenMobile={() => setNavOpen(true)}
           onCloseMobile={() => setNavOpen(false)}
         />
 
