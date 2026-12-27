@@ -210,7 +210,7 @@ export function EntryForm({ patientName, sheetName, fields, entry, history, next
       )}
 
       <div>
-        <label className={styles.label} htmlFor={`${uid}-notes`}>Notes (optional, not shown to the patient)</label>
+        <label className={styles.label} htmlFor={`${uid}-notes`}>Notes (optional, not shown to the Spark)</label>
         <textarea id={`${uid}-notes`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} className={styles.input} />
       </div>
 

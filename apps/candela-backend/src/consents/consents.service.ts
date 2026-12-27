@@ -48,7 +48,7 @@ export class ConsentsService {
       throw new BadRequestException('Choose who is agreeing.');
     }
     const patient = user.role === 'patient' ? await this.patients.findOne({ where: { userId: user.id } }) : null;
-    if (patient && !patient.dateOfBirth) throw new BadRequestException('Add the patient’s date of birth first.');
+    if (patient && !patient.dateOfBirth) throw new BadRequestException('Add the Spark’s date of birth first.');
     const under18 = isUnder18(patient);
     if (under18 && dto.givenBy === 'self') {
       throw new BadRequestException(

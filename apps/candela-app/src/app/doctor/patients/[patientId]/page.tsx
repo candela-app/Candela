@@ -18,7 +18,8 @@ import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Skeleton } from '@/components/common/Skeleton';
 import { DoctorPatientPrescribe } from '@/components/doctor/DoctorPatientPrescribe';
-import { DoctorPatientAnalytics } from '@/components/doctor/DoctorPatientAnalytics';
+import { DoctorGameAnalytics } from '@/components/doctor/DoctorGameAnalytics';
+import { DoctorPatientInsights } from '@/components/doctor/DoctorPatientInsights';
 import { DoctorPatientSessions } from '@/components/doctor/DoctorPatientSessions';
 import { DoctorPatientAssignments } from '@/components/doctor/DoctorPatientAssignments';
 import { PatientRecords } from '@/components/records/PatientRecords';
@@ -32,13 +33,15 @@ import {
   SlidersIcon,
   VerifiedBadgeIcon,
 } from '@/components/icons/VectorIcons';
+import { Lightbulb } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-type WorkspacePane = 'overview' | 'analytics' | 'sessions' | 'prescription' | 'invitation' | 'devices';
+type WorkspacePane = 'overview' | 'analytics' | 'insights' | 'sessions' | 'prescription' | 'invitation' | 'devices';
 
 function workspaceFromSearch(view: string | null): WorkspacePane {
   if (view === 'analytics') return 'analytics';
+  if (view === 'insights') return 'insights';
   if (view === 'sessions') return 'sessions';
   if (view === 'prescription') return 'prescription';
   if (view === 'invitation') return 'invitation';
@@ -178,7 +181,7 @@ function DoctorPatientProfile() {
 
   const load = useCallback(async () => {
     if (!patientId) {
-      throw new ApiError(404, 'Patient not found');
+      throw new ApiError(404, 'Spark not found');
     }
     const token = ++loadToken.current;
     setError('');
@@ -237,7 +240,7 @@ function DoctorPatientProfile() {
       setIdentityProfile(null);
       setPractice(null);
       setPracticeFailed(false);
-      setError(err instanceof ApiError ? err.message : 'Failed to load patient');
+      setError(err instanceof ApiError ? err.message : 'Failed to load Spark');
       setDataLoading(false);
       setPracticeLoading(false);
       setIdentityLoading(false);
@@ -394,9 +397,9 @@ function DoctorPatientProfile() {
       <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 pb-[34px] pt-[5px] lg:px-6">
         {!patient && (
           <section className={`rounded-[13px] border border-shell-border bg-white p-[21px] text-center ${PAGE_SHADOW}`}>
-            <h1 className="text-[21px] font-semibold text-shell-text">Patient not found</h1>
+            <h1 className="text-[21px] font-semibold text-shell-text">Spark not found</h1>
             <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
-              {error || 'This patient is not on your list.'}
+              {error || 'This Spark is not on your list.'}
             </p>
           </section>
         )}
@@ -471,6 +474,7 @@ function PatientWorkspace({
   onToggleLevel: (moduleId: TherapyModuleId, levelId: string, enabled: boolean) => void;
   onSetGamesPerDay: (gamesPerDay: number) => void;
 }) {
+  const analyticsStart = useSearchParams();
   const [prescriptionView, setPrescriptionView] = useState<'prescribe' | 'history'>('prescribe');
 
   const workspaceActions = (
@@ -482,6 +486,12 @@ function PatientWorkspace({
             label: 'Analytics',
             icon: AnalyticsIcon,
             title: 'Session analytics',
+          },
+          {
+            id: 'insights' as const,
+            label: 'Insights',
+            icon: Lightbulb,
+            title: 'Practice habits and progress',
           },
           {
             id: 'sessions' as const,
@@ -602,10 +612,18 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'analytics' ? (
-          <div className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
-            <DoctorPatientAnalytics patientId={patient.id} patientName={patient.name} />
-          </div>
+          <DoctorGameAnalytics
+            key={analyticsStart.toString()}
+            patientId={patient.id}
+            start={{
+              gameId: analyticsStart.get('game'),
+              levelId: analyticsStart.get('level'),
+              days: analyticsStart.get('days'),
+            }}
+          />
         ) : null}
+
+        {workspace === 'insights' ? <DoctorPatientInsights patientId={patient.id} /> : null}
 
         {workspace === 'sessions' ? (
           <DoctorPatientSessions patientId={patient.id} patientName={patient.name} />
@@ -674,7 +692,7 @@ function PatientWorkspace({
             <div>
               <h2 className="text-[21px] font-semibold text-shell-text">Invitation</h2>
               <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
-                Resend only works before the patient activates their account. They set their own
+                Resend only works before the Spark activates their account. They set their own
                 password from the email link.
               </p>
             </div>

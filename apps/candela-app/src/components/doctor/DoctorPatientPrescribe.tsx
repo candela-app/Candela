@@ -47,7 +47,7 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
         <span className="min-w-0">
           <span className="block text-[13px] font-semibold text-shell-text">Games a day</span>
           <span className="block text-pretty text-[13px] leading-[21px] text-shell-muted">
-            How many games the patient’s home page suggests each day. They can still play any game in the plan.
+            How many games the Spark’s home page suggests each day. They can still play any game in the plan.
           </span>
         </span>
         <select
@@ -210,8 +210,8 @@ export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel,
                               <div className="border-t border-shell-border px-[13px] pb-[13px]">
                                 {unavailable ? (
                                   <p className="pt-[13px] text-[13px] leading-[21px] text-amber-700">
-                                    Kandela has turned this game off for now, so patients cannot see it.
-                                    {on ? ' It comes back for this patient when the game is on again.' : ''}
+                                    Kandela has turned this game off for now, so Sparks cannot see it.
+                                    {on ? ' It comes back for this Spark when the game is on again.' : ''}
                                   </p>
                                 ) : null}
                                 <div className="flex items-center justify-end pt-[13px]">

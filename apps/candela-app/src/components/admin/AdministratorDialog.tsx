@@ -47,7 +47,7 @@ export function AdministratorDialog({
   return (
     <AdminDialog
       title="Add administrator"
-      description="They can see all doctors and patients of this hospital, and add or remove administrators. Only add someone you trust. We email them a link to set their own password."
+      description="They can see all doctors and Sparks of this hospital, and add or remove administrators. Only add someone you trust. We email them a link to set their own password."
       busy={saving}
       onClose={onClose}
     >

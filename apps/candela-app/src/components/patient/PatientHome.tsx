@@ -1,7 +1,9 @@
 'use client';
 
 import { CalendarCheck, Check, ChevronRight, Clock, CreditCard, Gamepad2, ListChecks, Play } from 'lucide-react';
+import type { LottieHandle } from 'lottie-react';
 import dynamic from 'next/dynamic';
+import { useRef } from 'react';
 import {
   calendarDayKey,
   consistencyStreak,
@@ -63,6 +65,7 @@ export function PatientHome({
   onOpenGame: (uiId: string) => void;
   onOpen: (page: PatientPage) => void;
 }) {
+  const fire = useRef<LottieHandle>(null);
   const timeZone = resolvedTimeZone();
   const today = calendarDayKey(new Date().toISOString(), timeZone);
   const month = practiceByDay(sessions, shiftUtcDateKey(today, -29), today, timeZone);
@@ -166,11 +169,16 @@ export function PatientHome({
             Your week
           </CardTitle>
           <div className="mt-3 flex items-center gap-4">
-            <span className="relative flex size-[60px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-success-bg)] text-[24px] font-semibold tabular-nums text-[var(--doc-success-text)]">
+            <span className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full bg-[var(--doc-success-bg)] text-[34px] font-semibold tabular-nums text-[var(--doc-success-text)]">
               {streak}
-              {streak > 0 ? (
-                <StreakFire src={streakFire} loop autoplay className="pointer-events-none absolute -right-2 -top-3 h-[34px] w-[26px]" />
-              ) : null}
+              <StreakFire
+                lottieRef={fire}
+                src={streakFire}
+                loop
+                autoplay
+                subscriptions={{ ready: () => fire.current?.play() }}
+                className="pointer-events-none absolute -right-2 -top-3 h-[34px] w-[26px]"
+              />
             </span>
             <p className="text-[13px] leading-[21px] text-[var(--doc-muted)]">
               <span className="block text-[14px] font-semibold text-[var(--doc-text)]">

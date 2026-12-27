@@ -159,7 +159,7 @@ export class FamiliarFacesService {
   private async requirePatient(patientId: string): Promise<void> {
     const patient = await this.patients.findOne({ where: { userId: patientId } });
     if (!patient) {
-      throw new NotFoundException('Patient profile not found');
+      throw new NotFoundException('Spark profile not found');
     }
   }
 

@@ -95,7 +95,7 @@ export class DocIdService {
     explicitOrganizationId?: string,
   ): Promise<DocIdRequestResult> {
     if (user.role !== 'patient') {
-      throw new ForbiddenException('Only patients can attach or change a DocID');
+      throw new ForbiddenException('Only Sparks can attach or change a DocID');
     }
     const patient = await this.requirePatient(user.id);
     const doctor = await this.requireDoctorByCode(rawCode);
@@ -118,7 +118,7 @@ export class DocIdService {
    */
   async requestByAdmin(admin: User, patientId: string, rawCode: string): Promise<DocIdRequestResult> {
     if (admin.role !== 'admin') {
-      throw new ForbiddenException('Only hospital administrators can transfer patients');
+      throw new ForbiddenException('Only hospital administrators can transfer Sparks');
     }
     if (!admin.organizationId) {
       throw new ForbiddenException('Administrator is not assigned to an organisation');
@@ -126,24 +126,24 @@ export class DocIdService {
     const patient = await this.requirePatient(patientId);
     if (!patient.organizationId) {
       throw new ForbiddenException(
-        'Patient has no owning organisation. Use ownership repair before transfer.',
+        'Spark has no owning organisation. Use ownership repair before transfer.',
       );
     }
     if (patient.organizationId !== admin.organizationId) {
       throw new ForbiddenException(
-        'Hospital administrators may only reassign patients within their organisation. Cross-organisation transfers require a super administrator.',
+        'Hospital administrators may only reassign Sparks within their organisation. Cross-organisation transfers require a super administrator.',
       );
     }
     if (!patient.doctorId) {
       throw new ForbiddenException(
-        'You can only transfer patients currently assigned to a doctor in your organisation',
+        'You can only transfer Sparks currently assigned to a doctor in your organisation',
       );
     }
     await this.memberships.assertAdminManagesDoctor(admin, patient.doctorId, { allowSuspended: true });
     const doctor = await this.requireDoctorByCode(rawCode);
     await this.memberships.assertAdminManagesDoctor(admin, doctor.userId);
     if (patient.doctorId === doctor.userId) {
-      throw new ConflictException('Patient is already linked to this doctor');
+      throw new ConflictException('Spark is already linked to this doctor');
     }
     // Preserve patient organisation (internal only).
     return this.createAndNotify(patientId, doctor.userId, 'internal', undefined, admin.organizationId, admin.id, 'admin');
@@ -168,12 +168,12 @@ export class DocIdService {
     const patient = await this.requirePatient(patientId);
     if (!patient.organizationId) {
       throw new ForbiddenException(
-        'Patient has no owning organisation. Repair ownership before cross-organisation transfer.',
+        'Spark has no owning organisation. Repair ownership before cross-organisation transfer.',
       );
     }
     if (patient.organizationId === targetOrganizationId) {
       throw new BadRequestException(
-        'Patient already belongs to that organisation; use an internal reassignment instead',
+        'Spark already belongs to that organisation; use an internal reassignment instead',
       );
     }
     const doctor = await this.requireDoctorByCode(rawCode);
@@ -184,7 +184,7 @@ export class DocIdService {
       );
     }
     if (patient.doctorId === doctor.userId) {
-      throw new ConflictException('Patient is already linked to this doctor');
+      throw new ConflictException('Spark is already linked to this doctor');
     }
     return this.createAndNotify(patientId, doctor.userId, 'internal', targetOrganizationId, undefined, actor.id, 'super_admin', true);
   }
@@ -250,7 +250,7 @@ export class DocIdService {
       open.push({
         id: request.id,
         source: request.source === 'change' ? 'change' : 'self',
-        patientName: request.patient?.user?.name ?? 'Patient unavailable',
+        patientName: request.patient?.user?.name ?? 'Spark unavailable',
         patientEmail: request.patient?.user?.email ?? '',
         targetDoctorId: request.toDoctorId,
         targetReferralCode: request.toDoctor?.referralCode ?? null,
@@ -271,7 +271,7 @@ export class DocIdService {
       const userRepo = manager.getRepository(User);
       const membershipRepo = manager.getRepository(DoctorOrganizationMembership);
       const patientBefore = await patientRepo.findOne({ where: { userId: user.id } });
-      if (!patientBefore) throw new NotFoundException('Patient record not found');
+      if (!patientBefore) throw new NotFoundException('Spark record not found');
       const discovered = await requestRepo.find({
         where: { patientId: user.id, status: 'pending' },
         select: { id: true, fromDoctorId: true, toDoctorId: true, recipientUserId: true, targetOrganizationId: true },
@@ -309,14 +309,14 @@ export class DocIdService {
       const memberships = await lockDoctorOrganizationMemberships(manager, [...pairs.values()]);
       const lockedRequests = await lockDocIdRequests(manager, currentCandidates.map((row) => row.id));
       const [lockedPatient] = await lockPatientRows(manager, [user.id]);
-      if (!lockedPatient) throw new NotFoundException('Patient record not found');
+      if (!lockedPatient) throw new NotFoundException('Spark record not found');
       const [patient] = await Promise.all([
         patientRepo.findOne({ where: { userId: user.id }, relations: ['user'] }),
       ]);
-      if (!patient?.user) throw new NotFoundException('Patient record not found');
+      if (!patient?.user) throw new NotFoundException('Spark record not found');
       if (!patientAfterUserLock || patient.doctorId !== patientAfterUserLock.doctorId ||
           patient.organizationId !== patientAfterUserLock.organizationId) {
-        throw new ConflictException('Patient assignment or organization changed. Refresh and try again.');
+        throw new ConflictException('Spark assignment or organization changed. Refresh and try again.');
       }
       const request = lockedRequests
         .filter((row) => row.patientId === user.id && row.status === 'pending')
@@ -330,7 +330,7 @@ export class DocIdService {
       if (patient.doctorId !== request.fromDoctorId ||
           (request.source === 'self' && patient.doctorId !== null) ||
           !request.targetOrganizationId) {
-        throw new ConflictException('The patient assignment or request destination changed. Submit a new request.');
+        throw new ConflictException('The Spark assignment or request destination changed. Submit a new request.');
       }
       const toDoctor = await doctorRepo.findOne({ where: { userId: request.toDoctorId }, relations: ['user'] });
       if (!toDoctor?.user) throw new GoneException('The requested doctor is no longer available. Submit a new request.');
@@ -404,7 +404,7 @@ export class DocIdService {
       const patientRepo = manager.getRepository(PatientProfile);
       const requestRepo = manager.getRepository(DocIdRequest);
       const discoveredPatient = await patientRepo.findOne({ where: { userId: user.id } });
-      if (!discoveredPatient) throw new NotFoundException('Patient record not found');
+      if (!discoveredPatient) throw new NotFoundException('Spark record not found');
       const discoveredRequests = await requestRepo.find({
         where: { patientId: user.id, status: 'pending' },
         select: { id: true, fromDoctorId: true, toDoctorId: true, recipientUserId: true, targetOrganizationId: true },
@@ -442,7 +442,7 @@ export class DocIdService {
       await lockDoctorOrganizationMemberships(manager, [...pairs.values()]);
       const lockedRequests = await lockDocIdRequests(manager, currentRequests.map((request) => request.id));
       const [patient] = await lockPatientRows(manager, [user.id]);
-      if (!patient) throw new NotFoundException('Patient record not found');
+      if (!patient) throw new NotFoundException('Spark record not found');
       const request = lockedRequests.filter((row) => row.patientId === user.id && row.status === 'pending')
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
       if (!request) throw new ConflictException('The request is no longer pending');
@@ -573,7 +573,7 @@ export class DocIdService {
       const requestRepo = manager.getRepository(DocIdRequest);
       const userRepo = manager.getRepository(User);
       const discoveredPatient = await patientRepo.findOne({ where: { userId: patientId } });
-      if (!discoveredPatient) throw new NotFoundException('Patient not found');
+      if (!discoveredPatient) throw new NotFoundException('Spark not found');
       const discoveredDoctor = await doctorRepo.findOne({ where: { userId: toDoctorId } });
       if (!discoveredDoctor) throw new NotFoundException('No doctor found for that DocID');
       const discoveredPending = await requestRepo.find({
@@ -590,7 +590,7 @@ export class DocIdService {
       await lockUserAnchors(manager, [...lockedUserIds]);
       const patientAfterUserLock = await patientRepo.findOne({ where: { userId: patientId } });
       const doctorAfterUserLock = await doctorRepo.findOne({ where: { userId: toDoctorId } });
-      if (!patientAfterUserLock) throw new NotFoundException('Patient not found');
+      if (!patientAfterUserLock) throw new NotFoundException('Spark not found');
       if (!doctorAfterUserLock) throw new NotFoundException('The requested doctor is no longer available');
       const pendingAfterUserLock = await requestRepo.find({
         where: { patientId, status: 'pending' },
@@ -632,34 +632,34 @@ export class DocIdService {
       })).map((row) => row.id);
       const lockedRequests = await lockDocIdRequests(manager, pendingIds);
       const [patient] = await lockPatientRows(manager, [patientId]);
-      if (!patient) throw new NotFoundException('Patient not found');
+      if (!patient) throw new NotFoundException('Spark not found');
       const [currentPatient, toDoctor] = await Promise.all([
         patientRepo.findOne({ where: { userId: patientId }, relations: ['user', 'doctor', 'doctor.user'] }),
         doctorRepo.findOne({ where: { userId: toDoctorId }, relations: ['user'] }),
       ]);
-      if (!currentPatient?.user) throw new NotFoundException('Patient not found');
+      if (!currentPatient?.user) throw new NotFoundException('Spark not found');
       if (!toDoctor?.user) throw new NotFoundException('The requested doctor is no longer available');
       if (currentPatient.user.role !== 'patient') {
-        throw new ForbiddenException('Patient account role changed. Refresh and try again.');
+        throw new ForbiddenException('Spark account role changed. Refresh and try again.');
       }
       if (currentPatient.doctorId !== discoveredPatient.doctorId ||
           currentPatient.organizationId !== discoveredPatient.organizationId) {
-        throw new ConflictException('Patient assignment or organization changed. Refresh and submit the request again.');
+        throw new ConflictException('Spark assignment or organization changed. Refresh and submit the request again.');
       }
       if (currentPatient.doctorId === toDoctorId) {
-        throw new ConflictException('Patient is already linked to this doctor');
+        throw new ConflictException('Spark is already linked to this doctor');
       }
       if (requireExistingDifferentOwner &&
           (!currentPatient.organizationId || currentPatient.organizationId === explicitOrganizationId)) {
-        throw new ConflictException('Patient organization changed; the requested transfer is no longer cross-organization.');
+        throw new ConflictException('Spark organization changed; the requested transfer is no longer cross-organization.');
       }
       if ((source === 'self' && (currentPatient.doctorId !== null || currentPatient.origin !== 'self_signup')) ||
           (source === 'change' && currentPatient.doctorId === null) ||
           (source === 'internal' && currentPatient.doctorId === null)) {
-        throw new ConflictException('Patient is no longer eligible for this request. Refresh and try again.');
+        throw new ConflictException('Spark is no longer eligible for this request. Refresh and try again.');
       }
       if (adminOrganizationId && currentPatient.organizationId !== adminOrganizationId) {
-        throw new ForbiddenException('Hospital administrators may only transfer patients in their organisation');
+        throw new ForbiddenException('Hospital administrators may only transfer Sparks in their organisation');
       }
       if (actorUserId && actorRole) {
         const actor = await userRepo.findOne({ where: { id: actorUserId } });
@@ -772,7 +772,7 @@ export class DocIdService {
       const current = await requestRepo.findOne({ where: { id: request.id } });
       if (!current) throw new NotFoundException('Request not found');
       const discoveredPatient = await patientRepo.findOne({ where: { userId: current.patientId } });
-      if (!discoveredPatient) throw new NotFoundException('Patient not found');
+      if (!discoveredPatient) throw new NotFoundException('Spark not found');
       await lockDoctorOrganizationAnchors(manager, {
         doctorIds: [current.fromDoctorId, current.toDoctorId, discoveredPatient.doctorId],
         organizationIds: [discoveredPatient.organizationId, current.targetOrganizationId],
@@ -787,7 +787,7 @@ export class DocIdService {
       const [locked] = await lockDocIdRequests(manager, [current.id]);
       if (!locked) throw new NotFoundException('Request not found');
       const [patient] = await lockPatientRows(manager, [locked.patientId]);
-      if (!patient) throw new NotFoundException('Patient not found');
+      if (!patient) throw new NotFoundException('Spark not found');
       if (authorization.tokenHash && locked.tokenHash !== authorization.tokenHash) {
         throw new NotFoundException('Confirmation link is invalid');
       }
@@ -795,7 +795,7 @@ export class DocIdService {
         throw new ForbiddenException('You cannot confirm this request');
       }
       if (patient.organizationId !== discoveredPatient.organizationId) {
-        throw new ConflictException('Patient organization changed while settling this request. Refresh and try again.');
+        throw new ConflictException('Spark organization changed while settling this request. Refresh and try again.');
       }
       if (locked.status !== 'pending') throw new ConflictException(locked.status === 'accepted' ? 'This request was already accepted' : 'This request was already rejected');
       if (locked.expiresAt.getTime() < Date.now()) {
@@ -809,12 +809,12 @@ export class DocIdService {
         Object.assign(request, locked); return;
       }
       const patientRelations = await patientRepo.findOne({ where: { userId: locked.patientId }, relations: ['user', 'doctor', 'doctor.user'] });
-      if (!patientRelations) throw new NotFoundException('Patient not found');
+      if (!patientRelations) throw new NotFoundException('Spark not found');
       Object.assign(patient, { user: patientRelations.user, doctor: patientRelations.doctor });
       const toDoctor = await doctorRepo.findOne({ where: { userId: locked.toDoctorId }, relations: ['user'] });
       if (!toDoctor) throw new NotFoundException('The requested doctor is no longer available');
       if (locked.source === 'self' ? patient.doctorId !== null : patient.doctorId !== locked.fromDoctorId) {
-        throw new ConflictException('The patient assignment changed after this request was created');
+        throw new ConflictException('The Spark assignment changed after this request was created');
       }
       const targetOrgId = locked.targetOrganizationId;
       if (!targetOrgId) throw new BadRequestException('This request has no target organisation. Re-submit with an explicit organisation.');
@@ -849,7 +849,7 @@ export class DocIdService {
       }
       if (!activeOrgIds.includes(patient.organizationId)) {
         throw new ForbiddenException(
-          'Target doctor has no active membership in the patient organisation. Cross-organisation transfer requires an explicit organisationId.',
+          'Target doctor has no active membership in the Spark organisation. Cross-organisation transfer requires an explicit organisationId.',
         );
       }
       return patient.organizationId;
@@ -861,7 +861,7 @@ export class DocIdService {
     });
     if (!resolved) {
       throw new BadRequestException(
-        'organisationId is required when the patient has no owning organisation and the doctor belongs to more than one organisation',
+        'organisationId is required when the Spark has no owning organisation and the doctor belongs to more than one organisation',
       );
     }
     return resolved;
@@ -875,7 +875,7 @@ export class DocIdService {
       const discovered = await requestRepo.findOne({ where: { id: request.id } });
       if (!discovered) throw new NotFoundException('Request not found');
       const discoveredPatient = await patientRepo.findOne({ where: { userId: discovered.patientId } });
-      if (!discoveredPatient) throw new NotFoundException('Patient not found');
+      if (!discoveredPatient) throw new NotFoundException('Spark not found');
       await lockUserAnchors(manager, [
         discovered.patientId,
         discovered.fromDoctorId,
@@ -886,7 +886,7 @@ export class DocIdService {
       const refreshed = await requestRepo.findOne({ where: { id: request.id } });
       if (!refreshed) throw new NotFoundException('Request not found');
       const patientSnapshot = await patientRepo.findOne({ where: { userId: refreshed.patientId } });
-      if (!patientSnapshot) throw new NotFoundException('Patient not found');
+      if (!patientSnapshot) throw new NotFoundException('Spark not found');
       const organizationIds = [patientSnapshot.organizationId, refreshed.targetOrganizationId];
       await lockOrganizationAnchors(manager, organizationIds);
       const pairs = new Map<string, { doctorId: string; organizationId: string }>();
@@ -899,7 +899,7 @@ export class DocIdService {
       const [locked] = await lockDocIdRequests(manager, [request.id]);
       if (!locked) throw new NotFoundException('Request not found');
       const [patient] = await lockPatientRows(manager, [locked.patientId]);
-      if (!patient) throw new NotFoundException('Patient not found');
+      if (!patient) throw new NotFoundException('Spark not found');
       if (locked.status === 'pending' && locked.expiresAt.getTime() < Date.now()) {
         this.markRejected(locked, 'expired');
         await requestRepo.save(locked);
@@ -917,7 +917,7 @@ export class DocIdService {
       relations: ['user', 'doctor', 'doctor.user'],
     });
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return patient;
   }
@@ -965,7 +965,7 @@ export class DocIdService {
   private toPreview(request: DocIdRequest): DocIdRequestPreview {
     return {
       ...this.toPendingView(request),
-      patientName: request.patient?.user?.name ?? 'Patient unavailable',
+      patientName: request.patient?.user?.name ?? 'Spark unavailable',
       status: request.status,
       resolutionReason: request.resolutionReason ?? null,
       createdAt: request.createdAt.toISOString(),
@@ -1002,21 +1002,21 @@ export class DocIdService {
     if (input.source === 'self' || input.source === 'change') {
       const switching = input.source === 'change' && input.fromReferralCode;
       const subject = switching
-        ? `Patient requests to switch to your clinic (DocID ${input.targetReferralCode})`
-        : `Patient requests to join your clinic (DocID ${input.targetReferralCode})`;
+        ? `Spark requests to switch to your clinic (DocID ${input.targetReferralCode})`
+        : `Spark requests to join your clinic (DocID ${input.targetReferralCode})`;
       return {
         subject,
         ...renderMail(this.config, {
           preview: `${input.patientName} is waiting for your answer.`,
-          heading: switching ? 'A patient wants to switch to you' : 'A patient wants to join your clinic',
+          heading: switching ? 'A Spark wants to switch to you' : 'A Spark wants to join your clinic',
           paragraphs: [
             switching
               ? `${input.patientName} has asked to move from their current doctor to you.`
               : `${input.patientName} has asked to be linked to you.`,
-            'If you confirm, they appear in your patient list and you can prescribe modules.',
+            'If you confirm, they appear in your Spark list and you can prescribe modules.',
           ],
           details: [
-            { label: 'Patient', value: input.patientName },
+            { label: 'Spark', value: input.patientName },
             ...(switching ? [{ label: 'Current DocID', value: input.fromReferralCode ?? '' }] : []),
             { label: 'Your DocID', value: input.targetReferralCode },
           ],

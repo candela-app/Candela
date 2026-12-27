@@ -286,7 +286,7 @@ export function DoctorPatientIdentityPanel({
       } catch (err) {
         if (!cancelled) {
           setProfile(null);
-          setError(err instanceof ApiError ? err.message : 'Could not load patient identity');
+          setError(err instanceof ApiError ? err.message : 'Could not load Spark identity');
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -310,7 +310,7 @@ export function DoctorPatientIdentityPanel({
     );
   }
 
-  const name = profile?.name || fallbackName || 'Patient';
+  const name = profile?.name || fallbackName || 'Spark';
   const complete = profile?.completion.profileComplete ?? false;
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   const code = patientCodeFromId(patientId);
@@ -347,9 +347,9 @@ export function DoctorPatientIdentityPanel({
             <div className="min-w-0 flex-1 space-y-[13px] text-center sm:text-left">
               <div className="inline-flex max-w-full items-center gap-[8px] rounded-[8px] border border-brand-border bg-brand-soft px-[13px] py-[8px]">
                 <span className="truncate text-[13px] font-semibold text-brand">
-                  Patient ID <span className="font-mono">{code}</span>
+                  Spark ID <span className="font-mono">{code}</span>
                 </span>
-                <CopyButton text={code} label="Patient ID" iconSize={13} />
+                <CopyButton text={code} label="Spark ID" iconSize={13} />
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-[8px] sm:justify-start">

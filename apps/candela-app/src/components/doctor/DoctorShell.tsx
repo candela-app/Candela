@@ -91,7 +91,7 @@ export function DoctorShell({
               label: 'Workspace',
               items: [
                 item('overview', 'Overview', LayoutDashboard),
-                item('patients', 'My patients', Users),
+                item('patients', 'My Sparks', Users),
                 item('invitations', 'Invitations', MailPlus),
                 item('prescriptions', 'Prescriptions', ClipboardList),
                 item('transfers', 'Transfers', ArrowLeftRight, pendingTransfers),
@@ -100,7 +100,7 @@ export function DoctorShell({
             {
               label: 'Follow-up',
               items: [
-                item('review', 'Patients to review', HeartHandshake),
+                item('review', 'Sparks to review', HeartHandshake),
                 item('sessions', 'Recent practice', History),
                 item('records', 'Hospital records', FolderOpen),
               ],

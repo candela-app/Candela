@@ -239,6 +239,7 @@ describe('prescription period API', () => {
       'avgReactionSec',
       'reactionMs',
       'stimuliCount',
+      'metricsVersion',
       'createdAt',
       'prescriptionRevisionId',
     ];

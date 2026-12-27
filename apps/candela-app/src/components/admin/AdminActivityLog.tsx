@@ -25,7 +25,7 @@ export function AdminActivityLog() {
     <>
       <PageHeading
         title="Activity log"
-        description="Changes to your doctors, administrators and patients’ doctors. Entries cannot be edited or deleted."
+        description="Changes to your doctors, administrators and Sparks’ doctors. Entries cannot be edited or deleted."
       />
       <Loaded<HospitalLogPage> path={PATH}>{(first) => <LogTable first={first} />}</Loaded>
     </>

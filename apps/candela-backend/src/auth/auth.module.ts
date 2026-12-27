@@ -24,6 +24,7 @@ import { DocIdModule } from '../docid/docid.module';
 import { MailModule } from '../mail/mail.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { ProfilesModule } from '../profiles/profiles.module';
+import { PatientInsightsService } from './patient-insights.service';
 import { PrescriptionAnalyticsService } from '../prescriptions/prescription-analytics.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -71,6 +72,7 @@ import { AdminController, DoctorController, MeController } from './role.controll
     DoctorCaseloadService,
     DoctorDashboardService,
     PrescriptionAnalyticsService,
+    PatientInsightsService,
     GoogleAuthService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

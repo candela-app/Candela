@@ -11,6 +11,7 @@ import {
   availableAnalyticsMetrics,
   buildGameSessionAnalytics,
   buildLevelAnalytics,
+  earlierScoringNote,
   isTherapyModuleId,
   latestPeripheralStyleOnly,
   levelsForTherapyModule,
@@ -228,6 +229,7 @@ export function DoctorPatientAnalytics({
     () => (gameId ? latestPeripheralStyleOnly(chartRows.map(toStored)) : []),
     [chartRows, gameId],
   );
+  const scoringNote = useMemo(() => earlierScoringNote(chartRows), [chartRows]);
   const analytics = useMemo(
     () => buildGameSessionAnalytics(storedChartRows, { timeZone: period.timeZone }),
     [storedChartRows, period.timeZone],
@@ -493,6 +495,7 @@ export function DoctorPatientAnalytics({
         {chartTruncated ? (
           <p className="text-[13px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>
         ) : null}
+        {scoringNote ? <p className="text-[13px] leading-[21px] text-shell-text">{scoringNote}</p> : null}
         {identityError ? (
           <p className="text-[13px] text-red-600">
             These sessions are not limited to the selected level, so this level was not summarized.
@@ -510,7 +513,7 @@ export function DoctorPatientAnalytics({
               <p className="mt-2 text-[13px] leading-[21px] text-shell-muted">
                 {summary?.last
                   ? ANALYTICS_SELECT_GAME.body
-                  : 'Completed session data will appear here when the patient has played during the selected period.'}
+                  : 'Completed session data will appear here when the Spark has played during the selected period.'}
               </p>
             </div>
           )

@@ -1865,7 +1865,7 @@ function MainContent() {
       {isPlayingGame ? null : (
         <PatientShell
           name={session.user.name}
-          subtitle={session.organization?.name ?? 'Patient'}
+          subtitle={session.organization?.name ?? 'Spark'}
           active={activePage}
           showPhotos={canPlayUiModule('familiar_faces')}
           onOpen={openPage}

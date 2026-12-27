@@ -17,7 +17,7 @@ const ROLES: Record<UserRole, string> = {
   super_admin: 'Super Admin',
   admin: 'Hospital admin',
   doctor: 'Doctor',
-  patient: 'Patient',
+  patient: 'Spark',
 };
 
 type ActionId = 'invite' | 'reset' | 'sign_out' | 'delete';
@@ -69,7 +69,7 @@ function describeAction(id: ActionId, account: PlatformAccount): AccountAction {
         label: 'Delete doctor account',
         title: `Delete ${account.name}?`,
         description:
-          'This removes the doctor’s account and DocID everywhere and cannot be undone. Patients keep their accounts and results, but have no doctor until their hospital gives them one.',
+          'This removes the doctor’s account and DocID everywhere and cannot be undone. Sparks keep their accounts and results, but have no doctor until their hospital gives them one.',
         path: `/api/admin/doctors/${account.id}`,
         method: 'DELETE',
         done: 'Doctor account deleted',

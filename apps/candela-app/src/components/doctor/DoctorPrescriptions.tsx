@@ -31,7 +31,7 @@ function practiceStep(patient: CaseloadPatient): number {
 }
 
 const COLUMNS: TableColumn<CaseloadPatient>[] = [
-  { key: 'name', label: 'Patient', value: (row) => row.name },
+  { key: 'name', label: 'Spark', value: (row) => row.name },
   {
     key: 'games',
     label: 'Current games',
@@ -118,10 +118,10 @@ function PrescriptionTable({ patients }: { patients: CaseloadPatient[] }) {
 export function DoctorPrescriptions() {
   return (
     <>
-      <PageHeading title="Prescriptions" description="Each patient’s current games, and how much of the plan they play." />
+      <PageHeading title="Prescriptions" description="Each Spark’s current games, and how much of the plan they play." />
       <Caseload>
         {({ patients }) => (
-          <SearchedPatients patients={patients} empty="You have no patients yet. Invite a patient first." letters={false}>
+          <SearchedPatients patients={patients} empty="You have no Sparks yet. Invite a Spark first." letters={false}>
             {(shown) => <PrescriptionTable patients={shown} />}
           </SearchedPatients>
         )}

@@ -200,7 +200,7 @@ export function DoctorOverview({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  My patients
+                  My Sparks
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <Users className="size-4" strokeWidth={2} />
@@ -221,7 +221,7 @@ export function DoctorOverview({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-[var(--doc-muted)]">
-                  Patients with a plan
+                  Sparks with a plan
                 </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--doc-primary-soft)] text-[var(--doc-primary)]">
                   <ClipboardList className="size-4" strokeWidth={2} />
@@ -298,7 +298,7 @@ export function DoctorOverview({
             <div className="space-y-5">
               <section className={`${styles.card} p-5 sm:p-6`}>
                 <h2 className="text-[16px] font-semibold">Practice in the last 30 days</h2>
-                <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Finished games of all your patients, day by day.</p>
+                <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Finished games of all your Sparks, day by day.</p>
                 {days.some((day) => day.sessions > 0) ? (
                   <>
                     <PracticeChart days={days} detail={PATIENTS_DETAIL} />
@@ -311,7 +311,7 @@ export function DoctorOverview({
               <div className={styles.overviewSplitGrid}>
                 <section className={`${styles.card} p-5 sm:p-6`}>
                   <ListTitle
-                    title="Patients to review"
+                    title="Sparks to review"
                     count={review.length}
                     onOpen={review.length > 0 ? () => onNavigateSection('review') : undefined}
                   />
@@ -323,7 +323,7 @@ export function DoctorOverview({
                 </section>
                 <section className={`${styles.card} p-5 sm:p-6`}>
                   <ListTitle title="This week and the week before" count={0} />
-                  <p className="text-[13px] text-[var(--doc-muted)]">Sessions of each patient</p>
+                  <p className="text-[13px] text-[var(--doc-muted)]">Sessions of each Spark</p>
                   <GapChart
                     series={[
                       { label: 'Last 7 days', color: NAVY },
@@ -360,7 +360,7 @@ export function DoctorOverview({
                 Requests for you
               </h2>
               <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-                Patients who want to link to you or change to you.
+                Sparks who want to link to you or change to you.
               </p>
             </div>
             {incoming.length > 0 && (
@@ -407,8 +407,8 @@ export function DoctorOverview({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[13px] font-semibold text-[var(--doc-text)]">
                         {request.source === 'change'
-                          ? 'Patient transfer request'
-                          : 'New patient attach request'}
+                          ? 'Spark transfer request'
+                          : 'New Spark attach request'}
                       </span>
                       <span className="inline-flex items-center rounded-full border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--doc-warning-text)]">
                         Pending decision
@@ -506,7 +506,7 @@ export function DoctorOverview({
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-[var(--doc-text)]">
-                    Invite a patient
+                    Invite a Spark
                   </span>
                   {!canCreatePatient && (
                     <span className="block text-[11px] text-[var(--doc-muted)]">
@@ -534,10 +534,10 @@ export function DoctorOverview({
                 id="recently-viewed-heading"
                 className="text-[16px] font-semibold text-[var(--doc-text)]"
               >
-                Recently viewed patients
+                Recently viewed Sparks
               </h2>
               <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-                Quick access to patients you recently opened.
+                Quick access to Sparks you recently opened.
               </p>
             </div>
             <button
@@ -545,7 +545,7 @@ export function DoctorOverview({
               onClick={() => onNavigateSection('patients')}
               className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[var(--doc-primary)] transition hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
             >
-              View all patients
+              View all Sparks
             </button>
           </div>
 
@@ -571,7 +571,7 @@ export function DoctorOverview({
           ) : recentPatients.length === 0 ? (
             <div className="py-8 text-center">
               <p className="text-[13px] text-[var(--doc-muted)]">
-                Patients you open will appear here.
+                Sparks you open will appear here.
               </p>
             </div>
           ) : (

@@ -42,7 +42,7 @@ function TrialList({ trials }: { trials: PatientTrialRow[] }) {
   const table = useTable<PatientTrialRow>(
     shown,
     [
-      { key: 'name', label: 'Patient', value: (row) => row.name },
+      { key: 'name', label: 'Spark', value: (row) => row.name },
       { key: 'started', label: 'Started', kind: 'date', value: (row) => formatDate(row.startedAt), sort: (row) => Date.parse(row.startedAt) },
       {
         key: 'ends',
@@ -139,12 +139,12 @@ export function SubscriptionsPanel() {
               <StatCard label="On trial" value={totals.active} note={`${totals.endingSoon} end within ${TRIAL_ENDING_SOON_DAYS} days`} />
               <StatCard label="Trial ended" value={totals.ended} note={`${totals.practisedAfterEnd} practised after it ended`} />
               <StatCard label="Trial not started" value={totals.notStarted} note="It starts when they first sign in" />
-              <StatCard label="Paid patients" value="–" note="Payments are not set up yet" />
+              <StatCard label="Paid Sparks" value="–" note="Payments are not set up yet" />
             </div>
             <section className={`${styles.card} p-5 sm:p-6`}>
               <h2 className="text-[16px] font-semibold">Free trials now</h2>
               <RingChart
-                unit="patients"
+                unit="Sparks"
                 parts={[
                   { label: `On trial, more than ${TRIAL_ENDING_SOON_DAYS} days left`, value: totals.active - totals.endingSoon, color: STEPS[0] },
                   { label: `Ends within ${TRIAL_ENDING_SOON_DAYS} days`, value: totals.endingSoon, color: GOLD },
