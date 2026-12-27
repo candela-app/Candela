@@ -103,8 +103,9 @@ export interface PursuitCompactTrial {
   trialIndex: number;
   outcome: 'correct' | 'incorrect' | 'timeout';
   reactionTimeMs: DetailMeasure;
-  trackingErrorPx: DetailMeasure;
-  anticipationRatio: DetailMeasure;
+  /** Missing for a timeout, where nothing was tapped. */
+  trackingErrorPx?: DetailMeasure;
+  anticipationRatio?: DetailMeasure;
 }
 
 /** Plain copy of one finished Pursuit trial. Positions and live objects are left out. */
@@ -112,8 +113,8 @@ export interface PursuitCompletedTrial {
   trialIndex: number;
   outcome: 'correct' | 'incorrect' | 'timeout';
   reactionTimeMs: number;
-  trackingErrorPx: number;
-  anticipationRatio: number;
+  trackingErrorPx?: number;
+  anticipationRatio?: number;
 }
 
 export interface GeoboardCompactTrial {
@@ -503,6 +504,19 @@ export function copyCompletedPursuitTrials(
   }));
 }
 
+/** Averages over the taps that were made. Rounds that ran out of time have no distance. */
+export function pursuitTapAverages(trials: readonly Pick<PursuitCompletedTrial, 'trackingErrorPx' | 'anticipationRatio'>[]): {
+  avgTrackingErrorPx: number | null;
+  meanAnticipationRatio: number;
+} {
+  const numbers = (values: Array<number | undefined>) => values.filter((value): value is number => value != null);
+  const error = meanOf(numbers(trials.map((trial) => trial.trackingErrorPx)));
+  return {
+    avgTrackingErrorPx: error == null ? null : Math.round(error),
+    meanAnticipationRatio: meanOf(numbers(trials.map((trial) => trial.anticipationRatio))) ?? 0,
+  };
+}
+
 function pursuitTrialsFrom(raw: unknown, notices: NoticeList): PursuitCompactTrial[] {
   if (!Array.isArray(raw)) return [];
   const rows: PursuitCompactTrial[] = [];
@@ -513,13 +527,14 @@ function pursuitTrialsFrom(raw: unknown, notices: NoticeList): PursuitCompactTri
     const trackingErrorPx = measure(entry.trackingErrorPx, 'px', 'measured', 'Pursuit tracking error', notices);
     const anticipationRatio = measure(entry.anticipationRatio, 'ratio', 'measured', 'Pursuit anticipation', notices);
     const trialIndex = measure(entry.trialIndex, 'count', 'measured', 'Pursuit trial index', notices);
-    if (!outcome || !reactionTimeMs || !trackingErrorPx || !anticipationRatio || !trialIndex) continue;
+    if (!outcome || !reactionTimeMs || !trialIndex) continue;
+    if (outcome !== 'timeout' && (!trackingErrorPx || !anticipationRatio)) continue;
     rows.push({
       trialIndex: trialIndex.value,
       outcome,
       reactionTimeMs,
-      trackingErrorPx,
-      anticipationRatio,
+      ...(trackingErrorPx ? { trackingErrorPx } : {}),
+      ...(anticipationRatio ? { anticipationRatio } : {}),
     });
   }
   return capList(rows, DETAIL_ARRAY_CAPS.pursuitTrials, 'Pursuit trial', notices);
@@ -729,8 +744,9 @@ function buildBee(raw: Record<string, unknown>, context: DetailContext, notices:
 }
 
 function buildPursuit(raw: Record<string, unknown>, context: DetailContext, notices: NoticeList): PursuitDetail {
-  const fullError = fullMean(raw.trials, (entry) => entry.trackingErrorPx);
-  const fullRatio = fullMean(raw.trials, (entry) => entry.anticipationRatio);
+  const tapped = Array.isArray(raw.trials) ? raw.trials.filter((entry) => !isObject(entry) || entry.outcome !== 'timeout') : raw.trials;
+  const fullError = fullMean(tapped, (entry) => entry.trackingErrorPx);
+  const fullRatio = fullMean(tapped, (entry) => entry.anticipationRatio);
   const trials = pursuitTrialsFrom(raw.trials, notices);
   const statedError = measure(raw.avgTrackingErrorPx, 'px', 'derived', 'Tracking error', notices);
   const statedRatio = measure(raw.meanAnticipationRatio, 'ratio', 'derived', 'Anticipation', notices);
@@ -977,7 +993,7 @@ function beeDraft(data: BeeSessionResultData, ctx: DetailExtractContext): Record
 
 function pursuitDraft(data: PursuitSessionResultData & { completedTrials?: readonly PursuitCompletedTrial[]; meanAnticipationRatio?: number }, ctx: DetailExtractContext): Record<string, unknown> {
   const trials = data.completedTrials ? copyCompletedPursuitTrials(data.completedTrials) : [];
-  const ratio = data.meanAnticipationRatio ?? meanOf(trials.map((trial) => trial.anticipationRatio));
+  const ratio = data.meanAnticipationRatio ?? pursuitTapAverages(trials).meanAnticipationRatio;
   return {
     detailVersion: 1,
     gameId: 'pursuit',

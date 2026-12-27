@@ -17,7 +17,7 @@ const percent = (part: number, whole: number) => `${Math.round((part / whole) * 
 export function ActivityPanel() {
   return (
     <>
-      <PageHeading title="Platform activity" description="How often patients practise, across all of Kandela. No results or scores." />
+      <PageHeading title="Platform activity" description="How often Sparks practise, across all of Kandela. No results or scores." />
       <Loaded<PlatformActivity> path={activityPath()}>
         {({ days, groups, sessionsLast7Days, retention }) => (
           <>
@@ -37,9 +37,9 @@ export function ActivityPanel() {
             </div>
 
             <section className={`${styles.card} p-5 sm:p-6`}>
-              <h2 className="text-[16px] font-semibold">When patients last practised</h2>
+              <h2 className="text-[16px] font-semibold">When Sparks last practised</h2>
               <RingChart
-                unit="patients"
+                unit="Sparks"
                 parts={[
                   { label: 'In the last 7 days', value: groups.last7Days, color: STEPS[0] },
                   { label: '7 to 30 days ago', value: groups.last30Days, color: STEPS[1] },
@@ -58,9 +58,9 @@ export function ActivityPanel() {
 
             <section className={`${styles.card} overflow-hidden`}>
               <div className="p-5 sm:p-6">
-                <h2 className="text-[16px] font-semibold">Do new patients keep practising?</h2>
+                <h2 className="text-[16px] font-semibold">Do new Sparks keep practising?</h2>
                 <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-                  Patients grouped by the week their trial started, and how many practised in each later week.
+                  Sparks grouped by the week their trial started, and how many practised in each later week.
                 </p>
               </div>
               {retention.length === 0 ? (
@@ -73,7 +73,7 @@ export function ActivityPanel() {
                     <thead className={TABLE_HEAD}>
                       <tr>
                         <th scope="col" className="px-5 py-3 font-semibold">Week starting</th>
-                        <th scope="col" className="px-5 py-3 text-right font-semibold">New patients</th>
+                        <th scope="col" className="px-5 py-3 text-right font-semibold">New Sparks</th>
                         {RETENTION_WEEKS.map((week) => (
                           <th key={week} scope="col" className="px-5 py-3 text-right font-semibold">
                             Week {week}

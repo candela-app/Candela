@@ -33,4 +33,6 @@ Opens on http://localhost:3000. Requests to `/api/*` are passed on to the backen
 | `/super-admin` | Super admins |
 | `/accept-invitation`, `/org-invitation`, `/docid/confirm`, `/docid/reject`, `/reset-password` | Pages opened from emails |
 
+Colours, wording and shared parts: [UI guide](../../docs/UI_GUIDE.md). Graphs: [Graphs and insights](../../docs/GRAPHS_AND_INSIGHTS.md).
+
 Rebuild `packages/shared` after changing it, because the backend uses its compiled output. Play rules for each game are in `src/components/*/WALKTHROUGH.md`.

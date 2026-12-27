@@ -34,8 +34,8 @@ export function DoctorClinics({
               {active.length > 1 ? (
                 <label className={`${styles.card} flex flex-wrap items-center justify-between gap-3 p-5 text-[13px]`}>
                   <span>
-                    <span className="block text-[14px] font-semibold">Clinic for new patients</span>
-                    <span className="text-[var(--doc-muted)]">Used first when you invite a patient. Remembered on this device.</span>
+                    <span className="block text-[14px] font-semibold">Clinic for new Sparks</span>
+                    <span className="text-[var(--doc-muted)]">Used first when you invite a Spark. Remembered on this device.</span>
                   </span>
                   <select value={selectedId} onChange={(event) => onSelect(event.target.value)} className={`${FIELD} max-w-full`}>
                     {active.map((clinic) => (

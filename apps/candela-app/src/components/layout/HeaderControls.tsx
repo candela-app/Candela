@@ -18,6 +18,11 @@ import {
   XIcon,
 } from '@/components/icons/VectorIcons';
 
+const BANNER_TONES = {
+  critical: { icon: AlertCircleIcon, bar: 'bg-red-600', tile: 'bg-red-50 text-red-700' },
+  warning: { icon: MegaphoneIcon, bar: 'bg-[#e0a93a]', tile: 'bg-amber-50 text-amber-800' },
+};
+
 export function AnnouncementBanners({
   banners,
   onDismiss,
@@ -25,42 +30,77 @@ export function AnnouncementBanners({
   banners: AnnouncementItem[];
   onDismiss: (id: string) => void;
 }) {
+  if (banners.length === 0) return null;
   return (
-    <>
+    <div className="mx-auto w-full max-w-[1184px] space-y-2 px-4 pt-[13px] lg:px-6">
       {banners.map((banner) => (
-        <div
-          key={banner.id}
-          className={`relative z-50 px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm font-medium transition-all ${
-            banner.priority === 'critical'
-              ? 'bg-red-600 text-white shadow-md'
-              : 'bg-amber-500 text-amber-950 shadow-sm'
+        <AnnouncementBanner key={banner.id} banner={banner} onDismiss={() => onDismiss(banner.id)} />
+      ))}
+    </div>
+  );
+}
+
+function AnnouncementBanner({ banner, onDismiss }: { banner: AnnouncementItem; onDismiss: () => void }) {
+  const [open, setOpen] = useState(false);
+  const critical = banner.priority === 'critical';
+  const { icon: Icon, bar, tile } = BANNER_TONES[critical ? 'critical' : 'warning'];
+  const text = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+
+  // Messages start folded to two lines. "Read more" is only offered when that hides something.
+  useEffect(() => {
+    const element = text.current;
+    if (!element || open) return;
+    const measure = () => setCut(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [open, banner.content]);
+
+  return (
+    <div
+      role={critical ? 'alert' : 'status'}
+      className="relative flex items-start gap-3 overflow-hidden rounded-[13px] border border-shell-border bg-white py-3 pl-[18px] pr-3 text-shell-text shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"
+    >
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
+      <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] ${tile}`}>
+        <Icon className="size-[18px]" />
+      </span>
+      <div className="min-w-0 flex-1 self-center">
+        <p className="break-words text-[14px] font-semibold leading-5">
+          {critical ? <span className="text-red-700">Urgent: </span> : null}
+          {banner.title}
+        </p>
+        <p
+          ref={text}
+          className={`mt-0.5 whitespace-pre-line break-words text-pretty text-[13px] leading-5 text-shell-muted ${
+            open ? '' : 'line-clamp-2'
           }`}
         >
-          <div className="flex items-center gap-2.5 max-w-4xl mx-auto flex-1 min-w-0 pr-4">
-            <span className="flex-shrink-0 p-1 rounded-lg bg-black/10">
-              {banner.priority === 'critical' ? (
-                <AlertCircleIcon className="w-4 h-4 text-white animate-bounce" />
-              ) : (
-                <MegaphoneIcon className="w-4 h-4 text-amber-950" />
-              )}
-            </span>
-            <div className="truncate">
-              <strong className="font-extrabold mr-1.5">{banner.title}:</strong>
-              <span className="opacity-95">{banner.content}</span>
-            </div>
-          </div>
+          {banner.content}
+        </p>
+        {cut ? (
           <button
             type="button"
-            onClick={() => onDismiss(banner.id)}
-            className="p-1 rounded-lg hover:bg-black/10 transition-colors cursor-pointer flex-shrink-0"
-            title="Dismiss announcement"
-            aria-label="Dismiss banner"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="mt-1 cursor-pointer text-[13px] font-semibold text-brand hover:underline"
           >
-            <XIcon className="w-4 h-4" />
+            {open ? 'Show less' : 'Read more'}
           </button>
-        </div>
-      ))}
-    </>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-shell-muted transition-colors hover:bg-shell-hover hover:text-shell-text focus-visible:outline-2 focus-visible:outline-brand"
+        title="Close"
+        aria-label={`Close announcement: ${banner.title}`}
+      >
+        <XIcon className="size-4" />
+      </button>
+    </div>
   );
 }
 
@@ -292,8 +332,8 @@ export function AccountAvatarControl({
                     onEditPatientName();
                   }}
                   className="p-1 rounded-lg text-slate-400 hover:text-brand hover:bg-brand-soft transition-colors cursor-pointer flex-shrink-0"
-                  title="Change patient name"
-                  aria-label="Change patient name"
+                  title="Change Spark name"
+                  aria-label="Change Spark name"
                 >
                   <PencilIcon className="w-3.5 h-3.5" />
                 </button>

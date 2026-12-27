@@ -465,7 +465,7 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Doctor profile not found');
     }
     if (!organizationId) {
-      throw new BadRequestException('Organisation context is required to create a patient');
+      throw new BadRequestException('Organisation context is required to create a Spark');
     }
 
     const email = dto.email.trim().toLowerCase();
@@ -544,7 +544,7 @@ export class AuthService implements OnModuleInit {
 
     const patient = await this.toPatientSummary(userId);
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
 
     if (activateNow) {
@@ -557,7 +557,7 @@ export class AuthService implements OnModuleInit {
 
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user || !rawToken || !expiresAt) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
 
     // Email only after commit — never send a token that is not durable.
@@ -581,13 +581,13 @@ export class AuthService implements OnModuleInit {
       relations: ['user'],
     });
     if (!patient?.user || patient.user.role !== 'patient') {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     await this.assertCanManagePatientInvitation(actor, patient);
 
     if (patient.accountActivatedAt) {
       throw new ConflictException(
-        'This patient has already activated their account. Ask them to sign in instead of resending the invitation.',
+        'This Spark has already activated their account. Ask them to sign in instead of resending the invitation.',
       );
     }
 
@@ -1266,7 +1266,7 @@ export class AuthService implements OnModuleInit {
     if (actor.role === 'admin') {
       if (!actor.organizationId || patient.organizationId !== actor.organizationId) {
         throw new ForbiddenException(
-          'You can only resend invitations for patients in your organisation',
+          'You can only resend invitations for Sparks in your organisation',
         );
       }
       return;
@@ -1275,12 +1275,12 @@ export class AuthService implements OnModuleInit {
     if (actor.role === 'doctor') {
       const allowed = await this.memberships.doctorCanAccessPatient(actor.id, patient.userId);
       if (!allowed) {
-        throw new ForbiddenException('You cannot manage invitations for this patient');
+        throw new ForbiddenException('You cannot manage invitations for this Spark');
       }
       return;
     }
 
-    throw new ForbiddenException('Not authorised to manage patient invitations');
+    throw new ForbiddenException('Not authorised to manage Spark invitations');
   }
 
   /**

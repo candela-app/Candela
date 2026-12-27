@@ -20,6 +20,7 @@ import { CaseloadAnalyticsQueryDto, DoctorAnalyticsService } from '../auth/docto
 import { DoctorCaseloadService } from '../auth/doctor-caseload.service';
 import { DoctorDashboardService } from '../auth/doctor-dashboard.service';
 import { EmergencyAuditService } from '../audit/emergency-audit.service';
+import { PatientInsightsService } from './patient-insights.service';
 import { PrescriptionAnalyticsService, PrescriptionPeriodQueryDto } from '../prescriptions/prescription-analytics.service';
 import { CreateAccountDto, CreatePatientDto, AddPrescriptionDto, GamesPerDayDto, UpdateDoctorDto } from '../auth/dto';
 import { isTherapyModuleId } from '../common/catalog';
@@ -111,6 +112,7 @@ export class DoctorController {
     @Inject(DoctorDashboardService) private readonly dashboard: DoctorDashboardService,
     @Inject(DoctorCaseloadService) private readonly caseloads: DoctorCaseloadService,
     @Inject(PrescriptionAnalyticsService) private readonly prescriptionAnalytics: PrescriptionAnalyticsService,
+    @Inject(PatientInsightsService) private readonly patientInsights: PatientInsightsService,
     @Inject(ProfilesService) private readonly profiles: ProfilesService,
   ) {}
 
@@ -189,9 +191,41 @@ export class DoctorController {
   ) {
     const analytics = await this.prescriptionAnalytics.forDoctor(user.id, patientId, query);
     if (!analytics) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return analytics;
+  }
+
+  @Get('patients/:patientId/game-analytics')
+  @LogsRecordAccess('results')
+  async getPatientGameAnalytics(
+    @CurrentUser() user: User,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Query('game') game?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('timeZone') timeZone?: string,
+  ) {
+    const analytics = await this.patientInsights.forGame(user.id, patientId, { game, from, to, timeZone });
+    if (!analytics) {
+      throw new NotFoundException('Spark not found');
+    }
+    return analytics;
+  }
+
+  @Get('patients/:patientId/insights')
+  @LogsRecordAccess('results')
+  async getPatientInsights(
+    @CurrentUser() user: User,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Query('days') days?: string,
+    @Query('timeZone') timeZone?: string,
+  ) {
+    const insights = await this.patientInsights.forDoctor(user.id, patientId, days, timeZone);
+    if (!insights) {
+      throw new NotFoundException('Spark not found');
+    }
+    return insights;
   }
 
   @Get('patients/:id')
@@ -199,7 +233,7 @@ export class DoctorController {
   async getPatient(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     const patient = await this.auth.getOwnedPatient(user.id, id);
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return patient;
   }
@@ -215,7 +249,7 @@ export class DoctorController {
     }
     const patient = await this.auth.addPrescription(user.id, patientId, body.moduleId, body.levels);
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return patient;
   }
@@ -228,7 +262,7 @@ export class DoctorController {
   ) {
     const patient = await this.auth.setGamesPerDay(user.id, patientId, body.gamesPerDay);
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return patient;
   }
@@ -241,7 +275,7 @@ export class DoctorController {
   ) {
     const patient = await this.auth.removePrescription(user.id, patientId, moduleId);
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return patient;
   }

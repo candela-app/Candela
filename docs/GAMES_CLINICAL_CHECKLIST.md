@@ -24,7 +24,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `BeeTracingGame.tsx` (web line 369, phone line 508)
 - **How to check:** play one round and move well off the path several times. The score must be clearly below 100% and mistakes above 0. Then trace carefully; the score should be high.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A2. Bee Tracing: the tolerance setting does nothing at low values
@@ -32,7 +32,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `BeeTracingGame.tsx`, `INVISIBLE_CORRIDOR_PX`
 - **How to check:** trace the same slightly-off line with the narrowest and widest tolerance. The narrow one must score lower.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A3. Bubble Chase: the answer can be predicted
@@ -40,7 +40,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `MobileTargetGame.tsx` (web line 357, phone line 265)
 - **How to check:** play a full session tapping the bubbles in turn without reading them. It must produce wrong answers.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A4. Location Memory: Practice and Standard are the same on the default board
@@ -48,7 +48,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `packages/shared/src/location-memory-logic.ts`, `DEFAULT_LOCATION_MEMORY_GRID_SIZE`
 - **How to check:** open each level without changing settings and count the numbers: 5 in Practice, 9 in Standard.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A5. Location Memory: running out of time does not lower the score
@@ -56,7 +56,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `LocationMemoryGame.tsx`, `finishSession`
 - **How to check:** find one number, then let the time run out. The score must be below 100%.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A6. Direction Sense: unanswered questions are not counted
@@ -64,7 +64,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `DirectionSenseGame.tsx`, `finishSession`
 - **How to check:** set a time limit, answer one question correctly, then wait. The results must show the unanswered questions.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A7. Direction Sense, Straighten: it cannot be failed
@@ -81,7 +81,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `PursuitGame.tsx` (web line 321, phone line 280)
 - **How to check:** turn on a time limit and let a round time out. It must show as "timed out" with no distance, and must not change the average distance.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A9. Location Memory and Direction Sense: pause time is counted
@@ -89,7 +89,7 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `LocationMemoryGame.tsx` and `DirectionSenseGame.tsx`, `usePauseShiftedClock`
 - **How to check:** pause for 30 seconds in the middle of a question, then answer. The average response time must not jump.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A10. Gaze Hold: no ending, no score, nothing saved
@@ -106,14 +106,20 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 - **Apps:** web and phone
 - **Code:** `use-saved-session-number.ts` in both apps
 - **How to check:** turn off the internet just before finishing, finish, then turn it back on. The session must appear in history once, not twice.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### A12. Mark old results as "earlier scoring"
 - **Why:** corrected scores may be lower than old ones, and a doctor could read that as the patient getting worse.
 - **How to check:** open a patient with old and new sessions. The change in scoring must be clearly marked.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
+
+### Also found and fixed while playing the games
+- **Countdown:** in Location Memory, Direction Sense, Crowded Search and Hold the Code the time limit restarted every second, so it almost never ran out. *Check:* set a 30 second limit and wait; the game must end after about 30 seconds.
+- **Bee Tracing saved twice:** one finished set could appear two times in the history. *Check:* finish one set; the history must show it once.
+- **Location Memory board:** it ran off the screen on computers, and empty boxes were counted as explored numbers.
+- **Not tested on a real phone yet:** the phone versions of all the fixes above.
 
 ---
 
@@ -122,12 +128,12 @@ How the audit was done: by reading the web app code and comparing the same bugs 
 ### B1. Seizure warning before the blink game (Peripheral View)
 - **Needed:** a clear warning and an epilepsy question before the first blink. The game already limits blinking to 2 per second.
 - **How to check:** open the game as a patient. Nothing should blink until the question is answered, and answering "yes" must stop the game from starting.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ### B2. "Stop if you feel unwell" message in every game
 - **How to check:** start any game and see the message about dizziness, headache or eye pain.
-- [ ] Fixed
+- [x] Fixed
 - [ ] Reviewed
 
 ---

@@ -89,8 +89,8 @@ function GameList({ initial }: { initial: string[] }) {
           title={`Turn ${turningOn ? 'on' : 'off'} ${gameTitle(changing)}?`}
           description={
             turningOn
-              ? 'Patients will see it again, including everyone who had it prescribed before.'
-              : 'It disappears for all patients the next time they open Kandela, and doctors cannot prescribe it. Prescriptions and saved results are kept.'
+              ? 'Sparks will see it again, including everyone who had it prescribed before.'
+              : 'It disappears for all Sparks the next time they open Kandela, and doctors cannot prescribe it. Prescriptions and saved results are kept.'
           }
           action={turningOn ? 'Turn on' : 'Turn off'}
           onClose={() => setChanging(null)}

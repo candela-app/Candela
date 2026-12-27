@@ -357,6 +357,7 @@ export function PrescriptionPractice({
           )}
         />
       ) : null}
+      {period?.earlierScoringNote ? <Text style={text}>{period.earlierScoringNote}</Text> : null}
       {period?.truncated ? <Text style={text}>{TRUNCATED_HISTORY_NOTE}</Text> : null}
       {doctorAnalytics ? <Text style={title}>Assignment history</Text> : null}
       {doctorAnalytics?.revisions.length === 0 ? <Text style={text}>No assignment history</Text> : null}

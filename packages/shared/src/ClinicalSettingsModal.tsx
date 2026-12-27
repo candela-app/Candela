@@ -1195,7 +1195,7 @@ export function ClinicalSettingsModal({
                           ? 'Configure pursuit trajectory, target salience, decoy density and trial timing.'
                           : showMobileTargetControls
                             ? 'Configure bubble size, travel speed, movement axis, and field contrast.'
-                          : 'Configure patient parameters, stimulus diameter & optical symbol scaling.'}
+                          : 'Configure Spark parameters, stimulus diameter & optical symbol scaling.'}
               </p>
             </div>
           </div>
@@ -1214,10 +1214,10 @@ export function ClinicalSettingsModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full items-stretch">
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
               <div className="flex justify-between items-center text-sm font-extrabold text-slate-300 uppercase tracking-wider border-b border-gray-800 pb-3">
-                <span>Patient &amp; Glyph</span>
+                <span>Spark &amp; Glyph</span>
               </div>
 
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
 
               <div>
                 <label className="text-xs font-bold text-gray-300 uppercase tracking-wider block mb-1.5">
@@ -1339,7 +1339,7 @@ export function ClinicalSettingsModal({
               </div>
 
               {/* Patient Name Input */}
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
 
               {/* Letter Case — Board 02 only */}
               {geoboardSupportsLetterCase && (
@@ -1685,7 +1685,7 @@ export function ClinicalSettingsModal({
               </div>
 
               {/* Patient Name Input */}
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
 
               {/* Movement Pattern — locked to the selected level */}
               <div>
@@ -1901,11 +1901,11 @@ export function ClinicalSettingsModal({
             {/* CONTAINER 1: PATIENT & SESSION CONFIGURATION */}
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col justify-between gap-5 shadow-lg">
               <div className="flex justify-between items-center text-sm font-extrabold text-blue-400 uppercase tracking-wider border-b border-gray-800 pb-3">
-                <span>Patient & Session Configuration</span>
+                <span>Spark & Session Configuration</span>
               </div>
 
               {/* Patient Name Input */}
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
 
               {/* Rounds per Session / Set */}
               <div>
@@ -2162,7 +2162,7 @@ export function ClinicalSettingsModal({
                 </div>
               </div>
 
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
             </div>
 
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
@@ -2356,7 +2356,7 @@ export function ClinicalSettingsModal({
                 );
               })()}
 
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
             </div>
 
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
@@ -2569,7 +2569,7 @@ export function ClinicalSettingsModal({
                   },
                 )}
               </div>
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
             </div>
 
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
@@ -2803,7 +2803,7 @@ export function ClinicalSettingsModal({
                 </span>
               </div>
 
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
             </div>
 
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
@@ -3031,7 +3031,7 @@ export function ClinicalSettingsModal({
                   ))}
                 </div>
               </div>
-              <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+              <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
             </div>
 
             <div className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-5 shadow-lg">
@@ -3171,7 +3171,7 @@ export function ClinicalSettingsModal({
                 className="bg-[#242424] p-6 rounded-2xl border border-gray-800 flex flex-col gap-3 shadow-lg"
                 style={{ backgroundColor: '#242424' }}
               >
-                <FloatingLabelField label="Patient Name" value={tempPatientName} onChange={setTempPatientName} />
+                <FloatingLabelField label="Spark Name" value={tempPatientName} onChange={setTempPatientName} />
               </div>
 
               {showNumberRangeControl ? (

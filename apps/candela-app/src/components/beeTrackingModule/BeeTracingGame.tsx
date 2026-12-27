@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   BeeTracingSettings,
   BeePathType,
@@ -31,6 +31,7 @@ import {
   findNearestPathPoint,
   findNearestPathPointInWindow,
   evaluateTracingMetrics,
+  BEE_SEARCH_WINDOW,
 } from './BeePathGenerator';
 import { sessionDisplayName, useAuth } from '@/lib/auth-context';
 import { GameResultsModal } from '../shared/GameResultsModal';
@@ -43,8 +44,8 @@ import { PlayIcon, ReplayIcon, SlidersIcon } from '../icons/VectorIcons';
 import beePng from '@candela/shared/assets/bee.png';
 
 const beeSrc = typeof beePng === 'string' ? beePng : beePng.src;
+/** The bee keeps following the finger this far from the path. The score uses the tolerance setting. */
 const INVISIBLE_CORRIDOR_PX = 96;
-const CORRIDOR_SEARCH_WINDOW = 80;
 const VISIBLE_PATH_WIDTH = 18;
 const GUIDED_DEMO_DURATION_MS = 11000;
 
@@ -321,7 +322,6 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
         currentPathIndexRef.current = 0;
       }
       setUserTracePoints((prev) => (prev.length <= 1 ? [beePos] : prev));
-      setUserTimestamps((prev) => [...prev, Date.now()]);
       triggerAudioBuzz();
     }
   };
@@ -350,7 +350,7 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
       currentPt,
       currentPath.points,
       currentPathIndexRef.current,
-      CORRIDOR_SEARCH_WINDOW
+      BEE_SEARCH_WINDOW
     );
 
     if (Math.random() < 0.3) {
@@ -366,7 +366,7 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
 
       const snapPoint = currentPath.points[currentPathIndexRef.current] || nearestPoint;
       setBeePos(snapPoint);
-      setUserTracePoints((prev) => [...prev, snapPoint]);
+      setUserTracePoints((prev) => [...prev, currentPt]);
       setUserTimestamps((prev) => [...prev, Date.now()]);
 
       setTimeout(() => setIsOffPathWobble(false), 400);
@@ -421,12 +421,12 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
       1,
       Math.round((performance.now() - roundStartTimeRef.current) / 1000),
     );
-    const corridorPx = Math.max(settings.toleranceBandPx, INVISIBLE_CORRIDOR_PX);
     const metrics = evaluateTracingMetrics(
       userTracePoints,
       currentPath.points,
-      corridorPx,
-      userTimestamps
+      settings.toleranceBandPx,
+      userTimestamps,
+      INVISIBLE_CORRIDOR_PX,
     );
 
     const roundData: RoundResultData = {
@@ -529,6 +529,9 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
       ),
     };
   };
+
+  // Built once when the results open. A new object on every draw would get a new id and be saved again.
+  const sessionResult = useMemo(() => getSessionResultData(), [isResultsOpen]);
 
 
   // Color theme class bindings & Vibrant Neon Colors
@@ -747,7 +750,7 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
         resetButtonLabel="Reset Level"
         sessionInProgress={gameStarted && !isSettingsOpen && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: settings.patientName },
+          { label: 'Spark', value: settings.patientName },
           { label: 'Mode', value: settings.tracingMode },
           { label: 'Path', value: String(settings.pathType) },
           { label: 'Path Width', value: `${settings.toleranceBandPx}px` },
@@ -826,7 +829,7 @@ export const BeeTracingGame: React.FC<BeeTracingGameProps> = ({ onExit, initialP
           setRoundResults([]);
           sessionStartTimeRef.current = Date.now();
         }}
-        data={getSessionResultData()}
+        data={sessionResult}
       />
     </div>
   );

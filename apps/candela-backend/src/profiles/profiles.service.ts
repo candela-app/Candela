@@ -140,7 +140,7 @@ export class ProfilesService {
       relations: ['user'],
     });
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Spark not found');
     }
     return await this.toPatientView(patient);
   }
@@ -149,7 +149,7 @@ export class ProfilesService {
     this.rejectForbiddenPatientKeys(dto);
     this.rejectClientStoragePaths(dto);
     const patient = await this.patients.findOne({ where: { userId }, relations: ['user'] });
-    if (!patient) throw new NotFoundException('Patient profile not found');
+    if (!patient) throw new NotFoundException('Spark profile not found');
     const user = patient.user;
 
     if (dto.name !== undefined) user.name = dto.name.trim();
@@ -191,7 +191,7 @@ export class ProfilesService {
 
   private async completePatient(userId: string): Promise<void> {
     const patient = await this.patients.findOne({ where: { userId }, relations: ['user'] });
-    if (!patient) throw new NotFoundException('Patient profile not found');
+    if (!patient) throw new NotFoundException('Spark profile not found');
     const missing = missingPatientIdentityFields(this.patientFields(patient, patient.user));
     if (missing.length > 0) {
       throw new BadRequestException({ message: 'Identity profile is incomplete', missingFields: missing });
@@ -307,7 +307,7 @@ export class ProfilesService {
 
   private async requirePatientProfile(userId: string): Promise<PatientIdentityProfile> {
     const patient = await this.patients.findOne({ where: { userId }, relations: ['user'] });
-    if (!patient) throw new NotFoundException('Patient profile not found');
+    if (!patient) throw new NotFoundException('Spark profile not found');
     return await this.toPatientView(patient);
   }
 

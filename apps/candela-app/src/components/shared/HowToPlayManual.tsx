@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { getHowToPlay, type HowToPlayMode, type TherapyModuleId } from '@candela/shared';
+import { STOP_IF_UNWELL, getHowToPlay, type HowToPlayMode, type TherapyModuleId } from '@candela/shared';
 
 function VisualFrame({ children }: { children: React.ReactNode }) {
   return (
@@ -280,6 +280,10 @@ export function HowToPlayManual({
           })}
         </ol>
       </div>
+
+      <p className="w-full max-w-lg mx-auto mb-3 rounded-2xl border border-amber-400/60 px-4 py-3 text-sm leading-relaxed text-amber-100 shrink-0">
+        {STOP_IF_UNWELL}
+      </p>
 
       {isReview ? null : (
         <button

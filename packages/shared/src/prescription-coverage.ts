@@ -3,6 +3,7 @@ import { assertIanaTimeZone, calendarDayKey } from './game-session';
 import { GAME_CATALOG, MODULE_LEVELS, isTherapyModuleId } from './game-registry';
 import { buildLevelAnalytics, type LevelAnalyticsRow } from './level-analytics';
 import { latestPeripheralStyleOnly } from './peripheral-blink-logic';
+import { earlierScoringNote } from './scoring-version';
 
 export const RECORDED_AT_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
@@ -38,6 +39,7 @@ export interface PrescriptionPracticeSession extends LevelAnalyticsRow {
   id: string;
   receivedAtMs: number;
   prescriptionRevisionId: string | null;
+  metricsVersion?: number;
 }
 
 export type UnattributedReason =
@@ -147,6 +149,8 @@ export interface PrescriptionPeriod {
   /** True when older sessions were left out, so counts and performance are incomplete. */
   incomplete: boolean;
   cap: number;
+  /** Set when some scores in the period are from before a scoring correction. */
+  earlierScoringNote: string | null;
   activities: PeriodActivity[];
   modulesWithoutLevels: ModuleWithoutLevels[];
   unattributed: DoctorUnattributedSession[];
@@ -743,6 +747,7 @@ export function buildPrescriptionPeriod(input: {
     truncated: selected.truncated,
     omitted: selected.truncated ? 'older' : null,
     incomplete: selected.truncated,
+    earlierScoringNote: earlierScoringNote(selected.rows),
     cap: PERIOD_SESSION_CAP,
     activities,
     modulesWithoutLevels: (current?.assignments ?? [])

@@ -77,8 +77,8 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
         allowedFolderIds={overview.visibleFolderIds}
         notice={
           editing
-            ? 'Changes apply for all your patients using this sheet. Saved results keep their values and units.'
-            : 'Only you can use this sheet. You can reuse it for all your patients who have this folder.'
+            ? 'Changes apply for all your Sparks using this sheet. Saved results keep their values and units.'
+            : 'Only you can use this sheet. You can reuse it for all your Sparks who have this folder.'
         }
         onCancel={() => setEditor(null)}
         onSave={async (draft) => {
@@ -222,7 +222,7 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
         <p className="rounded-[13px] border border-dashed border-[var(--doc-border-strong)] bg-white p-8 text-center text-[13px] text-[var(--doc-muted)]">
           {overview.folders.length === 0
             ? 'Your hospital has no folders yet. Ask your hospital admin to set them up under Device records.'
-            : 'No folders for this patient yet. Choose a condition, or add a folder.'}
+            : 'No folders for this Spark yet. Choose a condition, or add a folder.'}
         </p>
       ) : (
         <ul className="space-y-4">{roots.map((id) => folderBlock(id, true))}</ul>
@@ -231,7 +231,7 @@ export function PatientRecords({ patientId, patientName }: { patientId: string; 
       {past.length > 0 && (
         <section className={`${dash.card} p-4 sm:p-5`}>
           <h3 className="text-[14px] font-semibold">Past records</h3>
-          <p className="text-[12px] text-[var(--doc-muted)]">Saved on sheets that no longer apply to this patient. You can read them, but not add to them.</p>
+          <p className="text-[12px] text-[var(--doc-muted)]">Saved on sheets that no longer apply to this Spark. You can read them, but not add to them.</p>
           <ul className="mt-1">{past.map(sheetRow)}</ul>
         </section>
       )}
@@ -294,7 +294,7 @@ function ConditionsDialog({
     (condition) => !condition.archived || overview.patientConditions.some((item) => item.conditionId === condition.id),
   );
   return (
-    <AdminDialog title="Patient's conditions" description="Folders for these conditions are shown. Saved results are never removed." busy={busy} onClose={onClose}>
+    <AdminDialog title="Spark's conditions" description="Folders for these conditions are shown. Saved results are never removed." busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         {options.length === 0 && <p className="text-[13px]">Your hospital admin has not added any conditions yet.</p>}
         {options.map((condition) => {
@@ -357,13 +357,13 @@ function FoldersDialog({
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <AdminDialog
-      title="Add folders for this patient"
-      description="For a patient who needs a folder outside their conditions. Other patients are not affected."
+      title="Add folders for this Spark"
+      description="For a Spark who needs a folder outside their conditions. Other Sparks are not affected."
       busy={busy}
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-4">
-        {options.length === 0 && <p className="text-[13px]">This patient already has every folder.</p>}
+        {options.length === 0 && <p className="text-[13px]">This Spark already has every folder.</p>}
         <div className="grid gap-2">
           {options.map((option) => (
             <label key={option.id} className={styles.check}>
@@ -494,7 +494,7 @@ function SheetView({
         <div className="flex flex-wrap items-center gap-2">
           {patients.length > 1 && (
             <select
-              aria-label="Open this sheet for another patient"
+              aria-label="Open this sheet for another Spark"
               value={at >= 0 ? patientId : ''}
               onChange={(event) => onOpen(sheetId, entering, event.target.value)}
               className={`${styles.input} !w-auto max-w-[210px]`}

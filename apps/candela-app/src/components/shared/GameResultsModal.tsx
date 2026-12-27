@@ -123,7 +123,7 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
             await navigator.share({
               files: [file],
               title: `${data.gameName} Results`,
-              text: `Session results for ${data.patientName || 'Demo Patient'}`,
+              text: `Session results for ${data.patientName || 'Demo Spark'}`,
             });
             setDownloadToast('Card saved!');
             setTimeout(() => setDownloadToast(null), 2500);
@@ -219,9 +219,9 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
             Session Completed
           </h2>
           <p className="text-sm text-gray-400 mt-1">
-            {data.gameName} • Patient:{' '}
+            {data.gameName} • Spark:{' '}
             <span className="text-emerald-400 font-semibold">
-              {data.patientName || 'Demo Patient'}
+              {data.patientName || 'Demo Spark'}
             </span>
           </p>
           <div className="text-xs text-gray-400 mt-1.5 font-medium tracking-wide">
@@ -756,7 +756,7 @@ export const GameResultsModal: React.FC<GameResultsModalProps> = ({
                   Tracking Error
                 </span>
                 <span className="text-2xl font-black text-rose-400">
-                  {beeData.avgTrackingErrorPx ?? 0}px
+                  {beeData.avgTrackingErrorPx == null ? '—' : `${beeData.avgTrackingErrorPx}px`}
                 </span>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-col items-center text-center">

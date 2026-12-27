@@ -15,7 +15,7 @@ How a finished play becomes scores, a saved row, and a chart dot. Web and mobile
 8. [APIs and storage](#8-apis-and-storage)
 9. [Code map](#9-code-map)
 
-Related: [ARCHITECTURE.md](./ARCHITECTURE.md) · [PATIENT_AND_GAMES_FLOW.md](./PATIENT_AND_GAMES_FLOW.md) · [DOCTOR_GUIDE.md](./DOCTOR_GUIDE.md)
+Related: [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md) (the doctor's newer graphs) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [PATIENT_AND_GAMES_FLOW.md](./PATIENT_AND_GAMES_FLOW.md) · [DOCTOR_GUIDE.md](./DOCTOR_GUIDE.md)
 
 ---
 
@@ -57,7 +57,8 @@ Store **counts** and plot **rates**. Raw error counts can fall just because the 
 The game card uses every count in the table above. A level page and a session report leave some counts out:
 
 - Rotatory, Sorting, and Bubble Chase leave timeouts out.
-- Location Memory, Direction Sense, and Familiar Faces leave misses and timeouts out.
+- Location Memory and Direction Sense leave misses out. Items left when time runs out count as timeouts, the same as on the results card.
+- Familiar Faces leaves misses and timeouts out.
 
 Bee Path does not use this fraction. It keeps path adherence, weighted by finished rounds when that number matches the correct count, and by 1 otherwise.
 
@@ -126,6 +127,16 @@ Rotatory leave matches the other games: progress is **lost**, not saved as aband
 
 Timed-out Hold the Code or Crowded Search with remaining matches/digits **is** saved; leftovers count as **timeouts** in the denominator.
 
+### When saving fails
+
+A finished session that cannot be sent is kept on the device (`candela.pendingSessions`) and tried again. `clientEventId` stops it from being saved twice.
+
+### Scoring version
+
+`metricsVersion` is saved with every session. It is **2** for Bee Tracing, Bubble Chase, Location Memory, Direction Sense and Pursuit since their scoring was corrected, and **1** for every other game. Older sessions of those five games are marked "earlier scoring" and must not be compared with newer ones.
+
+When scoring changes again, raise the number in `CORRECTED_SCORING` (`packages/shared/src/scoring-version.ts`). What was corrected: [GAMES_CLINICAL_CHECKLIST.md](./GAMES_CLINICAL_CHECKLIST.md), Part A.
+
 ---
 
 ## 5. IDs: play vs visit vs chart
@@ -171,7 +182,7 @@ Timezone: visit date should be **patient (or clinic) local**, not UTC. Today’s
 
 ## 6. Analytics plots
 
-Patient dashboard and doctor patient analytics share `SessionAnalyticsPanel`.
+This section covers the **older charts by date** (`SessionAnalyticsPanel`): one level of a game on the web dashboard, and all charts in the phone app. On the web, the doctor's Analytics and Insights pages are separate and described in [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md). My progress on the web uses `DoctorPatientAnalytics`.
 
 | Behaviour | Detail |
 |---|---|
@@ -259,6 +270,8 @@ Efficiency = Index of Performance = `accuracy (%) ÷ mean RT (seconds)`. Time to
 | `POST` | `/api/game-sessions` | Patient — create if persist gate passed |
 | `GET` | `/api/game-sessions` | Patient — own history |
 | `GET` | `/api/doctors/me/patients/:patientId/game-sessions` | Doctor — that patient’s history |
+| `GET` | `/api/doctors/me/patients/:patientId/insights` | Doctor — habits, plan and progress |
+| `GET` | `/api/doctors/me/patients/:patientId/game-analytics` | Doctor — one game, level by level |
 
 Table `game_sessions`: counts (`correct`, `wrong_taps`, `misses`, `timeouts`), rates (`accuracy`, `efficiency_index`, reaction stats), sitting length (`duration_sec`), `session_number`, `client_event_id`, `game_id`, `recorded_at`.
 
@@ -275,6 +288,9 @@ Session numbers do **not** reset if the patient changes doctor. Rows cascade-del
 | Persist gate | `packages/shared/src/game-session.ts` → `sessionResultShouldPersist`, `payloadFromSessionResult` |
 | `endedBy` / `abandoned` | `packages/shared/src/types.ts` (`SessionEndedBy`, `PERSISTABLE_SESSION_ENDED_BY`) |
 | Rotatory tap sums | `packages/shared/src/rotatory-logic.ts` → `summarizeRotatorySession` |
+| Scoring version | `packages/shared/src/scoring-version.ts` |
+| Saving again after a failure | `packages/shared/src/pending-sessions.ts`, `apps/candela-app/src/lib/pending-sessions.tsx` |
+| Doctor's graphs | See [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md#9-code-map) |
 | Daily pooling | `packages/shared/src/game-session.ts` → `poolSessionsByDate` |
 | POST after results | `apps/candela-app/src/lib/use-saved-session-number.ts`, `apps/candela-mobile/src/lib/use-saved-session-number.ts` |
 | API | `apps/candela-backend/src/game-sessions/` |

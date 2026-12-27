@@ -136,6 +136,7 @@ export function NumberSearchGame({ onExit }: { onExit?: () => void }) {
     [glyphs, poppingIds],
   );
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (endedBy: 'cleared' | 'timeout') => {
       if (endingRef.current) return;
@@ -148,7 +149,7 @@ export function NumberSearchGame({ onExit }: { onExit?: () => void }) {
       const elapsed =
         startTimeRef.current != null
           ? Math.max(1, Math.floor((performance.now() - startTimeRef.current) / 1000))
-          : durationSec;
+          : 1;
 
       if (endedBy === 'cleared') {
         void hapticCorrect();
@@ -185,7 +186,7 @@ export function NumberSearchGame({ onExit }: { onExit?: () => void }) {
       setGameStarted(false);
       setTimeLeft(0);
     },
-    [deviceTier, durationSec],
+    [deviceTier],
   );
 
   useEffect(() => {
@@ -519,7 +520,7 @@ export function NumberSearchGame({ onExit }: { onExit?: () => void }) {
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Glyph Size', value: String(letterSize) },
           { label: 'Digits', value: String(targetDigitCount) },
           { label: 'Layout', value: numberSearchLayoutLabel(layoutMode) },

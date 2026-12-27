@@ -25,7 +25,7 @@ const AUDIENCES: Record<AnnouncementTargetType, string> = {
   all: 'All users',
   all_hospitals: 'All hospital admins',
   all_doctors: 'All doctors',
-  all_patients: 'All patients',
+  all_patients: 'All Sparks',
   selected_hospitals: 'Chosen hospitals',
   selected_users: 'Chosen users',
 };
@@ -233,7 +233,7 @@ export function AnnouncementsPanel({
     <>
       <PageHeading
         title="Announcements"
-        description="Messages shown to hospitals, doctors, patients or visitors."
+        description="Messages shown to hospitals, doctors, Sparks or visitors."
         action={
           <button type="button" onClick={() => setEditing('new')} className={styles.primaryBtn}>
             <Plus className="size-4" />

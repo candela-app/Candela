@@ -16,7 +16,7 @@ interface AdminPatientTableProps {
 }
 
 const COLUMNS: TableColumn<PatientSummary>[] = [
-  { key: 'name', label: 'Patient', value: (row) => row.name },
+  { key: 'name', label: 'Spark', value: (row) => row.name },
   { key: 'phone', label: 'Phone', value: (row) => row.phone || 'No phone' },
   { key: 'doctor', label: 'Doctor', value: (row) => (row.doctorId ? doctorDisplayName(row.doctorName ?? '') : 'No doctor') },
   { key: 'docid', label: 'DocID', value: (row) => row.referralCode || 'No DocID' },

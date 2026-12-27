@@ -19,8 +19,15 @@ import { Loaded } from '@/components/super-admin/Loaded';
 import styles from './DoctorDashboard.module.css';
 import { moduleName } from './DoctorPatientAssignments';
 
-export type PatientView = 'analytics' | 'sessions' | 'prescription' | 'devices';
+export type PatientView = 'analytics' | 'insights' | 'sessions' | 'prescription' | 'devices';
 export const patientPath = (id: string, view?: PatientView) => `/doctor/patients/${id}${view ? `?view=${view}` : ''}`;
+
+/** Analytics with the game, its level and the number of days already chosen. */
+export function patientGamePath(id: string, gameId: string, levelId: string | null, days: number): string {
+  const query = new URLSearchParams({ view: 'analytics', game: gameId, days: String(days) });
+  if (levelId) query.set('level', levelId);
+  return `/doctor/patients/${id}?${query}`;
+}
 
 export const shortDate = formatDate;
 
@@ -79,12 +86,12 @@ export function SearchedPatients({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search name or email"
-          aria-label="Search patients"
+          aria-label="Search Sparks"
           className={`${FIELD} w-full max-w-[320px]`}
         />
       ) : null}
       {shown.length === 0 ? (
-        <EmptyCard>No patient matches “{query.trim()}”.</EmptyCard>
+        <EmptyCard>No Spark matches “{query.trim()}”.</EmptyCard>
       ) : (
         <AlphabetList names={shown.map(({ name }) => name)} enabled={letters}>
           {children(shown)}

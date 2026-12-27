@@ -242,7 +242,7 @@ export function SheetEditor({ sheet, asCopy = false, folderId, folders, allowedF
         </div>
         <label className={`${styles.check} sm:col-span-2`}>
           <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
-          Show results to the patient (your notes stay hidden)
+          Show results to the Spark (your notes stay hidden)
         </label>
       </section>
 

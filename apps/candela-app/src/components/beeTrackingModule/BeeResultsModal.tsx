@@ -71,7 +71,7 @@ export const BeeResultsModal: React.FC<BeeResultsModalProps> = ({
             await navigator.share({
               files: [file],
               title: `Bee Tracing Session Results`,
-              text: `Session results for ${data.patientName || 'Demo Patient'}`,
+              text: `Session results for ${data.patientName || 'Demo Spark'}`,
             });
             setDownloadToast('Card saved!');
             setTimeout(() => setDownloadToast(null), 2500);
@@ -143,7 +143,7 @@ export const BeeResultsModal: React.FC<BeeResultsModalProps> = ({
             Great Pursuit Tracking!
           </h2>
           <p className="text-xs text-gray-400 mt-1">
-            Patient: <span className="text-white font-semibold">{data.patientName || 'Demo Patient'}</span>
+            Spark: <span className="text-white font-semibold">{data.patientName || 'Demo Spark'}</span>
             {' · '}
             Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
             {' · '}
@@ -256,7 +256,7 @@ export const BeeResultsModal: React.FC<BeeResultsModalProps> = ({
           <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4 mb-6 relative overflow-hidden flex flex-col items-center">
             <div className="w-full flex justify-between items-center text-xs text-gray-400 mb-2 font-medium">
               <span>🎯 Target Path (Amber Dotted)</span>
-              <span>✏️ Actual Patient Trace (Cyan)</span>
+              <span>✏️ Actual Spark Trace (Cyan)</span>
             </div>
             <div className="relative w-full h-44 bg-[#0B0D14] rounded-xl border border-white/10 flex items-center justify-center overflow-hidden">
               <svg className="w-full h-full" viewBox="0 0 600 300">

@@ -2,6 +2,8 @@
 
 Canonical technical architecture for the Candela monorepo. Authentication and role flows: [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md). Environment and external setup: [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md). Chronological decisions: [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md). Docs index: [README.md](./README.md).
 
+On screen a patient is called a **Spark**. Code, APIs, tables and this document say `patient`.
+
 This document reflects the **implemented** application (entities, controllers, migrations, clients). Email is live through Brevo; an own email domain and several live integrations remain **pending** — see [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md).
 
 ---
@@ -74,7 +76,7 @@ flowchart TB
 
 | Layer | Responsibility |
 |---|---|
-| `packages/shared` | Game catalog, levels, scoring formulas, session types, profile/trial types, shared contracts |
+| `packages/shared` | Game catalog, levels, scoring formulas, insights and analytics calculations, session types, profile/trial types, shared contracts |
 | `apps/candela-backend` | Authoritative auth, ownership, memberships, prescriptions, sessions, profiles, trials, invitations, emergency audit |
 | `apps/candela-web` | Next.js public website. No sign-in state; its only backend call is the contact form |
 | `apps/candela-app` | Next.js role applications: sign-in, dashboards, games |
@@ -429,11 +431,29 @@ With `MAIL_TRANSPORT=log`, sends are skipped (return `false`); some callers also
 
 ---
 
-## 12. Related documents
+## 12. Insights and analytics
+
+The doctor's graphs are worked out on each request from `game_sessions`, `prescriptions` and `prescription_revisions`. No results are stored.
+
+| Step | Where |
+|---|---|
+| Access check, access log, queries | `PatientInsightsService` and `DoctorController` in `apps/candela-backend/src/auth` |
+| Averages, comparison, wording | `patient-insights.ts` and `game-analytics.ts` in `packages/shared/src` |
+| Drawing | `DoctorPatientInsights.tsx`, `DoctorGameAnalytics.tsx`, `ProgressCharts.tsx` in `apps/candela-app` |
+
+- Scores are visible only to the patient and their doctor. Hospital Admin and Super Admin endpoints return totals without scores.
+- `game_sessions.metrics_version` marks sessions saved before a scoring correction. They are shown but not compared.
+- Rules and limits: [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md).
+
+---
+
+## 13. Related documents
 
 | Doc | Focus |
 |---|---|
 | [AUTH_AND_ROLES_FLOW.md](./AUTH_AND_ROLES_FLOW.md) | Login, invitations, Option C, sessions, scoping |
+| [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md) | Every graph: rules, colours, APIs, code |
+| [UI_GUIDE.md](./UI_GUIDE.md) | Colours, words, menus, shared parts |
 | [DEPLOYMENT_AND_ENV.md](./DEPLOYMENT_AND_ENV.md) | Env vars, migrations, pending external QA |
 | [DOCID_AND_MAIL.md](./DOCID_AND_MAIL.md) | DocID request mail details |
-| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Entries 002–004 and 006 (implementation), 005 (docs consolidation) |
+| [CANDELA_ARCHITECTURE_CHANGE_LOG.md](./CANDELA_ARCHITECTURE_CHANGE_LOG.md) | Decisions by date, newest first |

@@ -158,6 +158,8 @@ Finished plays only. The client persist gate (`sessionResultShouldPersist`) must
 | POST | `/api/game-sessions` | Patient |
 | GET | `/api/game-sessions` | Patient (own history) |
 | GET | `/api/doctors/me/patients/:patientId/game-sessions` | Doctor |
+| GET | `/api/doctors/me/patients/:patientId/insights` | Doctor |
+| GET | `/api/doctors/me/patients/:patientId/game-analytics` | Doctor |
 
 Unique `(patientId, sessionNumber)` and `(patientId, clientEventId)`. `sessionNumber` is sequential per finished play, not per calendar day.
 

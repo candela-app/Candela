@@ -48,7 +48,7 @@ export const BeeSettingsModal: React.FC<BeeSettingsModalProps> = ({
         <div className="space-y-5 text-sm">
           {/* Patient Name */}
           <FloatingLabelInput
-            label="Patient / User Name"
+            label="Spark / User Name"
             value={settings.patientName}
             onChange={(patientName) => onUpdateSettings({ patientName })}
             variant="dark"

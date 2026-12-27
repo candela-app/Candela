@@ -234,7 +234,6 @@ export function MobileTargetGame({
       variant?: AlphabetVariant,
       customSettings?: MobileTargetSettings,
       shouldSpeak: boolean = false,
-      avoidTargetSlot?: number,
     ) => {
       const effSettings = customSettings || settings;
 
@@ -351,13 +350,8 @@ export function MobileTargetGame({
       const existingB0 = setIdx > 0 && bubblesRef.current.length >= 2 ? bubblesRef.current[0] : null;
       const existingB1 = setIdx > 0 && bubblesRef.current.length >= 2 ? bubblesRef.current[1] : null;
 
-      // Keep each bubble on its path; put the new target on the slot that was not just popped.
-      const targetSlot =
-        setIdx > 0 && (avoidTargetSlot === 0 || avoidTargetSlot === 1)
-          ? 1 - avoidTargetSlot
-          : Math.random() < 0.5
-            ? 0
-            : 1;
+      // Keep each bubble on its path. Either one can be the new target, so it cannot be predicted.
+      const targetSlot = Math.random() < 0.5 ? 0 : 1;
 
       const b0Data: MovingBubble = {
         id: `b_0_${setIdx}`,
@@ -424,7 +418,6 @@ export function MobileTargetGame({
   // Advance Set or Finish Session
   const advanceToNextSet = useCallback(
     (outcome: 'correct', reactionMs: number) => {
-      const poppedSlot = bubblesRef.current.findIndex((b) => b.isTarget);
       const metric: MobileTargetSetMetric = {
         setIndex: currentSetIndex,
         targetValue: targetItem.value,
@@ -495,7 +488,6 @@ export function MobileTargetGame({
           settings.alphabetVariant,
           undefined,
           true,
-          poppedSlot >= 0 ? poppedSlot : undefined,
         );
       }
     },
@@ -908,7 +900,7 @@ export function MobileTargetGame({
           <div className="flex flex-col gap-1.5 text-xs font-medium text-gray-300">
             <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider">Clinical Parameters</span>
             <div className="flex justify-between items-center">
-              <span className="text-gray-400">Patient:</span>
+              <span className="text-gray-400">Spark:</span>
               <span className="text-white font-bold">{settings.patientName}</span>
             </div>
             {settings.gameMode === 'colors' ? null : (
@@ -1063,7 +1055,7 @@ export function MobileTargetGame({
         }}
         resetButtonLabel="Restart Session"
         settingsSummary={[
-          { label: 'Patient Name', value: settings.patientName },
+          { label: 'Spark Name', value: settings.patientName },
           { label: 'Mode', value: settings.gameMode },
           { label: 'Speed', value: `${settings.speedPxPerSec} px/s` },
           { label: 'Axis', value: mobileTargetAxisLabel(settings.movementAxis) },

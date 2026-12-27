@@ -24,6 +24,7 @@ import {
   pursuitPatternName,
   buildSessionMetrics,
   copyCompletedPursuitTrials,
+  pursuitTapAverages,
   useHowToPlayGate,
   usePauseShiftedClock,
   clinicalColorSessionFields,
@@ -316,10 +317,9 @@ export const PursuitGame: React.FC<PursuitGameProps> = ({ onExit, initialMovemen
       ? Math.max(100, Math.round(now - trialStartTime))
       : settings.trialTimeoutSec * 1000;
 
-    const trackingErrorPx =
-      outcome === 'timeout'
-        ? Math.round(containerBounds.width * 0.25)
-        : calculateTrackingError(tapPos.x, tapPos.y, targetState.x, targetState.y);
+    // Nothing was tapped in a round that ran out of time, so it has no distance.
+    const tapped = outcome === 'correct';
+    const trackingErrorPx = tapped ? calculateTrackingError(tapPos.x, tapPos.y, targetState.x, targetState.y) : undefined;
 
     const vectorAlignment = calculateAnticipationVsLag(
       tapPos.x,
@@ -342,7 +342,7 @@ export const PursuitGame: React.FC<PursuitGameProps> = ({ onExit, initialMovemen
       outcome,
       reactionTimeMs,
       trackingErrorPx,
-      anticipationRatio: vectorAlignment.ratio,
+      anticipationRatio: tapped ? vectorAlignment.ratio : undefined,
       targetPositionAtTap: { x: Math.round(targetState.x), y: Math.round(targetState.y) },
       tapPosition: tapPos,
     };
@@ -382,19 +382,12 @@ export const PursuitGame: React.FC<PursuitGameProps> = ({ onExit, initialMovemen
       reactionMs: completedTrials.filter((t) => t.outcome === 'correct').map((t) => t.reactionTimeMs),
     });
 
-    const avgTrackingErrorPx =
-      completedTrials.length > 0
-        ? Math.round(completedTrials.reduce((sum, t) => sum + t.trackingErrorPx, 0) / completedTrials.length)
-        : 0;
-
-    const anticipationRatios = completedTrials.map((t) => t.anticipationRatio);
-    const avgAnticipation =
-      anticipationRatios.length > 0
-        ? anticipationRatios.reduce((a, b) => a + b, 0) / anticipationRatios.length
-        : 0;
+    const { avgTrackingErrorPx, meanAnticipationRatio: avgAnticipation } = pursuitTapAverages(completedTrials);
 
     const anticipationVsLagScore =
-      avgAnticipation > 0.1
+      avgTrackingErrorPx == null
+        ? 'Not measured'
+        : avgAnticipation > 0.1
         ? `Optimal Anticipation (${Math.round((avgAnticipation + 1) * 50)}% Leading)`
         : avgAnticipation < -0.1
         ? `Lagging Pursuit (${Math.round((1 - avgAnticipation) * 50)}% Trailing)`
@@ -498,7 +491,7 @@ export const PursuitGame: React.FC<PursuitGameProps> = ({ onExit, initialMovemen
 
   // Menu settings summary
   const settingsSummary: ClinicalSettingSummaryItem[] = [
-    { label: 'Patient Name', value: settings.patientName },
+    { label: 'Spark Name', value: settings.patientName },
     { label: 'Movement Pattern', value: pursuitPatternName(settings.movementPattern) },
     { label: 'Decoy Count', value: `${activeDecoyCount} Decoys` },
     { label: 'Pursuit Speed', value: `${settings.speedPxPerSec} px/s` },

@@ -392,8 +392,8 @@ function AdminDashboard() {
       setTransferPatientId('');
       toast.success(
         result.emailSent
-          ? `Transfer requested. The patient must confirm DocID ${result.targetReferralCode} by email.`
-          : `Transfer requested for DocID ${result.targetReferralCode}. The patient can confirm in their dashboard if the email is delayed.`,
+          ? `Transfer requested. The Spark must confirm DocID ${result.targetReferralCode} by email.`
+          : `Transfer requested for DocID ${result.targetReferralCode}. The Spark can confirm in their dashboard if the email is delayed.`,
       );
       await load().catch(() => setLoadError('Transfer requested, but the page could not refresh.'));
     } catch (err) {
@@ -486,7 +486,7 @@ function AdminDashboard() {
           ) : section === 'help' ? (
             <HelpPage
               questions={ADMIN_HELP}
-              contactNote="Send us a message about your hospital’s account. Do not include patients’ medical details."
+              contactNote="Send us a message about your hospital’s account. Do not include Sparks’ medical details."
             />
           ) : (
           <main className={styles.mainContainer}>
@@ -520,7 +520,7 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title={session.organization?.name ?? 'Admin overview'}
-                  description="Doctors and patients in your organisation."
+                  description="Doctors and Sparks in your organisation."
                 />
                 <AdminOverview
                   doctors={doctors}
@@ -545,7 +545,7 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title="Doctors"
-                  description="Open a doctor to see their patients or change their membership."
+                  description="Open a doctor to see their Sparks or change their membership."
                   action={
                     <button type="button" onClick={openCreate} className={styles.primaryBtn}>
                       <Plus className="size-4" />
@@ -610,7 +610,7 @@ function AdminDashboard() {
                                 {doctor.email} · {doctor.phone || 'No phone'}
                               </span>
                               <span className="block text-[12px] text-[var(--doc-muted)]">
-                                {count} {count === 1 ? 'patient' : 'patients'}
+                                {count} {count === 1 ? 'Spark' : 'Sparks'}
                                 {doctor.organizationMembershipJoinedAt &&
                                   ` · Joined ${formatDate(doctor.organizationMembershipJoinedAt)}`}
                                 {doctor.organizationMembershipEndedAt &&
@@ -683,17 +683,17 @@ function AdminDashboard() {
                       (doctorPatientCountMap.get(selectedDoctor.id) ?? 0) > 0 && (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] px-4 py-3 text-[13px] text-[var(--doc-warning-text)]">
                           <p>
-                            This doctor can&apos;t see these patients while suspended. Reactivate the doctor or transfer
-                            the patients so someone is looking after them.
+                            This doctor can&apos;t see these Sparks while suspended. Reactivate the doctor or transfer
+                            the Sparks so someone is looking after them.
                           </p>
                           <button type="button" onClick={() => openSection('transfers')} className={styles.secondaryBtn}>
-                            Transfer patients
+                            Transfer Sparks
                           </button>
                         </div>
                       )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 className="text-[16px] font-semibold">
-                        Patients{' '}
+                        Sparks{' '}
                         <span className="tabular-nums text-[var(--doc-muted)]">
                           {doctorPatientCountMap.get(selectedDoctor.id) ?? 0}
                         </span>
@@ -701,15 +701,15 @@ function AdminDashboard() {
                       <SearchInput
                         value={doctorPatientFilter}
                         onChange={setDoctorPatientFilter}
-                        placeholder="Search this doctor's patients…"
+                        placeholder="Search this doctor's Sparks…"
                         className="w-full sm:w-80"
-                        aria-label="Search this doctor's patients"
+                        aria-label="Search this doctor's Sparks"
                       />
                     </div>
                     <AdminPatientTable
                       patients={selectedDoctorPatients}
                       emptyMessage={
-                        doctorPatientFilter ? 'No patients match your search.' : 'This doctor has no patients yet.'
+                        doctorPatientFilter ? 'No Sparks match your search.' : 'This doctor has no Sparks yet.'
                       }
                       resendBusyId={resendBusyId}
                       onResend={(p) => void onResendInvitation(p)}
@@ -722,7 +722,7 @@ function AdminDashboard() {
             {section === 'patients' && (
               <>
                 <PageHeading
-                  title="Patients"
+                  title="Sparks"
                   description="Everyone enrolled in your organisation."
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -731,10 +731,10 @@ function AdminDashboard() {
                     onChange={setPatientSearch}
                     placeholder="Search name, doctor, DocID…"
                     className="w-full sm:w-96"
-                    aria-label="Search patients"
+                    aria-label="Search Sparks"
                   />
                   <FilterTabs
-                    label="Filter patients by doctor"
+                    label="Filter Sparks by doctor"
                     value={patientFilter}
                     onChange={setPatientFilter}
                     options={[
@@ -747,7 +747,7 @@ function AdminDashboard() {
                 <AdminPatientTable
                   patients={filteredPatients}
                   showDoctor
-                  emptyMessage={patients.length === 0 ? 'No patients yet.' : 'No patients match your search or filter.'}
+                  emptyMessage={patients.length === 0 ? 'No Sparks yet.' : 'No Sparks match your search or filter.'}
                   resendBusyId={resendBusyId}
                   onResend={(p) => void onResendInvitation(p)}
                 />
@@ -758,18 +758,18 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title="Transfers"
-                  description="Move a patient to another doctor using that doctor's DocID."
+                  description="Move a Spark to another doctor using that doctor's DocID."
                 />
                 <section className={`${styles.card} p-5 sm:p-6`}>
                   <h2 className="text-[16px] font-semibold">Request a transfer</h2>
                   <p className="mt-1 text-pretty text-[13px] text-[var(--doc-muted)]">
-                    We email the patient to confirm. Nothing changes until they do, and their current DocID stays in
+                    We email the Spark to confirm. Nothing changes until they do, and their current DocID stays in
                     their history.
                   </p>
                   <form onSubmit={onTransfer} className="mt-5 space-y-5">
                     <div className="grid gap-5 md:grid-cols-2">
                       <FloatingLabelSelect
-                        label="Patient"
+                        label="Spark"
                         value={transferPatientId}
                         onChange={setTransferPatientId}
                         options={sortByName(patients)
@@ -812,7 +812,7 @@ function AdminDashboard() {
               <>
                 <PageHeading
                   title="Device records"
-                  description="Set up folders and sheets once. Doctors reuse them for all their patients."
+                  description="Set up folders and sheets once. Doctors reuse them for all their Sparks."
                 />
                 <LibraryManager />
               </>
@@ -877,7 +877,7 @@ function AdminDashboard() {
             membershipAction.status === 'ended'
               ? `${doctorDisplayName(membershipAction.doctor.name)} will leave ${orgName} permanently. This can't be undone: to return, they must accept a new invitation. Their account and DocID keep working elsewhere.`
               : membershipAction.status === 'suspended'
-                ? `${doctorDisplayName(membershipAction.doctor.name)} will immediately lose access to their patients in ${orgName}. This is temporary: you can reactivate them at any time.`
+                ? `${doctorDisplayName(membershipAction.doctor.name)} will immediately lose access to their Sparks in ${orgName}. This is temporary: you can reactivate them at any time.`
                 : `${doctorDisplayName(membershipAction.doctor.name)} will regain access to ${orgName}.`
           }
           busy={membershipSaving}
@@ -886,8 +886,8 @@ function AdminDashboard() {
           {membershipAction.status !== 'active' && (doctorPatientCountMap.get(membershipAction.doctor.id) ?? 0) > 0 && (
             <p className="mb-4 rounded-xl border border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] p-3 text-[12px] text-[var(--doc-warning-text)]">
               {membershipAction.status === 'ended'
-                ? 'This doctor still has patients here. Transfer all of them to another doctor first.'
-                : 'Their patients stay listed under them and can keep practising, but no doctor will be following them until you reactivate or transfer.'}
+                ? 'This doctor still has Sparks here. Transfer all of them to another doctor first.'
+                : 'Their Sparks stay listed under them and can keep practising, but no doctor will be following them until you reactivate or transfer.'}
             </p>
           )}
           {membershipError && (

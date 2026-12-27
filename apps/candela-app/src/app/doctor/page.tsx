@@ -125,7 +125,7 @@ function DoctorDashboard() {
       const next = await api<PatientSummary[]>('/api/doctors/me/patients');
       setPatients(next);
     } catch (err) {
-      setPatientsError(err instanceof ApiError ? err.message : 'Failed to load patients.');
+      setPatientsError(err instanceof ApiError ? err.message : 'Failed to load Sparks.');
     } finally {
       setPatientsLoading(false);
     }
@@ -230,7 +230,7 @@ function DoctorDashboard() {
     e.preventDefault();
     setCreateError('');
     if (!organizationId) {
-      const msg = 'Select an organisation before creating a patient.';
+      const msg = 'Select an organisation before creating a Spark.';
       setCreateError(msg);
       toast.error(msg);
       return;
@@ -259,18 +259,18 @@ function DoctorDashboard() {
       setListTab('patients');
       if (created.invitation?.emailSent) {
         toast.success(
-          `Patient ${patientName} created. Invitation sent to ${created.patient.email} (expires ${new Date(created.invitation.expiresAt).toLocaleString('en-GB')}).`,
+          `Spark ${patientName} created. Invitation sent to ${created.patient.email} (expires ${new Date(created.invitation.expiresAt).toLocaleString('en-GB')}).`,
         );
       } else {
         toast.error(
-          `Patient ${patientName} was created, but the invitation email could not be sent. Open the patient profile to resend.`,
+          `Spark ${patientName} was created, but the invitation email could not be sent. Open the Spark profile to resend.`,
         );
       }
       router.push(
         `/doctor/patients/${created.patient.id}?invite=${created.invitation?.emailSent ? 'sent' : 'failed'}&expires=${encodeURIComponent(created.invitation?.expiresAt ?? '')}`,
       );
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not create patient';
+      const msg = err instanceof ApiError ? err.message : 'Could not create Spark';
       setCreateError(msg);
       toast.error(msg);
     } finally {
@@ -283,7 +283,7 @@ function DoctorDashboard() {
     try {
       await api(`/api/docid/requests/${id}/${accept ? 'accept' : 'reject'}`, { method: 'POST' });
       await Promise.allSettled([loadPatients(), loadIncoming(), loadSummary()]);
-      toast.success(accept ? 'Patient attached to your DocID.' : 'Attach request rejected.');
+      toast.success(accept ? 'Spark attached to your DocID.' : 'Attach request rejected.');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not update request');
     } finally {
@@ -344,7 +344,7 @@ function DoctorDashboard() {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My patients</h1>
+                    <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My Sparks</h1>
                     <span className="rounded-full border border-[var(--doc-border)] bg-white px-3 py-1 text-[12px] font-semibold tabular-nums text-[var(--doc-muted)]">
                       {patients.length}
                     </span>
@@ -360,7 +360,7 @@ function DoctorDashboard() {
                       }`}
                     >
                       <UsersIcon className="size-[14px]" />
-                      Patients
+                      Sparks
                     </button>
                     <button
                       type="button"
@@ -372,7 +372,7 @@ function DoctorDashboard() {
                       }`}
                     >
                       <PlusIcon className="size-[14px]" />
-                      Create patient
+                      Create Spark
                     </button>
                   </div>
                 </div>
@@ -381,7 +381,7 @@ function DoctorDashboard() {
                   <section className={`${styles.card} p-6`}>
                     <div className="mx-auto w-full max-w-[420px]">
                       <h2 className="text-balance text-center text-[18px] font-semibold text-[var(--doc-text)]">
-                        Create patient
+                        Create Spark
                       </h2>
                       {createError && (
                         <p className="mt-3 rounded-lg border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] px-3 py-2 text-[13px] font-medium text-[var(--doc-error-text)]">
@@ -420,14 +420,14 @@ function DoctorDashboard() {
                           </div>
                         ) : (
                           <p className="text-center text-[13px] font-medium text-[var(--doc-error-text)]">
-                            Join an organisation before creating patients.
+                            Join an organisation before creating Sparks.
                           </p>
                         )}
                         <FloatingLabelInput label="Name" value={name} onChange={setName} required scale="golden" />
                         <FloatingLabelInput label="Email" type="email" value={email} onChange={setEmail} required scale="golden" />
                         <FloatingLabelInput label="Phone" type="tel" value={phone} onChange={setPhone} required scale="golden" />
                         <p className="text-[12px] text-pretty text-[var(--doc-muted)]">
-                          We email the patient a link to set their own password.
+                          We email the Spark a link to set their own password.
                         </p>
                         <button
                           type="submit"
@@ -436,7 +436,7 @@ function DoctorDashboard() {
                         >
                           {saving
                             ? 'Creating…'
-                            : 'Create patient & send invitation'}
+                            : 'Create Spark & send invitation'}
                         </button>
                       </form>
                     </div>
@@ -473,7 +473,7 @@ function DoctorDashboard() {
                             </div>
                           ) : (
                             <p className="min-w-0 flex-1 text-[13px] text-pretty text-[var(--doc-muted)]">
-                              Open a patient to prescribe, review progress, or manage care.
+                              Open a Spark to prescribe, review progress, or manage care.
                             </p>
                           )}
                           <button
@@ -491,8 +491,8 @@ function DoctorDashboard() {
                                 ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)]'
                                 : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
                             }`}
-                            title={searchOpen ? 'Close search' : 'Search patients'}
-                            aria-label={searchOpen ? 'Close search' : 'Search patients'}
+                            title={searchOpen ? 'Close search' : 'Search Sparks'}
+                            aria-label={searchOpen ? 'Close search' : 'Search Sparks'}
                           >
                             {searchOpen ? <XIcon className="size-4" /> : <SearchIcon className="size-4" />}
                           </button>
@@ -507,13 +507,13 @@ function DoctorDashboard() {
                           </div>
                         ) : patients.length === 0 ? (
                           <div>
-                            <p className="text-[13px] text-pretty text-[var(--doc-muted)]">No patients yet.</p>
+                            <p className="text-[13px] text-pretty text-[var(--doc-muted)]">No Sparks yet.</p>
                             <button
                               type="button"
                               onClick={() => setListTab('create')}
                               className={`mt-[13px] ${styles.primaryBtn}`}
                             >
-                              Invite a patient
+                              Invite a Spark
                             </button>
                           </div>
                         ) : filteredPatients.length === 0 ? (

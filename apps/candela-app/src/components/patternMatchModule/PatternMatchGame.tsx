@@ -55,7 +55,7 @@ type Phase = 'idle' | 'encode' | 'search';
 
 function sessionPatientName(session: { user?: { name?: string | null } } | null | undefined): string {
   const name = session?.user?.name?.trim();
-  return name && name.length > 0 ? name : 'Demo Patient';
+  return name && name.length > 0 ? name : 'Demo Spark';
 }
 
 export function PatternMatchGame({ onExit, levelId = 'standard' }: PatternMatchGameProps) {
@@ -193,6 +193,7 @@ export function PatternMatchGame({ onExit, levelId = 'standard' }: PatternMatchG
     [cells, poppingIds],
   );
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (endedBy: 'cleared' | 'timeout') => {
       if (endingRef.current) return;
@@ -208,7 +209,7 @@ export function PatternMatchGame({ onExit, levelId = 'standard' }: PatternMatchG
       const elapsed =
         startTimeRef.current != null
           ? Math.max(1, Math.floor((performance.now() - startTimeRef.current) / 1000))
-          : durationSec;
+          : 1;
 
       if (endedBy === 'cleared') {
         playSuccessSoundAndHaptic();
@@ -253,7 +254,7 @@ export function PatternMatchGame({ onExit, levelId = 'standard' }: PatternMatchG
       setPhase('idle');
       setTimeLeft(0);
     },
-    [deviceTier, durationSec, stimulusMode],
+    [deviceTier, stimulusMode],
   );
 
   useEffect(() => {
@@ -634,7 +635,7 @@ export function PatternMatchGame({ onExit, levelId = 'standard' }: PatternMatchG
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Code length', value: <span className="text-rose-400 font-bold">{codeLength}</span> },
           {
             label: 'Flash',

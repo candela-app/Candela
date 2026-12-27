@@ -89,7 +89,7 @@ export function LibraryManager() {
         allowedFolderIds={openFolderIds}
         notice={
           editor.sheet && !editor.asCopy
-            ? 'Changes apply for every patient using this sheet. Saved results keep their values and units.'
+            ? 'Changes apply for every Spark using this sheet. Saved results keep their values and units.'
             : 'Every doctor in your hospital can use this sheet.'
         }
         onCancel={() => setEditor(null)}
@@ -124,7 +124,7 @@ export function LibraryManager() {
 
   const audience = (folder: RecordFolder) => {
     if (folder.parentId) return 'Same as its top folder';
-    if (folder.forEveryone) return 'Every patient';
+    if (folder.forEveryone) return 'Every Spark';
     const names = folder.conditionIds.map((id) => conditionNames.get(id)).filter(Boolean);
     return names.length ? names.join(', ') : 'No condition chosen. Only shows if a doctor adds it.';
   };
@@ -134,7 +134,7 @@ export function LibraryManager() {
       <section className={`${dash.card} p-5`}>
         <h2 className="text-[16px] font-semibold">Conditions</h2>
         <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-          Doctors choose a patient&apos;s conditions. That decides which folders they see.
+          Doctors choose a Spark&apos;s conditions. That decides which folders they see.
         </p>
         <ul className="mt-3 flex flex-wrap gap-2">
           {library.conditions
@@ -152,7 +152,7 @@ export function LibraryManager() {
                   type="button"
                   disabled={busy}
                   aria-label={`${condition.archived ? 'Restore' : 'Archive'} ${condition.name}`}
-                  title={condition.archived ? 'Restore' : 'Archive. Patients who have it keep it.'}
+                  title={condition.archived ? 'Restore' : 'Archive. Sparks who have it keep it.'}
                   onClick={() =>
                     void run(
                       () => adminRecords.updateCondition(condition.id, { archived: !condition.archived }),
@@ -288,7 +288,7 @@ export function LibraryManager() {
                       {query ? `${folderLabel(library.folders, sheet.folderId)} · ` : ''}
                       {sheet.definition.fields.length} {sheet.definition.fields.length === 1 ? 'field' : 'fields'},{' '}
                       {sheet.definition.graphs.length} {sheet.definition.graphs.length === 1 ? 'graph' : 'graphs'}
-                      {sheet.visibleToPatient ? ' · Shown to patients' : ''}
+                      {sheet.visibleToPatient ? ' · Shown to Sparks' : ''}
                     </span>
                   </span>
                 </button>
@@ -434,13 +434,13 @@ function FolderDialog({
           </select>
         </label>
         {parent ? (
-          <p className="text-[13px] text-[var(--doc-muted)]">It shows for the same patients as its top folder.</p>
+          <p className="text-[13px] text-[var(--doc-muted)]">It shows for the same Sparks as its top folder.</p>
         ) : (
           <fieldset className="space-y-2">
             <legend className={styles.label}>Show it for</legend>
             <label className={styles.check}>
               <input type="checkbox" checked={everyone} onChange={(event) => setEveryone(event.target.checked)} />
-              Every patient
+              Every Spark
             </label>
             {!everyone && (
               <div className="grid gap-2 pl-6">
@@ -458,7 +458,7 @@ function FolderDialog({
                     {condition.name}
                   </label>
                 ))}
-                {conditions.length === 0 && <p className="text-[13px] text-[var(--doc-muted)]">Add a condition first, or show it for every patient.</p>}
+                {conditions.length === 0 && <p className="text-[13px] text-[var(--doc-muted)]">Add a condition first, or show it for every Spark.</p>}
               </div>
             )}
           </fieldset>

@@ -57,6 +57,7 @@ export const PRACTICE_SESSION_FIELDS = [
   'avgReactionSec',
   'reactionMs',
   'stimuliCount',
+  'metricsVersion',
   'createdAt',
   'prescriptionRevisionId',
 ] as const satisfies readonly (keyof GameSession)[];
@@ -119,11 +120,11 @@ export class PrescriptionAnalyticsService {
 
   async forPatient(user: User, query?: PrescriptionPeriodQuery) {
     if (user.role !== 'patient') {
-      throw new ForbiddenException('Only patient accounts can read prescription practice');
+      throw new ForbiddenException('Only Spark accounts can read prescription practice');
     }
     const patient = await this.patients.findOne({ where: { userId: user.id } });
     if (!patient) {
-      throw new ForbiddenException('Only patient accounts can read prescription practice');
+      throw new ForbiddenException('Only Spark accounts can read prescription practice');
     }
     const periodQuery = readPrescriptionPeriodQuery(query);
     const analytics = await this.compose(user.id, periodQuery);
@@ -205,6 +206,7 @@ export class PrescriptionAnalyticsService {
       stimuliCount: row.stimuliCount,
       receivedAtMs: row.createdAt.getTime(),
       prescriptionRevisionId: row.prescriptionRevisionId ?? null,
+      metricsVersion: row.metricsVersion,
     };
   }
 }

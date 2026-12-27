@@ -40,7 +40,7 @@ type Order = 'name' | 'call';
 type Practice = 'any' | '7' | '14' | '30' | 'never';
 
 const VIEWS: Array<{ id: View; label: string }> = [
-  { id: 'all', label: 'All patients' },
+  { id: 'all', label: 'All Sparks' },
   { id: 'active', label: 'On trial' },
   { id: 'ended', label: 'Trial ended' },
   { id: 'call_back', label: 'Call back due' },
@@ -212,7 +212,7 @@ function CallDialog({
         ) : null}
         {outcome === 'do_not_call' ? (
           <p className="text-[13px] leading-[21px] text-[var(--doc-muted)]">
-            The phone number will be hidden. Only the patient can allow calls again.
+            The phone number will be hidden. Only the Spark can allow calls again.
           </p>
         ) : null}
         <label className="block text-[13px] font-semibold">
@@ -271,8 +271,8 @@ const TRIAL_LABELS = { not_started: 'Not started', active: 'On trial', ended: 'E
 
 function callColumns(today: string): TableColumn<PlatformPatient>[] {
   return [
-    { key: 'name', label: 'Patient', value: (row) => row.name },
-    { key: 'hospital', label: 'Hospital', value: (row) => row.organizationName ?? 'Direct patient' },
+    { key: 'name', label: 'Spark', value: (row) => row.name },
+    { key: 'hospital', label: 'Hospital', value: (row) => row.organizationName ?? 'Direct Spark' },
     { key: 'practice', label: 'Last practice', kind: 'date', value: practiceStep, sort: (row) => time(row.lastPracticeAt) },
     { key: 'trial', label: 'Trial', kind: 'date', value: (row) => TRIAL_LABELS[trialState(row)], sort: (row) => time(row.trialEndsAt) },
     {
@@ -330,7 +330,7 @@ function CallTable({
                   <p className="break-all text-[var(--doc-muted)]">{row.email}</p>
                 </td>
                 <td className="px-[13px] py-[13px]">
-                  <p className="font-semibold text-[var(--doc-text)]">{row.organizationName ?? 'Direct patient'}</p>
+                  <p className="font-semibold text-[var(--doc-text)]">{row.organizationName ?? 'Direct Spark'}</p>
                 </td>
                 <td className="px-[13px] py-[13px]">
                   <PracticeCell patient={row} />
@@ -402,10 +402,10 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
   if (!patients) {
     return (
       <ReasonForm
-        title="Why do you need the patient list?"
+        title="Why do you need the Spark list?"
         description="It shows names and phone numbers, so each opening is recorded with your reason."
         reasons={REASONS}
-        action="Show patients"
+        action="Show Sparks"
         onSubmit={async (reason) =>
           setPatients(await api<PlatformPatient[]>('/api/super-admin/patients', withEmergencyReason(reason)))
         }
@@ -435,7 +435,7 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
           value={search}
           onChange={setSearch}
           placeholder="Search name, email or hospital"
-          aria-label="Search patients"
+          aria-label="Search Sparks"
           className="w-full sm:w-80"
         />
         <select
@@ -473,8 +473,8 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
           onChange={(event) => setHospital(event.target.value)}
           className={`${FIELD} max-w-full`}
         >
-          <option value="">All hospitals and direct patients</option>
-          <option value={DIRECT}>Direct patients only</option>
+          <option value="">All hospitals and direct Sparks</option>
+          <option value={DIRECT}>Direct Sparks only</option>
           {hospitals.map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -488,14 +488,14 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
       </div>
 
       <FilterTabs
-        label="Filter patients"
+        label="Filter Sparks"
         value={view}
         onChange={setView}
         options={VIEWS.map(({ id, label }) => ({ value: id, label, count: rowsIn(id).length }))}
       />
 
       {rows.length === 0 ? (
-        <EmptyCard>No patients match these choices.</EmptyCard>
+        <EmptyCard>No Sparks match these choices.</EmptyCard>
       ) : (
         <CallTable rows={rows} order={order} today={today} onCall={setCallingId} />
       )}

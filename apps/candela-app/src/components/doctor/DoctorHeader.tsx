@@ -141,8 +141,8 @@ export function DoctorHeader({
                     requestAnimationFrame(() => searchInputRef.current?.focus());
                   }}
                   disabled={Boolean(patientsError) && patients.length === 0}
-                  aria-label="Search patients"
-                  title="Search patients"
+                  aria-label="Search Sparks"
+                  title="Search Sparks"
                   className="flex size-9 items-center justify-center rounded-xl border border-shell-border bg-white text-shell-muted shadow-xs transition-all hover:border-shell-strong hover:bg-shell-subtle disabled:cursor-not-allowed disabled:opacity-60 sm:hidden cursor-pointer"
                 >
                   <SearchIcon className="size-4" />
@@ -159,8 +159,8 @@ export function DoctorHeader({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onFocus={() => setSearchFocused(true)}
-                  placeholder="Search patients..."
-                  aria-label="Search patients"
+                  placeholder="Search Sparks..."
+                  aria-label="Search Sparks"
                   disabled={Boolean(patientsError) && patients.length === 0}
                   className="w-full rounded-xl border border-shell-border bg-white py-1.5 pl-9 pr-8 text-sm text-[var(--doc-text)] placeholder:text-gray-400 shadow-2xs transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
                 />
@@ -176,7 +176,7 @@ export function DoctorHeader({
                       query ? '' : 'sm:hidden'
                     }`}
                     title={mobileSearchOpen && !query ? 'Close search' : 'Clear search'}
-                    aria-label={mobileSearchOpen && !query ? 'Close patient search' : 'Clear patient search'}
+                    aria-label={mobileSearchOpen && !query ? 'Close Spark search' : 'Clear Spark search'}
                   >
                     <XIcon className="size-3.5" />
                   </button>
@@ -186,20 +186,20 @@ export function DoctorHeader({
               {showResults && (
                 <div
                   role="listbox"
-                  aria-label="Patient search results"
+                  aria-label="Spark search results"
                   className="absolute right-0 left-0 sm:left-auto z-50 mt-2 sm:w-full overflow-hidden rounded-2xl border border-shell-border bg-white shadow-xl"
                 >
                   {patientsLoading ? (
                     <p className="px-3.5 py-3 text-xs text-[var(--doc-muted)]">
-                      Loading patients...
+                      Loading Sparks...
                     </p>
                   ) : patientsError && patients.length === 0 ? (
                     <p className="px-3.5 py-3 text-xs text-[var(--doc-error-text)]">
-                      Patient search unavailable right now.
+                      Spark search unavailable right now.
                     </p>
                   ) : matches.length === 0 ? (
                     <p className="px-3.5 py-3 text-xs text-[var(--doc-muted)]">
-                      No assigned patients match &quot;{query.trim()}&quot;.
+                      No assigned Sparks match &quot;{query.trim()}&quot;.
                     </p>
                   ) : (
                     <ul className="divide-y divide-shell-border">

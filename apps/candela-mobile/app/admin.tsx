@@ -159,8 +159,8 @@ export default function AdminScreen() {
       Alert.alert(
         'Transfer requested',
         result.emailSent
-          ? `The patient must confirm DocID ${result.targetReferralCode} by email.`
-          : `Transfer requested for DocID ${result.targetReferralCode}. The patient can confirm in their dashboard if the email is delayed.`,
+          ? `The Spark must confirm DocID ${result.targetReferralCode} by email.`
+          : `Transfer requested for DocID ${result.targetReferralCode}. The Spark can confirm in their dashboard if the email is delayed.`,
       );
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not request transfer';
@@ -193,7 +193,7 @@ export default function AdminScreen() {
       <ScrollView contentContainerStyle={{ padding: pad, paddingBottom: s(40) }}>
         <Text style={{ fontSize: fs(28), fontWeight: '800', color: colors.text }}>Admin</Text>
         <Text style={{ fontSize: fs(13), color: colors.muted, marginTop: s(4), marginBottom: s(20) }}>
-          Create doctors, edit their details, and review every patient on the platform.
+          Create doctors, edit their details, and review every Spark on the platform.
         </Text>
         {error ? <Text style={{ color: colors.red, marginBottom: s(12) }}>{error}</Text> : null}
 
@@ -229,7 +229,7 @@ export default function AdminScreen() {
           </Pressable>
           <Text style={{ fontSize: fs(17), fontWeight: '700', marginBottom: s(4) }}>Internal DocID transfer</Text>
           <Text style={{ fontSize: fs(13), color: colors.muted, marginBottom: s(12) }}>
-            Sends a confirmation email to the patient. The current DocID is kept in history after they confirm.
+            Sends a confirmation email to the Spark. The current DocID is kept in history after they confirm.
           </Text>
           <Pressable
             onPress={() => setShowPatientPicker(true)}
@@ -238,7 +238,7 @@ export default function AdminScreen() {
             <Text style={{ color: transferPatient ? colors.text : colors.muted, fontSize: fs(14) }}>
               {transferPatient
                 ? `${transferPatient.name} ${transferPatient.referralCode ? `(${transferPatient.referralCode})` : '(unlinked)'}`
-                : 'Select patient'}
+                : 'Select Spark'}
             </Text>
           </Pressable>
           <FloatingLabelInput
@@ -270,7 +270,7 @@ export default function AdminScreen() {
               <View>
                 <Text style={{ fontSize: fs(18), fontWeight: '800', color: colors.text }}>Doctors</Text>
                 <Text style={{ fontSize: fs(12), color: colors.muted, marginTop: s(2) }}>
-                  Tap on any doctor to view their assigned patients.
+                  Tap on any doctor to view their assigned Sparks.
                 </Text>
               </View>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.muted, backgroundColor: '#F3F4F6', paddingHorizontal: s(8), paddingVertical: s(4), borderRadius: 999 }}>
@@ -339,7 +339,7 @@ export default function AdminScreen() {
                             </Text>
                             <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: s(6), paddingVertical: s(2), borderRadius: 999 }}>
                               <Text style={{ fontSize: fs(11), fontWeight: '700', color: '#1D4ED8' }}>
-                                {count} {count === 1 ? 'patient' : 'patients'}
+                                {count} {count === 1 ? 'Spark' : 'Sparks'}
                               </Text>
                             </View>
                           </View>
@@ -380,7 +380,7 @@ export default function AdminScreen() {
                         {doctor.referralCode}
                       </Text>
                       <Text style={{ fontSize: fs(12), fontWeight: '600', color: colors.blue }}>
-                        View patients →
+                        View Sparks →
                       </Text>
                     </View>
                   </Pressable>
@@ -481,7 +481,7 @@ export default function AdminScreen() {
             {/* Managed Patients Section */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: s(8) }}>
               <Text style={{ fontSize: fs(16), fontWeight: '800', color: colors.text }}>
-                Managed Patients
+                Managed Sparks
               </Text>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.muted }}>
                 Showing {selectedDoctorPatients.length} of {doctorPatientCountMap.get(selectedDoctor.id) ?? 0}
@@ -489,7 +489,7 @@ export default function AdminScreen() {
             </View>
 
             <FloatingLabelInput
-              label={`Search patients of Dr. ${selectedDoctor.name}...`}
+              label={`Search Sparks of Dr. ${selectedDoctor.name}...`}
               value={doctorPatientFilter}
               onChangeText={setDoctorPatientFilter}
               style={{ marginBottom: s(12) }}
@@ -499,8 +499,8 @@ export default function AdminScreen() {
               <View style={{ backgroundColor: colors.white, borderRadius: s(16), padding: s(24), borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
                 <Text style={{ color: colors.muted, fontSize: fs(13), textAlign: 'center' }}>
                   {doctorPatientFilter
-                    ? 'No matching patients found.'
-                    : `No patients currently registered under Dr. ${selectedDoctor.name}.`}
+                    ? 'No matching Sparks found.'
+                    : `No Sparks currently registered under Dr. ${selectedDoctor.name}.`}
                 </Text>
               </View>
             ) : (
@@ -561,7 +561,7 @@ export default function AdminScreen() {
                   Are you sure you want to delete Dr. {deleteDoctor.name} ({deleteDoctor.email})?
                 </Text>
                 <Text style={{ fontSize: fs(12), color: colors.red, backgroundColor: '#FEF2F2', borderRadius: s(12), padding: s(12), textAlign: 'center', marginBottom: s(12) }}>
-                  This will remove DocID {deleteDoctor.referralCode} and unlink any patients previously managed by this doctor.
+                  This will remove DocID {deleteDoctor.referralCode} and unlink any Sparks previously managed by this doctor.
                 </Text>
               </>
             ) : null}
@@ -586,7 +586,7 @@ export default function AdminScreen() {
       <Modal visible={showPatientPicker} animationType="slide" transparent onRequestClose={() => setShowPatientPicker(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: colors.white, borderTopLeftRadius: s(24), borderTopRightRadius: s(24), maxHeight: '70%' }}>
-            <Text style={{ fontSize: fs(18), fontWeight: '800', padding: s(20), borderBottomWidth: 1, borderBottomColor: colors.border }}>Select patient</Text>
+            <Text style={{ fontSize: fs(18), fontWeight: '800', padding: s(20), borderBottomWidth: 1, borderBottomColor: colors.border }}>Select Spark</Text>
             <ScrollView>
               {patients.map((patient) => (
                 <Pressable

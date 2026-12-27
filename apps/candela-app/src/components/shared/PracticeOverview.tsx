@@ -223,6 +223,7 @@ function toInsight(row: StoredGameSessionRecord): PracticeInsightRow {
     stimuliCount: row.stimuliCount,
     gameName: row.gameName,
     contrastPercent: row.contrastPercent,
+    metricsVersion: row.metricsVersion,
     detail: row.detail ?? null,
   };
 }

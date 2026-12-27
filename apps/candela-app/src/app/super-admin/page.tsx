@@ -32,7 +32,7 @@ export default function SuperAdminPage() {
       return (
         <>
           <PageHeading
-            title="Patient calls"
+            title="Spark calls"
             description="See who has stopped practising or finished their trial, and keep a record of calls."
           />
           <PatientsPanel key={searchParams.get('care')} initialCare={searchParams.get('care')} />

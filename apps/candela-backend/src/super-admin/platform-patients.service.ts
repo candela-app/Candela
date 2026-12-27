@@ -115,9 +115,9 @@ export class PlatformPatientsService {
     return this.db.transaction(async (manager) => {
       const patients = manager.getRepository(PatientProfile);
       const patient = await patients.findOne({ where: { userId: patientId }, lock: { mode: 'pessimistic_write' } });
-      if (!patient) throw new NotFoundException('Patient not found');
+      if (!patient) throw new NotFoundException('Spark not found');
       if (patient.supportCallsOffAt) {
-        throw new ForbiddenException('This patient asked not to be called.');
+        throw new ForbiddenException('This Spark asked not to be called.');
       }
       const calls = manager.getRepository(PatientFollowUp);
       const saved = await calls.save(

@@ -31,7 +31,7 @@ const TONES: Record<PracticeStatus, 'success' | 'warning' | 'neutral'> = {
 export function PracticeStatusRing({ counts }: { counts: number[] }) {
   return (
     <RingChart
-      unit="patients"
+      unit="Sparks"
       parts={PRACTICE_STATUSES.map((label, index) => ({ label, value: counts[index], color: COLORS[index] }))}
     />
   );
@@ -41,7 +41,7 @@ const showDay = (day: string) => formatDate(`${day}T00:00:00`);
 const today = () => calendarDayKey(new Date().toISOString(), resolvedTimeZone());
 
 const COLUMNS: TableColumn<HospitalPatientActivity>[] = [
-  { key: 'name', label: 'Patient', value: (row) => row.name },
+  { key: 'name', label: 'Spark', value: (row) => row.name },
   { key: 'doctor', label: 'Doctor', value: (row) => (row.doctorName ? doctorDisplayName(row.doctorName) : 'No doctor') },
   {
     key: 'last',
@@ -67,11 +67,11 @@ export function AdminPatientActivity() {
   return (
     <>
       <PageHeading
-        title="Patient activity"
-        description="Who is practising and who has stopped. Results are visible only to the patient and their doctor."
+        title="Spark activity"
+        description="Who is practising and who has stopped. Results are visible only to the Spark and their doctor."
       />
       <Loaded<HospitalPatientActivity[]> path={path}>
-        {(rows) => (rows.length === 0 ? <EmptyCard>No patients yet.</EmptyCard> : <Activity rows={rows} />)}
+        {(rows) => (rows.length === 0 ? <EmptyCard>No Sparks yet.</EmptyCard> : <Activity rows={rows} />)}
       </Loaded>
     </>
   );
@@ -89,7 +89,7 @@ function Activity({ rows }: { rows: HospitalPatientActivity[] }) {
       <div>
         <FilterNote table={table} />
         <AlphabetList names={table.rows.map(({ name }) => name)} enabled={!table.sort || table.sort.key === 'name'}>
-          <section aria-label="Patients" className={`${styles.card} overflow-x-auto`}>
+          <section aria-label="Sparks" className={`${styles.card} overflow-x-auto`}>
             <table className="w-full text-left text-[13px]">
               <thead className={TABLE_HEAD}>
                 <tr>

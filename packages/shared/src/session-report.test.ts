@@ -6,6 +6,7 @@ import {
   showGazeHoldUnsupported,
   type SessionReportSource,
 } from './session-report';
+import { buildSessionMetrics } from './session-metrics';
 
 function row(partial: Partial<SessionReportSource> & { gameId: string }): SessionReportSource {
   return {
@@ -82,11 +83,20 @@ describe('session report outcomes', () => {
     ]);
   });
 
-  it('ignores misses and timeouts for recall games', () => {
-    for (const gameId of ['location_memory', 'direction_sense', 'familiar_faces']) {
-      const report = formatSessionReport(row({ gameId, misses: 5, timeouts: 3 }));
-      expect(report.score.value).toBe(80);
-      expect(report.counts.map((line) => line.label)).toEqual(['Correct', 'Wrong tap']);
+  it('ignores misses and timeouts for Familiar Faces', () => {
+    const report = formatSessionReport(row({ gameId: 'familiar_faces', misses: 5, timeouts: 3 }));
+    expect(report.score.value).toBe(80);
+    expect(report.counts.map((line) => line.label)).toEqual(['Correct', 'Wrong tap']);
+  });
+
+  it('counts items left when the time ran out, the same as the results card', () => {
+    for (const gameId of ['location_memory', 'direction_sense']) {
+      const counts = { correct: 1, wrongTaps: 0, misses: 0, timeouts: 4 };
+      const report = formatSessionReport(row({ gameId, ...counts }));
+      expect(report.score.value).toBe(20);
+      expect(report.score.value).toBe(buildSessionMetrics({ ...counts, reactionMs: [900] }).accuracy);
+      expect(report.counts.map((line) => [line.label, line.count])).toEqual([['Correct', 1], ['Wrong tap', 0], ['Not answered', 4]]);
+      expect(formatSessionReport(row({ gameId, ...counts, misses: 5 })).score.value).toBe(20);
     }
   });
 });

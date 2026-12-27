@@ -61,7 +61,7 @@ function Administrators({ admins, reload }: { admins: HospitalAdministrator[]; r
     <>
       <PageHeading
         title="Administrators"
-        description="People who can manage this hospital’s doctors, patients and settings."
+        description="People who can manage this hospital’s doctors, Sparks and settings."
         action={
           <button type="button" onClick={() => setAdding(true)} className={styles.primaryBtn}>
             <Plus className="size-4" />

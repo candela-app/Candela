@@ -148,6 +148,10 @@ export const HOW_TO_PLAY: Record<TherapyModuleId, HowToPlayGuide> = {
   },
 };
 
+/** Shown before every game. */
+export const STOP_IF_UNWELL =
+  'Stop if you feel unwell. If you get dizziness, a headache or eye pain, stop playing, rest, and tell your doctor.';
+
 export const HOW_TO_PLAY_CLAP_STEP: HowToPlayStep = {
   title: 'Clap along at the end',
   body: 'When the results card opens, clap along to celebrate finishing the session.',

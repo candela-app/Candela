@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { parentSummaryCells, sessionErrorCounts, type BeeSessionResultData } from '@candela/shared/rn';
 import { shareSessionCsv } from '../lib/csv';
 import { useLayout } from '../lib/layout';
-import { useSavedSessionNumber } from '../lib/use-saved-session-number';
+import { sessionSaveLabel, useSavedSessionNumber } from '../lib/use-saved-session-number';
 
 export function BeeResultsModal({
   isOpen,
@@ -95,11 +95,11 @@ export function BeeResultsModal({
           <ScrollView contentContainerStyle={{ padding: s(20) }}>
             <Text style={{ color: '#fff', fontSize: fs(24), fontWeight: '900', textAlign: 'center' }}>Session Completed</Text>
             <Text style={{ color: '#9CA3AF', fontSize: fs(13), textAlign: 'center', marginTop: s(6) }}>
-              {data.gameName} • Patient:{' '}
-              <Text style={{ color: '#34D399', fontWeight: '700' }}>{data.patientName || 'Demo Patient'}</Text>
+              {data.gameName} • Spark:{' '}
+              <Text style={{ color: '#34D399', fontWeight: '700' }}>{data.patientName || 'Demo Spark'}</Text>
             </Text>
             <Text style={{ color: '#9CA3AF', fontSize: fs(11), textAlign: 'center', marginTop: s(4) }}>
-              Session #: {sessionNumber != null ? sessionNumber : sessionSaveStatus === 'saving' ? 'saving…' : '—'}
+              Session #: {sessionSaveLabel(sessionNumber, sessionSaveStatus)}
               {'  ·  '}
               Date: {data.date}
             </Text>

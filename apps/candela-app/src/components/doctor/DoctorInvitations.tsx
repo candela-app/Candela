@@ -15,10 +15,10 @@ export function DoctorInvitations({ canInvite, onInvite }: { canInvite: boolean;
     <>
       <PageHeading
         title="Invitations"
-        description="Patients who have not opened their account yet."
+        description="Sparks who have not opened their account yet."
         action={
           <button type="button" disabled={!canInvite} onClick={onInvite} className={styles.primaryBtn}>
-            Invite a patient
+            Invite a Spark
           </button>
         }
       />
@@ -26,7 +26,7 @@ export function DoctorInvitations({ canInvite, onInvite }: { canInvite: boolean;
         {({ patients }, reload) => (
           <SearchedPatients
             patients={patients.filter((patient) => !patient.accountActivated)}
-            empty="No invitations are waiting. Every patient has opened their account."
+            empty="No invitations are waiting. Every Spark has opened their account."
           >
             {(shown) => (
               <ul className={`${styles.card} divide-y divide-[var(--doc-border)] px-4 sm:px-5`}>

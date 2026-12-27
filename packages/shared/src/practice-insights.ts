@@ -41,6 +41,7 @@ export interface PracticeInsightRow {
   stimuliCount: number;
   gameName: string;
   contrastPercent?: number | null;
+  metricsVersion: number;
   detail?: SessionDetail | null;
 }
 

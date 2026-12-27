@@ -142,6 +142,7 @@ export function PatternMatchGame({
     return () => clearInterval(id);
   }, [gameStarted, startTime, phase, playBlocked, isMenuOpen, isResultsOpen]);
 
+  // Must not depend on durationSec: it changes every second and would restart the countdown.
   const finishSession = useCallback(
     (endedBy: 'cleared' | 'timeout') => {
       if (endingRef.current) return;
@@ -153,7 +154,7 @@ export function PatternMatchGame({
       const elapsed =
         startTimeRef.current != null
           ? Math.max(1, Math.floor((Date.now() - startTimeRef.current) / 1000))
-          : durationSec;
+          : 1;
 
       const data: PatternMatchSessionResultData = {
         patientName,
@@ -192,7 +193,7 @@ export function PatternMatchGame({
       setPhase('idle');
       setTimeLeft(0);
     },
-    [patientName, letterSize, timeLimitSec, codeLength, flashMs, deviceTier, durationSec, stimulusMode],
+    [patientName, letterSize, timeLimitSec, codeLength, flashMs, deviceTier, stimulusMode],
   );
 
   useEffect(() => {
@@ -591,7 +592,7 @@ export function PatternMatchGame({
         onOpenSettings={() => setIsSettingsOpen(true)}
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: patientName },
+          { label: 'Spark', value: patientName },
           { label: 'Code length', value: String(codeLength) },
           { label: 'Flash', value: patternMatchFlashLabel(flashMs) },
           { label: 'Field', value: String(cellCount) },

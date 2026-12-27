@@ -252,7 +252,7 @@ export default function DoctorScreen() {
     setError('');
     setInviteNote(null);
     if (!organizationId) {
-      const msg = 'Select an organisation before creating a patient.';
+      const msg = 'Select an organisation before creating a Spark.';
       setError(msg);
       Alert.alert('Error', msg);
       return;
@@ -283,27 +283,27 @@ export default function DoctorScreen() {
       setPhoneTab('patients');
       await load();
       if (created.activated) {
-        setInviteNote('Account activated — patient can sign in with the password you set.');
+        setInviteNote('Account activated — Spark can sign in with the password you set.');
         Alert.alert(
           'Success',
-          `Patient ${patientName} created and activated. They can sign in with the password you set.`,
+          `Spark ${patientName} created and activated. They can sign in with the password you set.`,
         );
       } else if (created.invitation?.emailSent) {
         setInviteNote(
           `Invitation sent to ${created.patient.email} (expires ${new Date(created.invitation.expiresAt).toLocaleString()}).`,
         );
-        Alert.alert('Success', `Patient ${patientName} created. Invitation email sent.`);
+        Alert.alert('Success', `Spark ${patientName} created. Invitation email sent.`);
       } else {
         setInviteNote(
-          `Patient created, but the invitation email could not be sent. Use Resend invitation.`,
+          `Spark created, but the invitation email could not be sent. Use Resend invitation.`,
         );
         Alert.alert(
           'Created with warning',
-          `Patient ${patientName} was created, but the invitation email could not be sent. Use Resend invitation.`,
+          `Spark ${patientName} was created, but the invitation email could not be sent. Use Resend invitation.`,
         );
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not create patient';
+      const msg = err instanceof ApiError ? err.message : 'Could not create Spark';
       setError(msg);
       Alert.alert('Error', msg);
     } finally {
@@ -343,7 +343,7 @@ export default function DoctorScreen() {
     try {
       await api(`/api/docid/requests/${id}/${accept ? 'accept' : 'reject'}`, { method: 'POST' });
       await load();
-      Alert.alert('Done', accept ? 'Patient attached to your DocID.' : 'Attach request rejected.');
+      Alert.alert('Done', accept ? 'Spark attached to your DocID.' : 'Attach request rejected.');
     } catch (err) {
       Alert.alert('Error', err instanceof ApiError ? err.message : 'Could not update request');
     } finally {
@@ -520,7 +520,7 @@ export default function DoctorScreen() {
   const phoneHome = !isTablet && !phoneProfile;
   const sectionTitle: Record<PhoneSection, string> = {
     overview: 'Doctor dashboard',
-    patients: 'My patients',
+    patients: 'My Sparks',
     prescriptions: 'Prescriptions',
     analytics: 'Analytics',
     transfers: 'Transfer requests',
@@ -528,7 +528,7 @@ export default function DoctorScreen() {
   };
   const phoneNav: { id: PhoneSection; label: string; icon: typeof UsersIcon }[] = [
     { id: 'overview', label: 'Overview', icon: MonitorIcon },
-    { id: 'patients', label: 'My patients', icon: UsersIcon },
+    { id: 'patients', label: 'My Sparks', icon: UsersIcon },
     { id: 'prescriptions', label: 'Prescriptions', icon: SlidersIcon },
     { id: 'analytics', label: 'Analytics', icon: AnalyticsIcon },
     { id: 'transfers', label: 'Transfer requests', icon: BellIcon },
@@ -643,9 +643,9 @@ export default function DoctorScreen() {
         {!phoneProfile && phoneSection === 'overview' ? (
           <View style={{ gap: s(13), marginBottom: s(34) }}>
             {[
-              { label: 'Assigned patients', value: String(patients.length), hint: 'Patients you can open', color: '#2563EB' },
+              { label: 'Assigned Sparks', value: String(patients.length), hint: 'Sparks you can open', color: '#2563EB' },
               { label: 'Pending transfers', value: String(incoming.length), hint: 'Attach and change requests', color: '#D97706' },
-              { label: 'Active prescriptions', value: String(prescribedPatientCount), hint: 'Patients with activities assigned', color: '#7C3AED' },
+              { label: 'Active prescriptions', value: String(prescribedPatientCount), hint: 'Sparks with activities assigned', color: '#7C3AED' },
             ].map((card) => (
               <View
                 key={card.label}
@@ -673,7 +673,7 @@ export default function DoctorScreen() {
           >
             <Text style={{ fontSize: fs(21), fontWeight: '700', marginBottom: s(4) }}>Incoming attach requests</Text>
             <Text style={{ fontSize: fs(13), color: colors.muted, marginBottom: s(13) }}>
-              Patients asked to join or switch to your DocID. Confirm or reject here if the email is delayed.
+              Sparks asked to join or switch to your DocID. Confirm or reject here if the email is delayed.
             </Text>
             {incoming.map((request) => (
               <View
@@ -749,7 +749,7 @@ export default function DoctorScreen() {
               }}
             >
               <Text style={{ fontWeight: '700', fontSize: fs(13), color: phoneTab === 'create' ? colors.blue : colors.muted }}>
-                Create patient
+                Create Spark
               </Text>
             </Pressable>
             <Pressable
@@ -765,7 +765,7 @@ export default function DoctorScreen() {
               }}
             >
               <Text style={{ fontWeight: '700', fontSize: fs(13), color: phoneTab === 'patients' ? colors.blue : colors.muted }}>
-                Patients
+                Sparks
               </Text>
             </Pressable>
           </View>
@@ -773,11 +773,11 @@ export default function DoctorScreen() {
 
         {!phoneProfile && phoneSection === 'patients' && phoneTab === 'create' ? (
         <View style={{ backgroundColor: colors.white, borderRadius: s(13), padding: s(21), borderWidth: 1, borderColor: colors.border, marginBottom: s(21), ...cardShadow }}>
-          <Text style={{ fontSize: fs(21), fontWeight: '600', marginBottom: s(13) }}>Create patient</Text>
+          <Text style={{ fontSize: fs(21), fontWeight: '600', marginBottom: s(13) }}>Create Spark</Text>
           <Text style={{ fontSize: fs(13), color: colors.muted, marginBottom: s(21), lineHeight: fs(20) }}>
             {password.trim()
               ? 'Account activates immediately with the password you set — no invitation email.'
-              : 'Leave password blank to email an invitation so the patient sets their own password.'}
+              : 'Leave password blank to email an invitation so the Spark sets their own password.'}
           </Text>
           {activeMemberships.length > 1 ? (
             <View style={{ marginBottom: s(13) }}>
@@ -812,7 +812,7 @@ export default function DoctorScreen() {
             </Text>
           ) : (
             <Text style={{ fontSize: fs(13), color: colors.red, fontWeight: '600', marginBottom: s(13) }}>
-              No active organisation membership. You cannot create patients until you join an organisation.
+              No active organisation membership. You cannot create Sparks until you join an organisation.
             </Text>
           )}
           <FloatingLabelInput label="Name" value={name} onChangeText={setName} scale="golden" />
@@ -835,8 +835,8 @@ export default function DoctorScreen() {
               {saving
                 ? 'Creating…'
                 : password.trim()
-                  ? 'Create patient account'
-                  : 'Create patient & send invitation'}
+                  ? 'Create Spark account'
+                  : 'Create Spark & send invitation'}
             </Text>
           </Pressable>
         </View>
@@ -850,7 +850,7 @@ export default function DoctorScreen() {
               {searchOpen ? (
                 <View style={{ flex: 1 }}>
                   <FloatingLabelInput
-                    label="Search patient name, email..."
+                    label="Search Spark name, email..."
                     value={searchQuery}
                     onChangeText={setSearchQuery}
                     autoFocus
@@ -860,7 +860,7 @@ export default function DoctorScreen() {
                 </View>
               ) : (
                 <>
-                  <Text style={{ fontSize: fs(21), fontWeight: '600' }}>Patients</Text>
+                  <Text style={{ fontSize: fs(21), fontWeight: '600' }}>Sparks</Text>
                   <Text style={{ fontSize: fs(13), fontWeight: '600', color: colors.muted, backgroundColor: '#F3F4F6', paddingHorizontal: s(8), paddingVertical: s(8), borderRadius: 999 }}>
                     {patients.length}
                   </Text>
@@ -877,7 +877,7 @@ export default function DoctorScreen() {
                   }
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={searchOpen ? 'Close search' : 'Search patients'}
+                accessibilityLabel={searchOpen ? 'Close search' : 'Search Sparks'}
                 hitSlop={s(8)}
                 style={{
                   width: s(36),
@@ -893,13 +893,13 @@ export default function DoctorScreen() {
             </View>
             {patients.length === 0 ? (
               <View style={{ paddingVertical: s(8) }}>
-                <Text style={{ color: colors.muted }}>No patients yet.</Text>
+                <Text style={{ color: colors.muted }}>No Sparks yet.</Text>
                 {!isTablet ? (
                   <Pressable
                     onPress={() => setPhoneTab('create')}
                     style={{ marginTop: s(13), backgroundColor: colors.blue, borderRadius: s(13), padding: s(13), alignItems: 'center' }}
                   >
-                    <Text style={{ color: colors.white, fontWeight: '700', fontSize: fs(13) }}>Create a patient</Text>
+                    <Text style={{ color: colors.white, fontWeight: '700', fontSize: fs(13) }}>Create a Spark</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -907,7 +907,7 @@ export default function DoctorScreen() {
             {patients.length > 0 && filteredPatients.length === 0 ? (
               <View style={{ alignItems: 'center', paddingVertical: s(16) }}>
                 <SearchIcon size={s(28)} color="#D1D5DB" />
-                <Text style={{ color: colors.muted, textAlign: 'center', marginTop: s(8), fontSize: fs(13), fontWeight: '600' }}>No patients found</Text>
+                <Text style={{ color: colors.muted, textAlign: 'center', marginTop: s(8), fontSize: fs(13), fontWeight: '600' }}>No Sparks found</Text>
                 <Text style={{ color: '#9CA3AF', fontSize: fs(13), marginTop: s(2) }}>No match for "{searchQuery}"</Text>
               </View>
             ) : null}
@@ -1233,7 +1233,7 @@ export default function DoctorScreen() {
           </View>
           ) : isTablet ? (
             <View style={{ flex: 2, backgroundColor: colors.white, borderRadius: s(13), padding: s(21), borderWidth: 1, borderColor: colors.border, ...cardShadow }}>
-              <Text style={{ color: colors.muted }}>Select a patient to prescribe modules.</Text>
+              <Text style={{ color: colors.muted }}>Select a Spark to prescribe modules.</Text>
             </View>
           ) : null}
         </View>
@@ -1241,9 +1241,9 @@ export default function DoctorScreen() {
         {!phoneProfile && (phoneSection === 'overview' || phoneSection === 'prescriptions' || phoneSection === 'analytics') ? (
           <View style={{ backgroundColor: colors.white, borderRadius: s(13), borderWidth: 1, borderColor: colors.border, padding: s(21), ...cardShadow }}>
             <Text style={{ fontSize: fs(21), fontWeight: '700', marginBottom: s(8) }}>
-              {phoneSection === 'overview' ? 'Patients' : 'Assigned patients'}
+              {phoneSection === 'overview' ? 'Sparks' : 'Assigned Sparks'}
             </Text>
-            {patients.length === 0 ? <Text style={{ color: colors.muted }}>No patients yet.</Text> : null}
+            {patients.length === 0 ? <Text style={{ color: colors.muted }}>No Sparks yet.</Text> : null}
             {patients.map((patient) => (
               <View
                 key={patient.id}

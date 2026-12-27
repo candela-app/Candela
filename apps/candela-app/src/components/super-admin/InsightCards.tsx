@@ -58,7 +58,7 @@ export function GameCards({ games }: { games: GameTotals[] }) {
             id: game.gameId,
             label: gameTitle(game.gameId),
             values: [game.sessions],
-            note: `Played by ${game.patients} ${game.patients === 1 ? 'patient' : 'patients'}`,
+            note: `Played by ${game.patients} ${game.patients === 1 ? 'Spark' : 'Sparks'}`,
           }))}
           empty="No game was played in the last 30 days."
         />
@@ -70,7 +70,7 @@ export function GameCards({ games }: { games: GameTotals[] }) {
       </InsightCard>
       <InsightCard
         title="Most prescribed games"
-        description="Patients with the game in their plan now, next to patients who played it in the last 30 days"
+        description="Sparks with the game in their plan now, next to Sparks who played it in the last 30 days"
       >
         <GapChart
           series={[
@@ -86,10 +86,10 @@ export function GameCards({ games }: { games: GameTotals[] }) {
         />
         <p className="mt-4 border-t border-[var(--doc-border)] pt-3 text-pretty text-[12px] leading-[18px] text-[var(--doc-muted)]">
           {skipped.length > 0
-            ? `Prescribed, but played by fewer than half as many patients in 30 days: ${skipped
+            ? `Prescribed, but played by fewer than half as many Sparks in 30 days: ${skipped
                 .map((game) => `${gameTitle(game.gameId)} (${game.patients} against ${game.prescribedTo})`)
                 .join(', ')}`
-            : `A game prescribed to ${MIN_PRESCRIBED} or more patients but rarely played is named here.`}
+            : `A game prescribed to ${MIN_PRESCRIBED} or more Sparks but rarely played is named here.`}
         </p>
       </InsightCard>
     </>
@@ -108,7 +108,7 @@ export function WeekdayChart({ weekdays }: { weekdays: number[] }) {
 
 export function PracticeTimesCard({ times, description }: { times: PracticeTimes; description: string }) {
   return (
-    <InsightCard title="When patients practise" description={description}>
+    <InsightCard title="When Sparks practise" description={description}>
       <div className="grid gap-x-10 lg:grid-cols-2">
         <div>
           <ColumnChart
@@ -139,7 +139,7 @@ export const weekLabels = (weekStart: string) => ({
 export function WeeksChart({ weeks, count, empty }: { weeks: PracticeWeek[]; count: 'practised' | 'joined'; empty: string }) {
   return (
     <ColumnChart
-      series={[{ label: 'Patients', color: NAVY }]}
+      series={[{ label: 'Sparks', color: NAVY }]}
       columns={weeks.map((week) => ({ ...weekLabels(week.weekStart), values: [week[count]] }))}
       empty={empty}
     />

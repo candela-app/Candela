@@ -70,7 +70,7 @@ export function PatientShell({
     <div className={`${styles.doctorShell} ${patientStyles.userShellFont} ${patientStyles.patientTheme}`}>
       <div className={styles.layoutFrame}>
         <DashboardSidebar
-          navLabel="Patient navigation"
+          navLabel="Spark navigation"
           name={name}
           subtitle={subtitle}
           groups={[

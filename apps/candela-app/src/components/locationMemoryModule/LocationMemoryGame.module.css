@@ -40,6 +40,7 @@
   align-items: center;
   justify-content: center;
   min-width: 1.6em;
+  line-height: 1.1;
   padding: 0.2em 0.55em;
   border-radius: 16px;
   background: #facc15;
@@ -53,12 +54,20 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(12px, 3vw, 22px);
-  width: min(88vmin, 92vw);
+  /* Also limited by the height, so the whole board and the button fit on the screen. */
+  width: min(88vmin, 92vw, max(52vh, 100vh - 290px));
+}
+
+/* Leaves room for the number to find. */
+.gridBelowTarget {
+  width: min(88vmin, 92vw, max(48vh, 100vh - 390px));
 }
 
 .cell {
   appearance: none;
   aspect-ratio: 1;
+  padding: 0;
+  line-height: 1;
   border: 2px solid rgba(148, 163, 184, 0.35);
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.55);

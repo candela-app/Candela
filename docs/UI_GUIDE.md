@@ -1,0 +1,112 @@
+# UI guide
+
+How the signed-in web app looks and behaves, so new pages match. It covers `apps/candela-app`. The public website and the phone app have their own styles, and the screens inside the games keep their own colours. Graph details are in [GRAPHS_AND_INSIGHTS.md](./GRAPHS_AND_INSIGHTS.md).
+
+## 1. Principles
+
+1. Same layout and parts for every role.
+2. Say the most important thing first, details on request.
+3. Plain, short sentences. No technical words on screen.
+4. Colour supports the words and never replaces them.
+5. Do not redesign a page when only a part of it needs to change.
+
+## 2. Words
+
+| On screen | In code, APIs and database | Notes |
+|---|---|---|
+| **Spark**, **Sparks** | `patient` | Always with a capital S: "a Spark", "My Sparks" |
+| Hospital | `organization` | "Organisation" where a clinic may also be meant |
+| Kandela | `candela` | Product name on screen |
+
+- The **consent page** still says "patient", because it is a legal agreement and must be exact. The **public website**, with the privacy policy and terms, does too.
+- Page addresses stay `/doctor/patients/…`, so saved links keep working.
+- Say "adds to therapy", never "replaces". Results are game results, not a medical test.
+- On screen, use British spelling: practise (verb), practice (noun), organisation.
+
+## 3. Colours
+
+Defined as `--doc-*` in `components/doctor/DoctorDashboard.module.css` (`.doctorShell`) and as Tailwind names in `tailwind.config.js`. Use these names, not the hex values.
+
+| Use | Colour | Variable |
+|---|---|---|
+| Page background | Cream `#f5f0e1` | `--doc-bg` |
+| Cards | White `#ffffff` | `--doc-surface` |
+| Quiet areas, hover | `#faf8f1`, `#f3eee0` | `--doc-surface-subtle`, `--doc-surface-hover` |
+| Main colour: buttons, active menu item, graph lines | Navy `#2c3e5c` | `--doc-primary`, `--doc-accent` |
+| Small highlights | Gold `#e0a93a` | `--doc-highlight` |
+| Text, quiet text | `#1c2738`, `#5f6470` | `--doc-text`, `--doc-muted` |
+| Lines | `#e4dcc6`, `#cfc5a9` | `--doc-border`, `--doc-border-strong` |
+| Good | Green text `#047857` | `--doc-success-*` |
+| Needs attention | Brown-orange text `#9a3412` | `--doc-warning-*` |
+| Error, delete | Red text `#b42318` | `--doc-error-*` |
+
+- **Gold is too pale for text on white.** Use it for lines, marks and areas, with the meaning written beside it.
+- Green, orange and red always mean a state. Do not use them as decoration.
+- Graph steps of one colour: `#2c3e5c`, `#5f7ba6`, `#9db0cc`.
+- There is no dark mode.
+
+## 4. Type and sizes
+
+- Font: **Poppins**, everywhere.
+- Usual sizes: page section title 20 px, card title 16 px, text 13–14 px, notes 12 px, large numbers 24 px. Weight 600 for titles and numbers.
+- Numbers in tables and graphs use equal-width digits (`tabular-nums`).
+- Content is at most 1184 px wide. Cards have 13 px corners and 20–24 px padding.
+
+## 5. Page frame and menus
+
+Every role has the same frame: a side menu on the left and content on the right. The menu is 244 px wide, or 72 px when collapsed, and the choice is remembered on the device. On small screens it opens over the page. It scrolls without a scrollbar; a fade and an arrow show that there is more.
+
+| Role | Groups and pages |
+|---|---|
+| **Doctor** `/doctor` | Workspace: Overview, My Sparks, Invitations, Prescriptions, Transfers · Follow-up: Sparks to review, Recent practice, Hospital records · Insights: Insights, Analytics, Games guide · Account: My clinics, Announcements, My profile, Help |
+| **Hospital admin** `/admin` | Workspace: Overview, Doctors, Sparks, Invitations, Transfers · Insights: Insights, Spark activity, Reports, Device records · Communication: Announcements · Organisation: Organisation profile, Administrators, Activity log, Help |
+| **Super Admin** `/super-admin` | Platform: Overview, Insights, Hospitals, Spark calls, Users and access · Product: Subscriptions, Games, Platform activity · System: Announcements, Audit log, Settings |
+| **Spark** `/dashboard` | Practice: Home, My plan, All games, Calendar · Progress: My progress, Sessions, Achievements, Hospital records · Care: My doctor, Family photos, Announcements · Account: Profile, Privacy, Subscription, Help |
+
+Family photos appears only when it applies to that Spark.
+
+A Spark's page for the doctor has these buttons: **Analytics, Insights, Sessions, Prescription, Invitation, Devices**.
+
+Menu code: `DashboardSidebar.tsx` and `MenuScroller.tsx` in `components/admin`, filled by `DoctorShell`, `AdminSidebar`, `SuperAdminShell` and `PatientShell`.
+
+## 6. Shared parts
+
+| Part | Use it for | Where |
+|---|---|---|
+| Card | Every block of content | `styles.card` |
+| `StatCard` | One number with a note | `super-admin/StatCard.tsx` |
+| `InsightCard` | A graph with title and description | `super-admin/InsightCards.tsx` |
+| `VerdictPill` | Better, Lower, Steady, … | `doctor/ProgressCharts.tsx` |
+| `ColourKey` | Meaning of the areas under a line | `doctor/ProgressCharts.tsx` |
+| `Tip` | Text shown when pointing at something | `super-admin/Charts.tsx` |
+| `Loaded` | Loading, error and content of a request | `super-admin/Loaded.tsx` |
+| `SearchedPatients` | List by name, with search and letters to jump to | `doctor/CaseloadUi.tsx` |
+| `AnnouncementBanners` | Important messages above the page | `layout/HeaderControls.tsx` |
+
+Paths are inside `apps/candela-app/src/components`.
+
+**Announcement banner:** a white card with a gold line on the left, or a red line and the word "Urgent:" for critical messages. Long text is folded to two lines, and "Read more" appears only when something is hidden.
+
+**Streak:** on a Spark's Home page, a small moving flame sits on the "days in a row" number. It shows at 0 days too.
+
+**Lists of people** are in alphabetical order, with letters at the side to jump to a name.
+
+## 7. Layout of a result card
+
+Title, result and one sentence on the left. The main numbers and the colour key on the right. Graphs below, over the full width. Below 1280 px, the numbers move under the title so that long names are not squeezed.
+
+## 8. Accessibility
+
+- Every control and every graph dot can be reached with the keyboard and shows a clear outline.
+- Every colour has a word or number beside it.
+- Icons without text have a label for screen readers.
+- Check each page at phone width (390 px). Nothing may scroll sideways.
+
+## 9. Checklist for a new page
+
+- [ ] Uses the shared frame, cards and colour names
+- [ ] Says "Spark", not "patient"
+- [ ] Has a clear message when there is nothing to show
+- [ ] Works at 390 px, about 1024 px and full width
+- [ ] Works with the keyboard
+- [ ] No errors in the browser console

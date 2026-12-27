@@ -50,7 +50,7 @@ const Empty = ({ children }: { children: ReactNode }) => (
 );
 
 const ACTIONS = [
-  { label: 'Find patients to call', icon: Phone, href: superAdminPath('patients') },
+  { label: 'Find Sparks to call', icon: Phone, href: superAdminPath('patients') },
   { label: 'Add hospital', icon: Plus, href: '/super-admin/add-organization' },
   { label: 'New announcement', icon: Megaphone, href: `${superAdminPath('announcements')}&new=1` },
 ];
@@ -63,7 +63,7 @@ export function SuperAdminOverview() {
         {({ totalOrganizations, totalPatients, trials }) => (
           <div className={styles.overviewMetricsGrid}>
             <StatCard label="Hospitals" value={totalOrganizations} icon={Building2} href={superAdminPath('hospitals')} />
-            <StatCard label="Patients" value={totalPatients} icon={Users} href={superAdminPath('patients')} />
+            <StatCard label="Sparks" value={totalPatients} icon={Users} href={superAdminPath('patients')} />
             <StatCard
               label="On trial"
               value={trials.active}
@@ -72,7 +72,7 @@ export function SuperAdminOverview() {
               href={superAdminPath('subscriptions')}
             />
             <StatCard
-              label="Paid patients"
+              label="Paid Sparks"
               value="–"
               note="Payments are not set up yet"
               icon={CreditCard}
@@ -105,7 +105,7 @@ export function SuperAdminOverview() {
         </Card>
       </div>
 
-      <Card title="Patients to take care of" link={{ label: 'All insights', href: superAdminPath('insights') }}>
+      <Card title="Sparks to take care of" link={{ label: 'All insights', href: superAdminPath('insights') }}>
         <Loaded<PlatformInsights> path={insightsPath()}>{({ care }) => <CareList care={care} hideEmpty />}</Loaded>
       </Card>
 

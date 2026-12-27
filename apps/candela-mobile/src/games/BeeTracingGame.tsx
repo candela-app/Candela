@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, PanResponder, Pressable, Text, View } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {
   PathPoint,
   RoundResultData,
   evaluateTracingMetrics,
+  BEE_SEARCH_WINDOW,
   findNearestPathPointInWindow,
   generateBeePath,
   beeHeadingDeg,
@@ -37,8 +38,8 @@ import { useLayout } from '../lib/layout';
 const PATH_WIDTH_NARROW = 12;
 const FLOWER_REACH_PX = 26;
 /** Invisible hit corridor so kids can stay near the path without tracing it perfectly. */
+/** The bee keeps following the finger this far from the path. The score uses the tolerance setting. */
 const INVISIBLE_CORRIDOR_PX = 72;
-const CORRIDOR_SEARCH_WINDOW = 80;
 
 const DEFAULT_SETTINGS: Omit<BeeTracingSettings, 'patientName'> = {
   tracingMode: 'active',
@@ -409,8 +410,13 @@ export function BeeTracingGame({
       1,
       Math.round((performance.now() - roundStartTimeRef.current) / 1000),
     );
-    const corridorPx = Math.max(settings.toleranceBandPx, INVISIBLE_CORRIDOR_PX);
-    const metrics = evaluateTracingMetrics(userTracePoints, currentPath.points, corridorPx, userTimestamps);
+    const metrics = evaluateTracingMetrics(
+      userTracePoints,
+      currentPath.points,
+      settings.toleranceBandPx,
+      userTimestamps,
+      INVISIBLE_CORRIDOR_PX,
+    );
     const roundData: RoundResultData = {
       roundNumber: currentRoundNumber,
       pathType: currentPath.pathType,
@@ -487,7 +493,7 @@ export function BeeTracingGame({
           currentPt,
           path.points,
           currentPathIndexRef.current,
-          CORRIDOR_SEARCH_WINDOW,
+          BEE_SEARCH_WINDOW,
         );
         const cfg = settingsRef.current;
         const corridorPx = Math.max(cfg.toleranceBandPx, INVISIBLE_CORRIDOR_PX);
@@ -503,9 +509,9 @@ export function BeeTracingGame({
           const snapPoint = path.points[currentPathIndexRef.current] || nearestPoint;
           updateBeePosition(snapPoint);
           if (now - lastSampleTimeRef.current >= 40) {
-            lastSampleRef.current = snapPoint;
+            lastSampleRef.current = currentPt;
             lastSampleTimeRef.current = now;
-            setUserTracePoints((prev) => [...prev, snapPoint]);
+            setUserTracePoints((prev) => [...prev, currentPt]);
             setUserTimestamps((prev) => [...prev, now]);
           }
         } else {
@@ -595,6 +601,9 @@ export function BeeTracingGame({
           : undefined,
     };
   };
+
+  // Built once when the results open. A new object on every draw would get a new id and be saved again.
+  const sessionResult = useMemo(() => sessionData(), [isResultsOpen]);
 
   const theme = beeTheme(settings.colorTheme);
   const isSpiral = currentPath?.pathType === 'spiral';
@@ -831,7 +840,7 @@ export function BeeTracingGame({
       />
       <BeeResultsModal
         isOpen={isResultsOpen}
-        data={sessionData()}
+        data={sessionResult}
         onClose={leaveGame}
         onReplay={() => {
           setIsResultsOpen(false);
@@ -854,7 +863,7 @@ export function BeeTracingGame({
         resetButtonLabel="Reset Level"
         sessionInProgress={gameStarted && !isResultsOpen}
         settingsSummary={[
-          { label: 'Patient', value: settings.patientName },
+          { label: 'Spark', value: settings.patientName },
           { label: 'Mode', value: settings.tracingMode },
           { label: 'Path', value: String(settings.pathType) },
           { label: 'Path Width', value: `${settings.toleranceBandPx}px` },

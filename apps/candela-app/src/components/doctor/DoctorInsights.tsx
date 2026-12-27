@@ -27,9 +27,9 @@ export function DoctorInsights() {
   const path = useMemo(() => `/api/doctors/me/insights?timeZone=${encodeURIComponent(resolvedTimeZone())}`, []);
   return (
     <>
-      <PageHeading title="Insights" description="All your patients at a glance. Results are on each patient’s page." />
+      <PageHeading title="Insights" description="All your Sparks at a glance. Results are on each Spark’s page." />
       <Loaded<DoctorInsightsData> path={path}>
-        {(data) => (data.patients.length === 0 ? <EmptyCard>Graphs appear here once you have patients.</EmptyCard> : <Insights data={data} />)}
+        {(data) => (data.patients.length === 0 ? <EmptyCard>Graphs appear here once you have Sparks.</EmptyCard> : <Insights data={data} />)}
       </Loaded>
     </>
   );
@@ -48,9 +48,9 @@ function Insights({ data }: { data: DoctorInsightsData }) {
     <>
       <div className={styles.overviewMetricsGrid}>
         <StatCard label="Sessions this week" value={data.sessions.now} note={comparedWithBefore(data.sessions)} icon={Activity} />
-        <StatCard label="Patients practising this week" value={data.practising.now} note={comparedWithBefore(data.practising)} icon={Users} />
-        <StatCard label="Patients to review" value={review.length} note="See the reasons below" icon={HeartHandshake} href={doctorPath('review')} />
-        <StatCard label="Invitations not accepted" value={waiting} note={`Of ${patients.length} patients`} icon={UserPlus} href={doctorPath('invitations')} />
+        <StatCard label="Sparks practising this week" value={data.practising.now} note={comparedWithBefore(data.practising)} icon={Users} />
+        <StatCard label="Sparks to review" value={review.length} note="See the reasons below" icon={HeartHandshake} href={doctorPath('review')} />
+        <StatCard label="Invitations not accepted" value={waiting} note={`Of ${patients.length} Sparks`} icon={UserPlus} href={doctorPath('invitations')} />
       </div>
 
       <InsightCard title="Practice each day" description="Sessions in the last 30 days">
@@ -62,8 +62,8 @@ function Insights({ data }: { data: DoctorInsightsData }) {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <InsightCard
-          title="Why patients need a look"
-          description="Each patient is counted once, under the most urgent reason."
+          title="Why Sparks need a look"
+          description="Each Spark is counted once, under the most urgent reason."
           action={
             <Link href={doctorPath('review')} className="shrink-0 text-[13px] font-semibold text-[var(--doc-primary)] hover:underline">
               See names
@@ -71,7 +71,7 @@ function Insights({ data }: { data: DoctorInsightsData }) {
           }
         >
           <BarChart
-            series={[{ label: 'Patients', color: NAVY }]}
+            series={[{ label: 'Sparks', color: NAVY }]}
             rows={REVIEW_REASONS.map(({ value, label, help }) => ({
               id: value,
               label,
@@ -79,13 +79,13 @@ function Insights({ data }: { data: DoctorInsightsData }) {
               note: help,
               href: doctorPath('review'),
             }))}
-            empty="No patient needs a look right now."
+            empty="No Spark needs a look right now."
           />
         </InsightCard>
         <InsightCard
           title="Biggest changes this week"
           description={`Sessions in the last 7 days, next to the 7 days before${
-            changed.length > CHANGES_SHOWN ? `. Top ${CHANGES_SHOWN} of ${changed.length} patients.` : '.'
+            changed.length > CHANGES_SHOWN ? `. Top ${CHANGES_SHOWN} of ${changed.length} Sparks.` : '.'
           }`}
         >
           <GapChart
@@ -105,7 +105,7 @@ function Insights({ data }: { data: DoctorInsightsData }) {
         <GameCards games={data.games} />
       </div>
 
-      <InsightCard title="Patients practising each week" description="Patients who finished at least one game. The last week is not over yet.">
+      <InsightCard title="Sparks practising each week" description="Sparks who finished at least one game. The last week is not over yet.">
         <WeeksChart weeks={data.weeks} count="practised" empty="Nobody practised in the last 8 weeks." />
       </InsightCard>
       <PracticeTimesCard times={data} description="Sessions in the last 30 days, by your local time" />

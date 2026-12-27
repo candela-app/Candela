@@ -14,7 +14,7 @@ import { PracticeStatusRing } from './AdminPatientActivity';
 import { doctorDisplayName, type AdminSection } from './admin-types';
 
 const DOCTORS_SHOWN = 10;
-const PATIENTS = [{ label: 'Patients', color: NAVY }];
+const PATIENTS = [{ label: 'Sparks', color: NAVY }];
 
 export function AdminInsights({
   onOpenSection,
@@ -28,12 +28,12 @@ export function AdminInsights({
     <>
       <PageHeading
         title="Insights"
-        description="Your hospital at a glance. Games and results are visible only to the patient and their doctor."
+        description="Your hospital at a glance. Games and results are visible only to the Spark and their doctor."
       />
       <Loaded<HospitalInsights> path={path}>
         {(data) =>
           data.patients === 0 ? (
-            <EmptyCard>Graphs appear here once your hospital has patients.</EmptyCard>
+            <EmptyCard>Graphs appear here once your hospital has Sparks.</EmptyCard>
           ) : (
             <Insights data={data} onOpenSection={onOpenSection} onOpenDoctor={onOpenDoctor} />
           )
@@ -56,17 +56,17 @@ function Insights({
   const free = data.doctors.length - busy.length;
   const [thisWeek] = data.weeks.slice(-1);
   const notes = [
-    busy.length > DOCTORS_SHOWN ? `${DOCTORS_SHOWN} of ${busy.length} doctors with patients are shown.` : '',
-    free > 0 ? `${free} ${free === 1 ? 'doctor has' : 'doctors have'} no patients.` : '',
-    data.withoutDoctor > 0 ? `${data.withoutDoctor} ${data.withoutDoctor === 1 ? 'patient has' : 'patients have'} no doctor.` : '',
+    busy.length > DOCTORS_SHOWN ? `${DOCTORS_SHOWN} of ${busy.length} doctors with Sparks are shown.` : '',
+    free > 0 ? `${free} ${free === 1 ? 'doctor has' : 'doctors have'} no Sparks.` : '',
+    data.withoutDoctor > 0 ? `${data.withoutDoctor} ${data.withoutDoctor === 1 ? 'Spark has' : 'Sparks have'} no doctor.` : '',
   ].filter(Boolean);
 
   return (
     <>
       <div className={styles.overviewMetricsGrid}>
-        <StatCard label="Patients practising this week" value={data.practising.now} note={comparedWithBefore(data.practising)} icon={Activity} />
-        <StatCard label="Patients" value={data.patients} note={`${data.withoutDoctor} without a doctor`} icon={Users} />
-        <StatCard label="Doctors" value={data.doctors.length} note={`${busy.length} with patients`} icon={Stethoscope} />
+        <StatCard label="Sparks practising this week" value={data.practising.now} note={comparedWithBefore(data.practising)} icon={Activity} />
+        <StatCard label="Sparks" value={data.patients} note={`${data.withoutDoctor} without a doctor`} icon={Users} />
+        <StatCard label="Doctors" value={data.doctors.length} note={`${busy.length} with Sparks`} icon={Stethoscope} />
         <StatCard label="Joined since Monday" value={thisWeek.joined} note="Opened their account" icon={UserPlus} />
       </div>
 
@@ -78,7 +78,7 @@ function Insights({
       <div className="grid gap-5 lg:grid-cols-2">
         <InsightCard
           title="Who is practising"
-          description="Every patient, by their last practice"
+          description="Every Spark, by their last practice"
           action={
             <button
               type="button"
@@ -91,7 +91,7 @@ function Insights({
         >
           <PracticeStatusRing counts={data.statuses} />
         </InsightCard>
-        <InsightCard title="Patients of each doctor" description="And how many of them practised in the last 7 days">
+        <InsightCard title="Sparks of each doctor" description="And how many of them practised in the last 7 days">
           <BarChart
             series={[
               { label: 'Practised', color: NAVY },
@@ -103,13 +103,13 @@ function Insights({
               values: [doctor.practising, doctor.patients - doctor.practising],
               onOpen: () => onOpenDoctor(doctor.id),
             }))}
-            empty="No patient has a doctor yet."
+            empty="No Spark has a doctor yet."
           />
           {notes.length > 0 ? (
             <p className="mt-4 border-t border-[var(--doc-border)] pt-3 text-[12px] text-[var(--doc-muted)]">{notes.join(' ')}</p>
           ) : null}
         </InsightCard>
-        <InsightCard title="How regularly patients practise" description="Days with practice in the last 30, for patients who opened their account">
+        <InsightCard title="How regularly Sparks practise" description="Days with practice in the last 30, for Sparks who opened their account">
           <ColumnChart
             series={PATIENTS}
             columns={PRACTICE_REGULARITY.map(({ label }, index) => ({
@@ -118,17 +118,17 @@ function Insights({
               short: label,
               values: [data.regularity[index]],
             }))}
-            empty="No patient has opened their account yet."
+            empty="No Spark has opened their account yet."
           />
         </InsightCard>
         <InsightCard title="Busiest days of the week" description="Sessions in the last 30 days">
           <WeekdayChart weekdays={data.weekdays} />
         </InsightCard>
-        <InsightCard title="Patients practising each week" description="At least once in the week. The last week is not over yet.">
+        <InsightCard title="Sparks practising each week" description="At least once in the week. The last week is not over yet.">
           <WeeksChart weeks={data.weeks} count="practised" empty="Nobody practised in the last 8 weeks." />
         </InsightCard>
-        <InsightCard title="New patients each week" description="By the day they first opened their account">
-          <WeeksChart weeks={data.weeks} count="joined" empty="No patients joined in the last 8 weeks." />
+        <InsightCard title="New Sparks each week" description="By the day they first opened their account">
+          <WeeksChart weeks={data.weeks} count="joined" empty="No Sparks joined in the last 8 weeks." />
         </InsightCard>
       </div>
     </>
