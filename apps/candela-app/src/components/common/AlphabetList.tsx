@@ -57,11 +57,12 @@ export function AlphabetList({
   }
 
   return (
-    <div className="flex items-start gap-1.5 sm:gap-2.5">
+    <div className="flex items-start sm:gap-2.5">
       <div ref={list} className="min-w-0 flex-1">
         {children}
       </div>
       {enabled && letters.length > 1 ? (
+      // On phones only the letters show, in the empty space beside the list, so the list keeps its full width.
       <nav
         aria-label="Go to a letter"
         onPointerDown={(event) => {
@@ -72,7 +73,7 @@ export function AlphabetList({
           }
         }}
         onPointerMove={slide}
-        className="sticky top-[84px] z-10 flex max-h-[calc(100dvh-232px)] w-7 shrink-0 touch-none select-none flex-col rounded-full border border-shell-border bg-white py-1.5"
+        className="sticky top-[84px] z-10 flex max-h-[calc(100dvh-232px)] w-7 shrink-0 touch-none select-none flex-col rounded-full border border-shell-border bg-white py-1.5 max-sm:-mr-4 max-sm:top-[72px] max-sm:w-4 max-sm:border-0 max-sm:bg-transparent max-sm:py-0"
       >
         {letters.map((letter) => (
           <button
@@ -81,7 +82,7 @@ export function AlphabetList({
             data-go-to={letter}
             aria-label={letter === '#' ? 'Other names' : `Names with ${letter}`}
             onClick={() => goTo(letter)}
-            className="flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-center rounded-full text-[11px] font-semibold leading-none text-shell-muted hover:bg-brand-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+            className="flex min-h-0 flex-[0_1_24px] max-sm:flex-[0_1_17px] max-sm:text-[10px] max-sm:text-brand cursor-pointer items-center justify-center rounded-full text-[11px] font-semibold leading-none text-shell-muted hover:bg-brand-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
           >
             {letter}
           </button>
