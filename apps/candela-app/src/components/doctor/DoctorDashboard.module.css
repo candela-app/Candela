@@ -407,6 +407,27 @@ html:has(.steadyPage) {
     background: var(--doc-surface);
   }
 
+  /* The top corners curve up along the edges of the screen. */
+  .phoneBar::before,
+  .phoneBar::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+  }
+
+  .phoneBar::before {
+    left: 0;
+    background: radial-gradient(circle at 100% 0, transparent 18.5px, var(--doc-border) 19px 20px, var(--doc-surface) 20.5px);
+  }
+
+  .phoneBar::after {
+    right: 0;
+    background: radial-gradient(circle at 0 0, transparent 18.5px, var(--doc-border) 19px 20px, var(--doc-surface) 20.5px);
+  }
+
   /* A wide table as a list: each row is a block, and each value has its heading (`data-label`) beside it. */
   .phoneRows,
   .phoneRows tbody {
