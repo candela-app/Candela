@@ -21,6 +21,7 @@ How the signed-in web app looks and behaves, so new pages match. It covers `apps
 - The **consent page** still says "patient", because it is a legal agreement and must be exact. The **public website**, with the privacy policy and terms, does too.
 - Page addresses stay `/doctor/patients/…`, so saved links keep working.
 - Say "adds to therapy", never "replaces". Results are game results, not a medical test.
+- Graphs a Spark sees use the everyday words in `components/patient/graph-words.ts`, for example "How many you got right", not "Accuracy". Doctors keep the exact terms.
 - On screen, use British spelling: practise (verb), practice (noun), organisation.
 
 ## 3. Colours
@@ -61,7 +62,7 @@ Every role has the same frame: a side menu on the left and content on the right.
 | **Doctor** `/doctor` | Workspace: Overview, My Sparks, Invitations, Prescriptions, Transfers · Follow-up: Sparks to review, Recent practice, Hospital records · Insights: Insights, Analytics, Games guide · Account: My clinics, Announcements, My profile, Help |
 | **Hospital admin** `/admin` | Workspace: Overview, Doctors, Sparks, Invitations, Transfers · Insights: Insights, Spark activity, Reports, Device records · Communication: Announcements · Organisation: Organisation profile, Administrators, Activity log, Help |
 | **Super Admin** `/super-admin` | Platform: Overview, Insights, Hospitals, Spark calls, Users and access · Product: Subscriptions, Games, Platform activity · System: Announcements, Audit log, Settings |
-| **Spark** `/dashboard` | Practice: Home, My plan, All games, Calendar · Progress: My progress, Sessions, Achievements, Hospital records · Care: My doctor, Family photos, Announcements · Account: Profile, Privacy, Subscription, Help |
+| **Spark** `/dashboard` | Practice: Home, Your plan, All games, Calendar · Progress: My progress, Sessions, Achievements, Hospital records · Care: My doctor, Family photos, Announcements · Account: Profile, Privacy, Subscription, Help |
 
 Family photos appears only when it applies to that Spark.
 
@@ -104,6 +105,7 @@ Phone styles use `max-sm:` (below 640 px), so tablets and computers do not chang
 - One level of cards only. Inside a card, use rows with a line between them instead of more cards.
 - Cards have a thin border, 16 px of padding and almost no shadow. Number cards stand two in a row.
 - What people came to do comes first, for example the levels of a game. Its numbers come after.
+- A Spark's **Home** fills the first screen: the streak and week, today's games, the start button and the next goal. The button is not last, because some phone browsers draw their address bar over the end of the page. The streak card grows into the calendar instead of opening a page (`ExpandingCalendar`): the header and bottom menu stay still, ✕ and the phone's back button close it back into the card, and it only fades when the device asks for less motion. It scrolls only when there is more, and the start button stays in reach. **My progress** shows one line of totals, the game, its graph and a closed "How to read this graph". Everything else is in the menu or under **Filters**. **Your plan** shows the games by family, and keeps the list of games in a closed section below.
 - Wide tables become rows: add `styles.phoneRows` to the table and `data-label` to each cell. Add `styles.phoneFilters` when the headings sort and filter. Tabs stay named, in one row that scrolls sideways.
 - On a `SessionChart`, days close together share one dot and single sessions are hidden.
 

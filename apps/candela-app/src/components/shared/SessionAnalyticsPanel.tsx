@@ -94,6 +94,7 @@ export function LineChart({
   unit,
   yAxis,
   showGameName = false,
+  formatValue,
 }: {
   points: DailyPlotPoint[];
   metric: AnalyticsMetricId;
@@ -103,6 +104,8 @@ export function LineChart({
   unit: string;
   yAxis: string;
   showGameName?: boolean;
+  /** Everyday wording: values as given here, shorter dates and full words in the dot's box. */
+  formatValue?: (value: number) => string;
 }) {
   const height = 236;
   const pad = { l: 58, r: 16, t: 16, b: 28 };
@@ -132,7 +135,8 @@ export function LineChart({
   const tip = hover != null && dailyMetricPlotted(points[hover], metric, agg) ? points[hover] : null;
   const valueLabel =
     tip != null
-      ? `${yValueForDaily(tip, metric, agg).toFixed(metric === 'reaction' ? 2 : 1)}${unit}`
+      ? formatValue?.(yValueForDaily(tip, metric, agg)) ??
+        `${yValueForDaily(tip, metric, agg).toFixed(metric === 'reaction' ? 2 : 1)}${unit}`
       : '';
 
   useEffect(() => {
@@ -267,7 +271,7 @@ export function LineChart({
             const value = yValueForDaily(p, metric, agg);
             const px = x(i);
             const py = y(value);
-            const label = `${value.toFixed(metric === 'reaction' ? 2 : 1)}${unit}`;
+            const label = formatValue?.(value) ?? `${value.toFixed(metric === 'reaction' ? 2 : 1)}${unit}`;
             const labelBelow = py < pad.t + 14;
             return (
               <g key={p.date}>
@@ -299,7 +303,9 @@ export function LineChart({
           {points.map((p, i) =>
             shouldDrawPlotTick(p.date, scale, i, points.length) ? (
               <text key={`${p.date}-x`} x={x(i)} y={height - 14} textAnchor="middle" fontSize="10" fill="#6B7280">
-                ({formatPlotTick(p.date, scale)})
+                {formatValue
+                  ? formatPlotTick(p.date, scale).replace(/ \d{4}$/, '')
+                  : `(${formatPlotTick(p.date, scale)})`}
               </text>
             ) : null,
           )}
@@ -344,9 +350,9 @@ export function LineChart({
                     <tr className="text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[9px]">
                       <th className="pb-1 bg-slate-900 font-semibold">#</th>
                       {showGameName && <th className="pb-1 bg-slate-900 font-semibold">Game</th>}
-                      <th className="pb-1 bg-slate-900 font-semibold text-right">Acc</th>
-                      <th className="pb-1 bg-slate-900 font-semibold text-right">RT</th>
-                      <th className="pb-1 bg-slate-900 font-semibold text-right">Time</th>
+                      <th className="pb-1 bg-slate-900 font-semibold text-right">{formatValue ? 'Right' : 'Acc'}</th>
+                      <th className="pb-1 bg-slate-900 font-semibold text-right">{formatValue ? 'Speed' : 'RT'}</th>
+                      <th className="pb-1 bg-slate-900 font-semibold text-right">{formatValue ? 'Game time' : 'Time'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
@@ -605,10 +611,10 @@ export function LevelAnalyticsBody({
         <div className={`${CARD} min-w-0`}>
           <p className="text-[13px] font-semibold text-shell-text">{result.performanceLabel ?? 'Performance'}</p>
           <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
-            This line uses only {result.levelName}. A day is omitted when its sessions have no valid measurement. Those sessions stay in the count and the list.
+            Only your games in {result.levelName}. Each dot is one day you played.
           </p>
           {result.daily.length > 0 ? <LevelTrend points={result.daily} /> : (
-            <p className="mt-[13px] text-[13px] leading-[21px] text-shell-muted">No performance points for this level.</p>
+            <p className="mt-[13px] text-[13px] leading-[21px] text-shell-muted">No results for this level yet.</p>
           )}
           {result.daily.length > 0 ? (
             <ul className="mt-[13px] space-y-[8px]">
