@@ -13,15 +13,17 @@ import styles from './DoctorDashboard.module.css';
 export function DoctorInvitations({ canInvite, onInvite }: { canInvite: boolean; onInvite: () => void }) {
   return (
     <>
-      <PageHeading
-        title="Invitations"
-        description="Sparks who have not opened their account yet."
-        action={
-          <button type="button" disabled={!canInvite} onClick={onInvite} className={styles.primaryBtn}>
-            Invite a Spark
-          </button>
-        }
-      />
+      <div className="max-sm:[&_p]:hidden">
+        <PageHeading
+          title="Invitations"
+          description="Sparks who have not opened their account yet."
+          action={
+            <button type="button" disabled={!canInvite} onClick={onInvite} className={styles.primaryBtn}>
+              Invite a Spark
+            </button>
+          }
+        />
+      </div>
       <Caseload>
         {({ patients }, reload) => (
           <SearchedPatients
@@ -42,10 +44,17 @@ export function DoctorInvitations({ canInvite, onInvite }: { canInvite: boolean;
   );
 }
 
+const STATE_COLOR = {
+  waiting: 'text-[var(--doc-muted)]',
+  expiring: 'font-medium text-[var(--doc-warning-text)]',
+  expired: 'font-medium text-red-700',
+};
+
 function Invitation({ patient, onSent }: { patient: CaseloadPatient; onSent: () => Promise<void> }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const state = invitationState(patient.invitationExpiresAt);
+  const text = state === 'expired' ? 'Link expired' : `Link works until ${shortDate(patient.invitationExpiresAt!)}`;
 
   async function sendAgain() {
     setBusy(true);
@@ -64,17 +73,23 @@ function Invitation({ patient, onSent }: { patient: CaseloadPatient; onSent: () 
   }
 
   return (
-    <li {...letterRow(patient.name)} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-      <PatientName name={patient.name} detail={`${patient.email} · added ${shortDate(patient.createdAt)}`} />
-      <div className="flex flex-wrap items-center gap-3">
-        {state === 'expired' ? (
-          <Badge tone="error">Link expired</Badge>
-        ) : (
-          <Badge tone={state === 'expiring' ? 'warning' : 'neutral'}>
-            Link works until {shortDate(patient.invitationExpiresAt!)}
-          </Badge>
-        )}
-        <button type="button" disabled={busy} onClick={() => void sendAgain()} className={styles.secondaryBtn}>
+    <li {...letterRow(patient.name)} className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <PatientName name={patient.name} detail={patient.email} />
+        {/* On phones, under the name instead of beside it. */}
+        <p className={`mt-0.5 pl-12 text-[12px] leading-4 sm:hidden ${STATE_COLOR[state]}`}>{text}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="max-sm:hidden">
+          <Badge tone={state === 'expired' ? 'error' : state === 'expiring' ? 'warning' : 'neutral'}>{text}</Badge>
+        </span>
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={`Send the invitation to ${patient.name} again`}
+          onClick={() => void sendAgain()}
+          className={`${styles.secondaryBtn} min-h-[40px] whitespace-nowrap`}
+        >
           {busy ? 'Sending…' : 'Send again'}
         </button>
       </div>

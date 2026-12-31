@@ -34,7 +34,18 @@ export function SavePicture({ name, heading, label }: { name: string; heading?: 
 }
 
 /** Draws `children` out of sight at the width of a page, saves them as a PDF, and removes them again. */
-export function DownloadReport({ name, disabled = false, children }: { name: string; disabled?: boolean; children: ReactNode }) {
+export function DownloadReport({
+  name,
+  disabled = false,
+  iconOnPhone = false,
+  children,
+}: {
+  name: string;
+  disabled?: boolean;
+  /** On phones, only the icon. */
+  iconOnPhone?: boolean;
+  children: ReactNode;
+}) {
   const [preparing, setPreparing] = useState(false);
   const page = useRef<HTMLDivElement>(null);
   const toast = useToast();
@@ -53,9 +64,9 @@ export function DownloadReport({ name, disabled = false, children }: { name: str
 
   return (
     <>
-      <button type="button" disabled={disabled || preparing} onClick={() => void start()} className={`${styles.secondaryBtn} min-w-[164px] whitespace-nowrap`}>
+      <button type="button" disabled={disabled || preparing} onClick={() => void start()} aria-label={iconOnPhone ? 'Download report' : undefined} aria-busy={preparing} className={`${styles.secondaryBtn} min-h-[40px] min-w-[164px] whitespace-nowrap ${iconOnPhone ? 'max-sm:size-10 max-sm:min-w-0 max-sm:!p-0' : ''}`}>
         <Download aria-hidden className="size-4" />
-        {preparing ? 'Preparing…' : 'Download report'}
+        <span className={iconOnPhone ? 'max-sm:hidden' : ''}>{preparing ? 'Preparing…' : 'Download report'}</span>
       </button>
       {preparing ? (
         <div aria-hidden className="pointer-events-none fixed left-[-10000px] top-0">

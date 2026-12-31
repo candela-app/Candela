@@ -11,7 +11,8 @@ function VisualFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function HowToPlayVisual({ moduleId }: { moduleId: TherapyModuleId }) {
+/** A small picture of the game. */
+export function HowToPlayVisual({ moduleId }: { moduleId: TherapyModuleId }) {
   switch (moduleId) {
     case 'rotatory':
       return (

@@ -1,0 +1,190 @@
+/* The navy panel on the doctor's phone overview: thick tinted glass lit by the flames in it. */
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  color: #fff;
+  background:
+    radial-gradient(120% 70% at 18% -12%, rgba(196, 214, 244, 0.34), transparent 62%),
+    linear-gradient(168deg, #3f5478 0%, var(--doc-primary) 42%, #22314b 100%);
+  box-shadow:
+    0 1px 2px rgba(34, 49, 75, 0.3),
+    0 14px 28px -10px rgba(34, 49, 75, 0.5),
+    inset 0 14px 18px -14px rgba(255, 255, 255, 0.55),
+    inset 0 -16px 22px -16px rgba(158, 186, 230, 0.55),
+    inset 10px 0 16px -14px rgba(255, 255, 255, 0.4),
+    inset -10px 0 16px -14px rgba(255, 255, 255, 0.3);
+}
+
+/* Light along the rim: bright in two opposite corners. */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 0.6),
+    inset -1.5px -1.5px 1px -0.5px rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+/* The rim beside a flame catches its colour. */
+.warmRim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 3px;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000, #000) content-box,
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000, #000) content-box exclude,
+    linear-gradient(#000, #000);
+}
+
+.warmth {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(62% 58% at 74% 50%, rgba(255, 164, 62, 0.26), transparent);
+  pointer-events: none;
+}
+
+/* The rim above the flames. The panel cuts it at its round corner. */
+.topRim {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  left: -70px;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.topSpot {
+  position: absolute;
+  top: -44px;
+  width: 92px;
+  height: 92px;
+  margin-left: -46px;
+}
+
+/* Light that falls on the glass below the lowest flames. */
+.pool {
+  position: absolute;
+  width: 84px;
+  height: 40px;
+  margin: -14px 0 0 -42px;
+  pointer-events: none;
+}
+
+.rimSpot {
+  position: absolute;
+  right: -46px;
+  width: 92px;
+  height: 92px;
+  margin-top: -46px;
+}
+
+.rimLight,
+.poolLight,
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  animation: shine 1.96s linear infinite;
+}
+
+.rimLight {
+  inset: 0;
+  background: radial-gradient(closest-side, rgba(255, 196, 96, 1), rgba(255, 150, 50, 0.5) 45%, transparent);
+}
+
+.poolLight {
+  inset: 0;
+  background: radial-gradient(closest-side, rgba(255, 176, 76, 0.3), transparent);
+}
+
+.glow {
+  inset: -42%;
+  background: radial-gradient(closest-side, rgba(255, 170, 60, 0.46), transparent);
+}
+
+/* How much light the flame gives, measured from the frames of flame-strip.webp. */
+@keyframes shine {
+  0% {
+    opacity: 0.99;
+    transform: scale(1.11);
+  }
+  7.4% {
+    opacity: 0.90;
+    transform: scale(1.08);
+  }
+  13.8% {
+    opacity: 0.66;
+    transform: scale(0.98);
+  }
+  22.3% {
+    opacity: 0.50;
+    transform: scale(0.91);
+  }
+  30.9% {
+    opacity: 0.45;
+    transform: scale(0.89);
+  }
+  43.6% {
+    opacity: 0.38;
+    transform: scale(0.86);
+  }
+  52.1% {
+    opacity: 0.48;
+    transform: scale(0.90);
+  }
+  58.5% {
+    opacity: 0.63;
+    transform: scale(0.97);
+  }
+  67% {
+    opacity: 0.49;
+    transform: scale(0.91);
+  }
+  75.5% {
+    opacity: 0.61;
+    transform: scale(0.96);
+  }
+  81.9% {
+    opacity: 0.93;
+    transform: scale(1.09);
+  }
+  90.4% {
+    opacity: 1.00;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0.99;
+    transform: scale(1.11);
+  }
+}
+
+/* A clear pane on top of the panel. The light of the flames shows through it. */
+.pane {
+  position: relative;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* Someone waits: stays light and warm, so it is seen first. */
+.paneWaiting {
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.97), rgba(255, 240, 205, 0.92));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 12px rgba(20, 30, 50, 0.25);
+}

@@ -44,12 +44,12 @@ From top to bottom:
 
 1. **Period:** 7, 30 or 90 days, or custom dates. Always compared with the same number of days just before.
 2. **Game and level.** Without a choice, the page opens the game played last in the period, on the level played last. **All levels in a list** shows one row for each level.
-3. **Main card.** Left: game, level and result (Better, Lower, …). Right: accuracy and time as `before → now`, with the colour key. Below: one graph for accuracy and one for time to answer.
+3. **Main card.** The result (Better, Lower, …) and the number of sessions. Then one graph for accuracy and one for time to answer, each with its averages in large type above it, as `before → now`.
 4. **Settings changed.** A dashed gold line on the day a setting changed, such as speed or contrast, with the change written below. With more than 6 such days the lines are left out and a sentence says so.
 5. **More measures** (closed at first): wrong-tap rate, miss rate, time to finish and efficiency, where the game has them.
-6. **Sessions** of this level in the period, newest first. Ten are shown, then "show all". Each opens to its counts and settings.
+6. **Sessions** of this level in the period, newest first. Five are shown, then "show all". Each opens to its counts and settings.
 
-**Direct links:** `?view=analytics&game=<gameId>&level=<levelId>&days=7|30|90`. Build them with `patientGamePath()` in `CaseloadUi.tsx`. Insights uses this for "Open this game in Analytics". Unknown values are ignored.
+**Direct links:** `?view=analytics&game=<gameId>&level=<levelId>&days=7|30|90`. Build them with `patientGamePath()` in `CaseloadUi.tsx`. Insights uses this for "See each session in Analytics". Unknown values are ignored.
 
 ---
 
@@ -59,15 +59,16 @@ From top to bottom:
 
 The Spark as a whole over 7, 30 or 90 days.
 
+The page follows the questions of a doctor. Each card starts with its answer in large type, and each fact is written once.
+
 | Part | What it shows |
 |---|---|
-| **In short** | A few sentences with facts only |
-| **Worth checking** | Up to 3 points, each a link to the right page |
-| **Four numbers** | Days practised, games finished, usual practice (the median minutes on a day with practice), longest break (today is not counted) |
-| **Practice calendar** | One square for each day. Shades: 0, 1–2, 3–4, 5 or more games |
-| **When they practise** | Weekday by part of the day, in the doctor's local time. A "usual time" is named only with at least 5 games, half of them in that part of the day |
-| **Progress in each game** | One row for each game and level: small line, before → now, result. Opens to the same graphs as Analytics |
-| **Games in the plan** | Days each planned game was played |
+| **Worth checking** | Up to 3 points, each a link to the right page. Without any: "Nothing stands out in this period" |
+| **Practice** | Days practised, games finished, usual day (the median minutes on a day with practice), longest break (today is not counted). The calendar has one square for each day. Shades: 0, 1–2, 3–4, 5 or more games. **When they practise** is weekday by part of the day, in the doctor's local time; it is closed at first below 1024 px. A "usual time" is named only with at least 5 games, half of them in that part of the day |
+| **Progress** | How many games are better, lower, steady and so on, then one row for each game and level, lower ones first. Each opens to the same graphs as Analytics. Those with too few sessions are behind a button |
+| **Plan** | How many planned games were played, and the days each one was played |
+
+The sentences of `summary` are only in the PDF report.
 
 **Worth checking** can contain:
 
@@ -152,7 +153,7 @@ The colour is never the only sign: the result is always written as well.
 | **Two versions of a game** | Peripheral View has a blink and a letter version. Only the one played last is shown. A note counts the others |
 | **Another level** | Always separate |
 | **Other settings** | The result becomes "Settings changed" and the areas are grey |
-| **Joined recently** | Days before the Spark joined are not counted. Without a full earlier period, the four numbers say "Nothing to compare with yet" |
+| **Joined recently** | Days before the Spark joined are not counted. Without a full earlier period, the days practised are not compared |
 | **Gaze Hold** | Saves no sessions, so it has no graph |
 | **Very long history** | Only the newest 2,000 sessions of the two periods are used, and the page says so |
 
@@ -164,12 +165,12 @@ The colour is never the only sign: the result is always written as well.
 |---|---|---|
 | Doctor → Overview | Practice in the last 30 days | `PracticeChart` |
 | | This week and the week before, for each Spark | `GapChart` |
-| Doctor → Insights | Practice each day | `PracticeChart` |
-| | Why Sparks need a look | `BarChart` |
-| | Biggest changes this week, for each Spark | `GapChart` |
-| | Sparks practising each week | `ColumnChart` |
-| Doctor → Analytics | When Sparks last practised | `RingChart` |
-| | Plan games played this week | `BarChart` |
+| Doctor → Insights | Sparks practising each week | `ColumnChart` |
+| | Sparks who changed most | List of names |
+| | Games: how many with the game in their plan played it | Bars |
+| | Time of day | `ColumnChart` |
+| Doctor → Analytics | Sparks who practised in the chosen period | Bar |
+| | When Sparks last played, one slice for each Spark | `SparkRing` |
 | Hospital admin → Overview, Insights | Sparks of each doctor | `BarChart` |
 | Hospital admin → Insights | Practice each day | `PracticeChart` |
 | | How regularly Sparks practise, busiest weekdays, practising and new each week | `ColumnChart` |

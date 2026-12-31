@@ -308,6 +308,7 @@ export function SessionChart({
   better,
   picture,
   report = false,
+  headline = false,
 }: {
   title: string;
   points: readonly ChartPoint[];
@@ -328,6 +329,8 @@ export function SessionChart({
   picture?: string;
   /** In a report the chart looks the same on every device. */
   report?: boolean;
+  /** The two averages in large type above the chart, and not again in its two parts. */
+  headline?: boolean;
 }) {
   const gradient = useGradientId();
   const phone = usePhone() && !report;
@@ -349,16 +352,21 @@ export function SessionChart({
     <figure className="mt-4">
       <figcaption className="flex flex-wrap items-center gap-x-2.5 text-[13px] font-semibold">
         {title}
+        {headline ? (
+          <span className="order-1 basis-full text-[24px] leading-8 tabular-nums max-sm:text-[22px]">
+            {beforeAndNow(format(before), format(now))}
+          </span>
+        ) : null}
         <span className={`flex items-center gap-1.5 text-[12px] font-medium ${area.text}`}>
           <AreaSwatch area={area} />
           {area.word}
         </span>
-        {better ? (
+        {better && !headline ? (
           <span className="text-[12px] font-normal text-[var(--doc-muted)]">
             {better === 'higher' ? 'Higher' : unit === 's' ? 'Shorter' : 'Lower'} is better
           </span>
         ) : null}
-        {picture ? <SavePicture name={fileName(picture, title, period.to)} heading={picture} label={`${title}, ${picture}`} /> : null}
+        {picture ? <span className={`ml-auto flex ${headline ? 'max-sm:hidden' : ''}`}><SavePicture name={fileName(picture, title, period.to)} heading={picture} label={`${title}, ${picture}`} /></span> : null}
       </figcaption>
       <div className="mt-2 flex pl-11 text-[12px] leading-[16px] text-[var(--doc-muted)]">
         {[
@@ -367,8 +375,12 @@ export function SessionChart({
         ].map(({ label, value, width }) => (
           <p key={label} className="min-w-0 pr-2" style={{ width: `${width}%` }}>
             <span className="block sm:inline">{label}</span>
-            <span className="hidden sm:inline">: </span>
-            <span className="font-semibold tabular-nums text-[var(--doc-text)]">{average(value)}</span>
+            {headline ? null : (
+              <>
+                <span className="hidden sm:inline">: </span>
+                <span className="font-semibold tabular-nums text-[var(--doc-text)]">{average(value)}</span>
+              </>
+            )}
           </p>
         ))}
       </div>

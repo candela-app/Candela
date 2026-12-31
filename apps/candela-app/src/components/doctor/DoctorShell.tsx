@@ -143,7 +143,7 @@ export function DoctorShell({
           phoneTabs={[
             { id: 'overview', label: 'Overview' },
             { id: 'patients', label: 'Sparks' },
-            { id: 'review', label: 'Review' },
+            { id: 'prescriptions', label: 'Prescriptions' },
           ]}
           onSignOut={() => void signOut()}
           expanded={expanded}
