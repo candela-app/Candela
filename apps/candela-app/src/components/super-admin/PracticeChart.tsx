@@ -32,22 +32,23 @@ export const PATIENTS_DETAIL: Detail<Day & { patients: number }> = {
 };
 
 /** Practice sessions per day, oldest first. */
-export function PracticeChart<D extends Day>({ days, detail }: { days: D[]; detail: Detail<D> }) {
+export function PracticeChart<D extends Day>({ days, detail, low = false }: { days: D[]; detail: Detail<D>; low?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const top = axisTop(Math.max(...days.map((day) => day.sessions)));
   const shown = active === null ? null : days[active];
+  const height = low ? 'h-[88px]' : 'h-40';
 
   return (
     <div>
       <div className="relative mt-4 flex gap-2">
-        <div aria-hidden className="relative h-40 w-8 shrink-0 text-right text-[11px] tabular-nums text-[var(--doc-muted)]">
+        <div aria-hidden className={`relative ${height} w-8 shrink-0 text-right text-[11px] tabular-nums text-[var(--doc-muted)]`}>
           {[top, top / 2, 0].map((tick, index) => (
             <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${index * 50}%` }}>
               {tick}
             </span>
           ))}
         </div>
-        <div className="relative h-40 min-w-0 flex-1" onMouseLeave={() => setActive(null)}>
+        <div className={`relative ${height} min-w-0 flex-1`} onMouseLeave={() => setActive(null)}>
           {[0, 50, 100].map((line) => (
             <span key={line} aria-hidden className="absolute inset-x-0 border-t border-[var(--doc-border)]" style={{ top: `${line}%` }} />
           ))}

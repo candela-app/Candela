@@ -16,6 +16,7 @@ import type {
   PatientSummary,
 } from '@candela/shared';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
+import { ICON_BUTTON } from '@/components/doctor/CaseloadUi';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { DoctorCaseloadAnalytics } from '@/components/doctor/DoctorCaseloadAnalytics';
 import { DoctorHeader } from '@/components/doctor/DoctorHeader';
@@ -27,6 +28,7 @@ import { DoctorInvitations } from '@/components/doctor/DoctorInvitations';
 import { DoctorPrescriptions } from '@/components/doctor/DoctorPrescriptions';
 import { DoctorRecentPractice } from '@/components/doctor/DoctorRecentPractice';
 import { DoctorReview } from '@/components/doctor/DoctorReview';
+import { DoctorTransfers } from '@/components/doctor/DoctorTransfers';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { GamesGuide } from '@/components/doctor/GamesGuide';
 import { DOCTOR_HELP } from '@/components/doctor/doctor-help';
@@ -108,8 +110,6 @@ function DoctorDashboard() {
   const summaryLoading = summaryLoad.loading;
   const summaryError = summaryLoad.data ? '' : summaryLoad.error;
   const memberships = membershipsLoad.data ?? NO_MEMBERSHIPS;
-
-  const [incomingBusy, setIncomingBusy] = useState<string | null>(null);
 
   const [organizationId, setOrganizationId] = useState('');
 
@@ -233,16 +233,24 @@ function DoctorDashboard() {
     }
   }
 
-  async function settleIncoming(id: string, accept: boolean) {
-    setIncomingBusy(id);
+  async function settleIncoming(id: string, accept: boolean): Promise<boolean> {
     try {
       await api(`/api/docid/requests/${id}/${accept ? 'accept' : 'reject'}`, { method: 'POST' });
       await Promise.allSettled([patientsLoad.reload(), incomingLoad.reload(), summaryLoad.reload()]);
-      toast.success(accept ? 'Spark attached to your DocID.' : 'Attach request rejected.');
+      // The page itself shows who was accepted.
+      if (!accept) toast.success('Request declined.');
+      return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Could not update request');
-    } finally {
-      setIncomingBusy(null);
+      toast.error(
+        err instanceof ApiError
+          ? err.status === 410
+            ? 'This request has ended. The Spark can ask you again.'
+            : err.message
+          : 'Could not save your answer. Please try again.',
+      );
+      // It may have ended, or the Spark took it back.
+      void incomingLoad.reload();
+      return false;
     }
   }
 
@@ -285,6 +293,7 @@ function DoctorDashboard() {
                 summaryError={summaryError}
                 recentEntries={recentEntries}
                 canCreatePatient={activeMemberships.length > 0}
+                clinicsLoading={membershipsLoad.loading}
                 onNavigateSection={openSection}
                 onAddNewPatient={openCreatePatient}
                 onRetryPatients={() => void patientsLoad.reload()}
@@ -298,13 +307,13 @@ function DoctorDashboard() {
             {section === 'patients' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 max-sm:w-full">
                     <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">My Sparks</h1>
                     <span className="rounded-full border border-[var(--doc-border)] bg-white px-3 py-1 text-[12px] font-semibold tabular-nums text-[var(--doc-muted)]">
                       {patients.length}
                     </span>
                   </div>
-                  <div className="flex rounded-xl border border-[var(--doc-border)] bg-white p-1">
+                  <div className="flex max-sm:mx-auto rounded-xl border border-[var(--doc-border)] bg-white p-1">
                     <button
                       type="button"
                       onClick={() => setListTab('patients')}
@@ -399,7 +408,7 @@ function DoctorDashboard() {
                 )}
 
                 {listTab === 'patients' && (
-                  <section className={`${styles.card} p-4 sm:p-6`}>
+                  <section aria-label="My Sparks">
                     {patientsError ? (
                       <div className="rounded-xl border border-[var(--doc-error-border)] bg-[var(--doc-error-bg)] p-4">
                         <p className="text-[13px] font-medium text-[var(--doc-error-text)]">
@@ -415,7 +424,7 @@ function DoctorDashboard() {
                       </div>
                     ) : (
                       <>
-                        <div className="mb-[21px] flex items-center gap-[13px]">
+                        <div className="mb-3 flex min-h-[40px] items-center gap-[13px]">
                           {searchOpen ? (
                             <div className="min-w-0 flex-1">
                               <FloatingLabelInput
@@ -441,27 +450,23 @@ function DoctorDashboard() {
                                 setSearchOpen(true);
                               }
                             }}
-                            className={`flex size-[34px] shrink-0 items-center justify-center rounded-[10px] border transition ${
-                              searchOpen
-                                ? 'border-[var(--doc-accent)] bg-[var(--doc-accent)] text-[var(--doc-on-accent)]'
-                                : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]'
-                            }`}
+                            className={ICON_BUTTON}
                             title={searchOpen ? 'Close search' : 'Search Sparks'}
                             aria-label={searchOpen ? 'Close search' : 'Search Sparks'}
                           >
-                            {searchOpen ? <XIcon className="size-4" /> : <SearchIcon className="size-4" />}
+                            {searchOpen ? <XIcon className="size-[18px]" /> : <SearchIcon className="size-[18px]" />}
                           </button>
                         </div>
 
                         {patientsLoading ? (
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 animate-pulse">
+                          <div className={`${styles.card} grid animate-pulse grid-cols-1 gap-2 p-4 sm:grid-cols-2 sm:p-6`}>
                             <div className="h-[58px] rounded-xl bg-shell-hover" />
                             <div className="h-[58px] rounded-xl bg-shell-hover" />
                             <div className="h-[58px] rounded-xl bg-shell-hover" />
                             <div className="h-[58px] rounded-xl bg-shell-hover" />
                           </div>
                         ) : patients.length === 0 ? (
-                          <div>
+                          <div className={`${styles.card} p-4 sm:p-6`}>
                             <p className="text-[13px] text-pretty text-[var(--doc-muted)]">No Sparks yet.</p>
                             <button
                               type="button"
@@ -472,7 +477,7 @@ function DoctorDashboard() {
                             </button>
                           </div>
                         ) : filteredPatients.length === 0 ? (
-                          <div className="py-[34px] text-center">
+                          <div className={`${styles.card} px-4 py-[34px] text-center`}>
                             <SearchIcon className="mx-auto mb-[8px] size-8 text-gray-300" />
                             <p className="text-[13px] font-semibold text-[var(--doc-text)]">No matches</p>
                             <p className="mt-[4px] text-[13px] text-[var(--doc-muted)]">
@@ -481,7 +486,7 @@ function DoctorDashboard() {
                           </div>
                         ) : (
                           <AlphabetList names={filteredPatients.map((patient) => patient.name)}>
-                          <ul className="grid grid-cols-1 gap-[10px] max-sm:gap-0 max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:grid-cols-2">
+                          <ul className={`${styles.card} grid grid-cols-1 gap-[10px] px-4 max-sm:gap-0 max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:grid-cols-2 sm:p-6`}>
                             {filteredPatients.map((patient) => (
                               <li key={patient.id} {...letterRow(patient.name)} className="min-w-0 rounded-xl">
                                 <Link
@@ -522,49 +527,19 @@ function DoctorDashboard() {
             )}
 
             {section === 'transfers' && (
-              <div className="space-y-5">
-                <h1 className="text-[21px] font-semibold text-[var(--doc-text)]">Transfers</h1>
-                {incomingLoading ? (
-                  <div className={`${styles.card} p-6 animate-pulse space-y-3`}>
-                    <div className="h-5 w-40 rounded bg-slate-200/80" />
-                    <div className="h-16 rounded-xl bg-shell-hover" />
-                  </div>
-                ) : incomingError ? (
-                  <section className={`${styles.card} p-6`}>
-                    <p className="text-[13px] font-medium text-[var(--doc-error-text)]">
-                      {incomingError}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void incomingLoad.reload()}
-                      className={`${styles.secondaryBtn} mt-3`}
-                    >
-                      Retry
-                    </button>
-                  </section>
-                ) : incoming.length === 0 ? (
-                  <section className={`${styles.card} p-6`}>
-                    <p className="text-[13px] text-pretty text-[var(--doc-muted)]">
-                      No pending transfer requests.
-                    </p>
-                  </section>
-                ) : (
-                  <TransferQueue
-                    incoming={incoming}
-                    incomingBusy={incomingBusy}
-                    onSettle={(id, accept) => void settleIncoming(id, accept)}
-                  />
-                )}
-              </div>
+              <DoctorTransfers
+                requests={incoming}
+                loading={incomingLoading}
+                error={incomingError}
+                patients={patients}
+                referralCode={session.doctor?.referralCode ?? null}
+                onRetry={() => void incomingLoad.reload()}
+                onSettle={settleIncoming}
+              />
             )}
 
             {section === 'analytics' && (
-              <DoctorCaseloadAnalytics
-                patients={patients}
-                patientsLoading={patientsLoading}
-                patientsError={patientsError}
-                onRetryPatients={() => void patientsLoad.reload()}
-              />
+              <DoctorCaseloadAnalytics />
             )}
 
             {section === 'account' && (
@@ -576,64 +551,5 @@ function DoctorDashboard() {
           </main>
       )}
     </DoctorShell>
-  );
-}
-
-function TransferQueue({
-  incoming,
-  incomingBusy,
-  onSettle,
-}: {
-  incoming: IncomingDocIdRequest[];
-  incomingBusy: string | null;
-  onSettle: (id: string, accept: boolean) => void;
-}) {
-  return (
-    <section className={`${styles.card} space-y-[21px] p-4 sm:p-6`}>
-      <div>
-        <h2 className="text-balance text-[18px] font-semibold text-[var(--doc-text)]">
-          Incoming requests
-        </h2>
-        <p className="mt-[8px] text-[13px] text-pretty text-[var(--doc-muted)]">
-          Confirm or reject attach requests for your DocID.
-        </p>
-      </div>
-      <ul className="max-sm:divide-y max-sm:divide-[var(--doc-border)] sm:space-y-[8px]">
-        {incoming.map((request) => (
-          <li
-            key={request.id}
-            className="flex flex-col gap-[13px] rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] p-[13px] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-[var(--doc-text)]">
-                {request.patientName}
-              </p>
-              <p className="truncate text-[13px] text-[var(--doc-muted)]">
-                {request.patientEmail}
-                {request.source === 'change' ? ' · reassignment' : ' · new attach'}
-              </p>
-            </div>
-            <div className="flex shrink-0 gap-[8px]">
-              <button
-                type="button"
-                disabled={incomingBusy === request.id}
-                onClick={() => onSettle(request.id, true)}
-                className={styles.primaryBtn}
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                disabled={incomingBusy === request.id}
-                onClick={() => onSettle(request.id, false)}
-                className={styles.secondaryBtn}
-              >
-                Reject
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

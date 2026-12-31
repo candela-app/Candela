@@ -24,6 +24,7 @@ import { DoctorGameAnalytics } from '@/components/doctor/DoctorGameAnalytics';
 import { DoctorPatientInsights } from '@/components/doctor/DoctorPatientInsights';
 import { DoctorPatientSessions } from '@/components/doctor/DoctorPatientSessions';
 import { DoctorPatientAssignments } from '@/components/doctor/DoctorPatientAssignments';
+import { DoctorPatientInvitation } from '@/components/doctor/DoctorPatientInvitation';
 import { PatientRecords } from '@/components/records/PatientRecords';
 import recordStyles from '@/components/records/records.module.css';
 import { DoctorPatientIdentityPanel } from '@/components/profile/DoctorPatientIdentityPanel';
@@ -38,7 +39,7 @@ import {
 } from '@/components/icons/VectorIcons';
 import { Lightbulb } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 
 type WorkspacePane = 'overview' | 'analytics' | 'insights' | 'sessions' | 'prescription' | 'invitation' | 'devices';
 
@@ -52,17 +53,17 @@ function workspaceFromSearch(view: string | null): WorkspacePane {
   return 'overview';
 }
 
-function lastSavedCard(summary: SavedPracticeSummary | null, failed: boolean) {
-  if (failed) return { value: '—', hint: 'Summary unavailable' };
+function lastSaved(summary: SavedPracticeSummary | null, failed: boolean) {
+  if (failed) return { value: '—', text: 'Could not load the practice summary.' };
   const last = summary?.availability === 'recorded' ? summary.last : null;
-  if (!last) return { value: '—', hint: 'No session saved' };
+  if (!last) return { value: '—', text: 'No practice yet.' };
   const parsed = new Date(last.recordedAt);
-  const valid = !Number.isNaN(parsed.getTime());
-  const time = valid ? parsed.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
-  const level = last.levelId ? last.levelName : '';
+  const level = last.levelId && last.levelName !== last.gameName ? last.levelName : '';
   return {
-    value: valid ? parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—',
-    hint: [last.gameName, level, time].filter(Boolean).join(' · '),
+    value: Number.isNaN(parsed.getTime())
+      ? '—'
+      : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    text: `Last played ${[last.gameName, level].filter(Boolean).join(', ')}`,
   };
 }
 
@@ -72,53 +73,12 @@ function ProfileSkeleton() {
   return (
     <main className="mx-auto w-full max-w-[1184px] space-y-[34px] px-4 max-sm:space-y-4 pb-[34px] pt-[5px] max-sm:pt-4 lg:px-6" aria-busy>
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
-        <Skeleton className="h-[34px] w-[144px] rounded-[8px]" />
-        <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
-          <Skeleton className="h-[55px] w-[55px] rounded-[13px]" />
-          <Skeleton className="h-[55px] w-[55px] rounded-[13px]" />
-          <Skeleton className="h-[55px] w-[55px] rounded-[13px]" />
-          <Skeleton className="h-[55px] w-[55px] rounded-[13px]" />
-        </div>
+        <Skeleton className="h-[34px] w-[180px] rounded-[8px]" />
+        <Skeleton className="h-[55px] w-full max-w-[480px] rounded-[13px] max-sm:h-10" />
       </div>
-
-      <div className="space-y-[21px]">
-        <div className={`rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}>
-          <div className="flex flex-col gap-[21px] lg:flex-row lg:items-stretch lg:justify-between">
-            <div className="flex flex-col gap-[21px] sm:flex-row sm:items-start">
-              <Skeleton className="mx-auto h-[330px] w-full max-w-none shrink-0 rounded-[13px] sm:mx-0 sm:aspect-[2/3] sm:h-auto sm:w-[220px] sm:max-w-[220px]" />
-              <div className="min-w-0 flex-1 space-y-[13px]">
-                <Skeleton className="h-[34px] w-[200px] rounded-[8px]" />
-                <div className="flex gap-[8px]">
-                  <Skeleton className="h-[24px] w-[72px] rounded-full" />
-                  <Skeleton className="h-[24px] w-[72px] rounded-full" />
-                  <Skeleton className="h-[24px] w-[72px] rounded-full" />
-                </div>
-              </div>
-            </div>
-            <div className="mx-auto grid w-full max-w-[377px] gap-[21px] sm:mx-0 lg:w-[377px] lg:shrink-0">
-              <Skeleton className="h-full min-h-[89px] w-full rounded-[13px]" />
-              <Skeleton className="h-full min-h-[89px] w-full rounded-[13px]" />
-              <Skeleton className="h-full min-h-[89px] w-full rounded-[13px]" />
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-[21px] sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, group) => (
-            <div
-              key={group}
-              className={`min-w-0 space-y-[8px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW}`}
-            >
-              <Skeleton className="h-[13px] w-[89px]" />
-              {Array.from({ length: 4 }).map((__, i) => (
-                <div key={i} className="flex items-center justify-between gap-[13px] py-[8px]">
-                  <Skeleton className="h-[13px] w-[72px]" />
-                  <Skeleton className="h-[13px] w-[89px]" />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
+      <div className="grid gap-[21px] max-sm:gap-3 lg:grid-cols-[3fr_2fr]">
+        <Skeleton className="h-[230px] w-full rounded-[13px]" />
+        <Skeleton className="h-[230px] w-full rounded-[13px]" />
       </div>
     </main>
   );
@@ -204,13 +164,8 @@ function DoctorPatientProfile() {
 
   const prescribedCount = patient?.prescribedModuleIds.length ?? 0;
   const saved = practiceLoading
-    ? { value: '…', hint: 'Loading practice summary' }
-    : lastSavedCard(practice, practiceFailed);
-
-  const assignedLevelCount = useMemo(() => {
-    if (!patient) return 0;
-    return Object.values(patient.prescribedLevels || {}).reduce((sum, levels) => sum + levels.length, 0);
-  }, [patient]);
+    ? { value: '…', text: 'Loading the last practice…' }
+    : lastSaved(practice, practiceFailed);
 
   async function onResendInvitation() {
     if (!patient) return;
@@ -226,16 +181,15 @@ function DoctorPatientProfile() {
         expiresAt: result.expiresAt,
       });
       if (result.emailSent) {
-        toast.success(
-          `Invitation resent to ${patient.email} (expires ${new Date(result.expiresAt).toLocaleString('en-GB')}).`,
-        );
+        toast.success(`Invitation sent to ${patient.email}.`);
       } else {
-        toast.error('Invitation was renewed, but the email could not be sent. Try again shortly.');
+        toast.error('The email could not be sent. Please try again later.');
       }
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Could not resend invitation';
-      setError(msg);
       toast.error(msg);
+      // They may have joined in the meantime.
+      void patientLoad.reload();
     } finally {
       setResendBusy(false);
     }
@@ -366,12 +320,12 @@ function DoctorPatientProfile() {
             error={error}
             identityProfile={identityProfile}
             identityLoading={identityLoading}
+            onRetryIdentity={() => void identityLoad.reload()}
             practiceLoading={practiceLoading}
             practice={practice}
             practiceFailed={practiceFailed}
             saved={saved}
             prescribedCount={prescribedCount}
-            assignedLevelCount={assignedLevelCount}
             inviteBanner={inviteBanner}
             resendBusy={resendBusy}
             openWorkspace={openWorkspace}
@@ -395,12 +349,12 @@ function PatientWorkspace({
   error,
   identityProfile,
   identityLoading,
+  onRetryIdentity,
   practiceLoading,
   practice,
   practiceFailed,
   saved,
   prescribedCount,
-  assignedLevelCount,
   inviteBanner,
   resendBusy,
   openWorkspace,
@@ -417,12 +371,12 @@ function PatientWorkspace({
   error: string;
   identityProfile: PatientIdentityProfile | null;
   identityLoading: boolean;
+  onRetryIdentity: () => void;
   practiceLoading: boolean;
   practice: SavedPracticeSummary | null;
   practiceFailed: boolean;
-  saved: { value: string; hint: string };
+  saved: { value: string; text: string };
   prescribedCount: number;
-  assignedLevelCount: number;
   inviteBanner: { status: 'sent' | 'failed'; expiresAt: string | null } | null;
   resendBusy: boolean;
   openWorkspace: (pane: WorkspacePane) => void;
@@ -452,6 +406,10 @@ function PatientWorkspace({
             icon: UserIcon,
             title: 'Overview',
           },
+          // Only while it can still be sent, and then first: nothing else happens before they join.
+          ...(patient.accountActivated
+            ? []
+            : [{ id: 'invitation' as const, label: 'Invitation', icon: MailIcon, title: 'Invitation' }]),
           {
             id: 'analytics' as const,
             label: 'Analytics',
@@ -475,12 +433,6 @@ function PatientWorkspace({
             label: 'Prescription',
             icon: SlidersIcon,
             title: 'Prescribed modules',
-          },
-          {
-            id: 'invitation' as const,
-            label: 'Invitation',
-            icon: MailIcon,
-            title: 'Resend invitation',
           },
           {
             id: 'devices' as const,
@@ -549,42 +501,17 @@ function PatientWorkspace({
             patientId={patient.id}
             profile={identityProfile}
             profileLoading={identityLoading}
+            onRetry={onRetryIdentity}
             fallbackName={patient.name}
+            lastPlayed={saved.text}
             stats={[
+              { label: 'Last practice', value: saved.value, onClick: () => openWorkspace('sessions') },
               {
-                label: 'Saved sessions',
-                value: practiceLoading
-                  ? '…'
-                  : practiceFailed
-                    ? '—'
-                    : String(practice?.sessionCount ?? 0),
-                hint: practiceLoading
-                  ? 'Loading practice summary'
-                  : practiceFailed
-                    ? 'Summary unavailable'
-                    : practice?.availability === 'recorded'
-                      ? 'Saved sessions'
-                      : 'No session saved',
-                index: 0,
+                label: 'Sessions',
+                value: practiceLoading ? '…' : practiceFailed ? '—' : String(practice?.sessionCount ?? 0),
+                onClick: () => openWorkspace('sessions'),
               },
-              {
-                label: 'Last saved',
-                value: saved.value,
-                hint: saved.hint,
-                index: 1,
-              },
-              {
-                label: 'Prescribed',
-                value: String(prescribedCount),
-                hint:
-                  prescribedCount === 1
-                    ? '1 activity'
-                    : `${prescribedCount} activities${
-                        assignedLevelCount ? ` · ${assignedLevelCount} levels` : ''
-                      }`,
-                index: 2,
-                onClick: () => openWorkspace('prescription'),
-              },
+              { label: 'Games in plan', value: String(prescribedCount), onClick: () => openWorkspace('prescription') },
             ]}
           />
         ) : null}
@@ -669,50 +596,7 @@ function PatientWorkspace({
         ) : null}
 
         {workspace === 'invitation' ? (
-          <div className={`space-y-[13px] rounded-[13px] border border-shell-border bg-white p-[21px] ${PAGE_SHADOW} max-sm:p-4 max-sm:shadow-none`}>
-            <div>
-              <h2 className="text-[21px] font-semibold text-shell-text">Invitation</h2>
-              <p className="mt-[8px] text-[13px] leading-[21px] text-shell-muted">
-                Resend only works before the Spark activates their account. They set their own
-                password from the email link.
-              </p>
-            </div>
-            {inviteBanner ? (
-              <div
-                className={`rounded-[13px] border px-[13px] py-[13px] text-[13px] leading-[21px] ${
-                  inviteBanner.status === 'sent'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    : 'border-amber-200 bg-amber-50 text-amber-900'
-                }`}
-              >
-                {inviteBanner.status === 'sent' ? (
-                  <p>
-                    Invitation email sent
-                    {inviteBanner.expiresAt
-                      ? ` · expires ${new Date(inviteBanner.expiresAt).toLocaleString('en-GB')}`
-                      : ''}
-                    .
-                  </p>
-                ) : (
-                  <p>
-                    Invitation email could not be sent
-                    {inviteBanner.expiresAt
-                      ? ` (link expires ${new Date(inviteBanner.expiresAt).toLocaleString('en-GB')})`
-                      : ''}
-                    .
-                  </p>
-                )}
-              </div>
-            ) : null}
-            <button
-              type="button"
-              onClick={onResendInvitation}
-              disabled={resendBusy}
-              className="cursor-pointer rounded-[13px] bg-brand px-[21px] py-[13px] text-[13px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
-              {resendBusy ? 'Resending…' : 'Resend invitation'}
-            </button>
-          </div>
+          <DoctorPatientInvitation patient={patient} sent={inviteBanner} busy={resendBusy} onSend={onResendInvitation} />
         ) : null}
 
         {workspace === 'devices' ? (

@@ -9,6 +9,8 @@ export interface GameTotals {
   sessions: number;
   patients: number;
   prescribedTo: number;
+  /** Of those with the game in their plan now, how many played it. `patients` also counts the others. */
+  prescribedPlayed: number;
 }
 
 export interface PracticeTimes {

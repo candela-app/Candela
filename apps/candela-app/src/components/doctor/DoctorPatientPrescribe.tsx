@@ -3,7 +3,6 @@
 import { MODULE_CARDS } from '@/lib/shell';
 import { useAuth } from '@/lib/auth-context';
 import { CatalogCue } from '@/components/shared/CatalogCue';
-import { ChevronUpIcon } from '@/components/icons/VectorIcons';
 import {
   CATALOG_TO_UI_MODULE,
   DEFAULT_GAMES_PER_DAY,
@@ -13,10 +12,13 @@ import {
   MAX_GAMES_PER_DAY,
   MODULE_LEVELS,
   canonicalizeDirectionSenseLevels,
+  groupByGameFamily,
   type PatientSummary,
   type TherapyModuleId,
 } from '@candela/shared';
+import { Check, ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { moduleName } from './DoctorPatientAssignments';
 
 type Props = {
   patient: PatientSummary;
@@ -25,241 +27,252 @@ type Props = {
   onSetGamesPerDay: (gamesPerDay: number) => void;
 };
 
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand';
+const CARD = 'overflow-hidden rounded-[13px] border border-shell-border bg-white';
+const ADD_BUTTON = `inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-border bg-brand-soft px-3.5 text-[13px] font-semibold text-brand hover:border-brand ${FOCUS}`;
+
 function moduleCount(families: { moduleIds: string[] }[]) {
   return families.reduce((sum, family) => sum + family.moduleIds.length, 0);
 }
 
+function chosenLevels(patient: PatientSummary, moduleId: TherapyModuleId): string[] {
+  const saved = patient.prescribedLevels?.[moduleId] || [];
+  return moduleId === 'direction_sense' ? canonicalizeDirectionSenseLevels(saved) : saved;
+}
+
+/** The games in the plan come first. Adding is a step of its own below 1024 px, and a second column above it. */
 export function DoctorPatientPrescribe({ patient, onToggleModule, onToggleLevel, onSetGamesPerDay }: Props) {
   const turnedOff = new Set(useAuth().session?.disabledModuleIds ?? []);
-  const [catalog, setCatalog] = useState<'normal' | 'pediatric'>('normal');
-  const [openFamilyId, setOpenFamilyId] = useState<string | null>(null);
-  const [openModuleId, setOpenModuleId] = useState<TherapyModuleId | null>(null);
-  const families = catalog === 'normal' ? GAME_FAMILIES : PEDIATRIC_GAME_FAMILIES;
-
-  function selectCatalog(next: 'normal' | 'pediatric') {
-    setCatalog(next);
-    setOpenFamilyId(null);
-    setOpenModuleId(null);
-  }
+  const [adding, setAdding] = useState(false);
+  const count = patient.prescribedModuleIds.length;
 
   return (
-    <div>
-      <label className="mb-[21px] flex flex-wrap items-center justify-between gap-[13px] rounded-[13px] border border-shell-border bg-shell-subtle px-[13px] py-[13px] max-sm:bg-white">
-        <span className="min-w-0">
-          <span className="block text-[13px] font-semibold text-shell-text">Games a day</span>
-          <span className="block text-pretty text-[13px] leading-[21px] text-shell-muted">
-            How many games the Spark’s home page suggests each day. They can still play any game in the plan.
-          </span>
-        </span>
-        <select
-          value={patient.gamesPerDay ?? DEFAULT_GAMES_PER_DAY}
-          onChange={(event) => onSetGamesPerDay(Number(event.target.value))}
-          className="rounded-[10px] border border-shell-strong bg-white px-[13px] py-[8px] text-[13px] font-semibold text-shell-text"
-        >
-          {Array.from({ length: MAX_GAMES_PER_DAY }, (_, index) => index + 1).map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="mb-[13px] text-[13px] font-semibold text-shell-muted">Prescribed modules</p>
-      <p className="mb-[13px] text-[13px] leading-[21px] text-shell-muted">
-        Assign activities here. Open Analytics for session performance.
-      </p>
-      <div className="mx-auto mb-[21px] flex w-full max-w-[576px] rounded-[13px] bg-gray-200 p-[8px] max-sm:p-1">
-        <button
-          type="button"
-          onClick={() => selectCatalog('normal')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold max-sm:gap-1.5 max-sm:py-2.5 ${
-            catalog === 'normal' ? 'bg-white text-brand shadow-sm' : 'text-gray-500'
-          }`}
-        >
-          <CatalogCue label="Standard games" count={moduleCount(GAME_FAMILIES)} />
-        </button>
-        <button
-          type="button"
-          onClick={() => selectCatalog('pediatric')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-[8px] rounded-[8px] py-[13px] text-[13px] font-semibold max-sm:gap-1.5 max-sm:py-2.5 ${
-            catalog === 'pediatric' ? 'bg-white text-brand shadow-sm' : 'text-gray-500'
-          }`}
-        >
-          <CatalogCue label="Pediatric games" count={moduleCount(PEDIATRIC_GAME_FAMILIES)} />
-        </button>
-      </div>
-      {families.length === 0 ? (
-        <p className="text-[13px] text-shell-muted">No pediatric games yet.</p>
-      ) : (
-        <div className="space-y-[13px]">
-          {families.map((family) => {
-            const familyOpen = openFamilyId === family.id;
-            const prescribedInFamily = family.moduleIds.filter((id) =>
-              patient.prescribedModuleIds.includes(id),
-            ).length;
+    <div className="grid items-start gap-[21px] max-sm:gap-4 lg:grid-cols-2">
+      <section aria-labelledby="plan-games" className={`min-w-0 space-y-3 ${adding ? 'max-lg:hidden' : ''}`}>
+        <div className="flex min-h-[40px] items-center justify-between gap-3">
+          <h2 id="plan-games" className="text-[16px] font-semibold text-shell-text">
+            {count === 0 ? 'No games in the plan' : `${count} ${count === 1 ? 'game' : 'games'} in the plan`}
+          </h2>
+          <button type="button" onClick={() => setAdding(true)} className={`${ADD_BUTTON} lg:hidden`}>
+            <Plus aria-hidden className="size-4" />
+            Add games
+          </button>
+        </div>
+        <div className={CARD}>
+          <PlanGames
+            patient={patient}
+            turnedOff={turnedOff}
+            onToggleModule={onToggleModule}
+            onToggleLevel={onToggleLevel}
+          />
+          <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 border-t border-shell-border bg-shell-subtle px-4 py-2">
+            <span className="min-w-0">
+              <span className="block text-[13px] font-semibold leading-5 text-shell-text">Games a day</span>
+              <span className="block text-[12px] leading-4 text-shell-muted">Suggested on the Spark’s home page</span>
+            </span>
+            <select
+              value={patient.gamesPerDay ?? DEFAULT_GAMES_PER_DAY}
+              onChange={(event) => onSetGamesPerDay(Number(event.target.value))}
+              className={`min-h-[40px] cursor-pointer rounded-[10px] border border-shell-strong bg-white px-3 text-[14px] font-semibold text-shell-text ${FOCUS}`}
+            >
+              {Array.from({ length: MAX_GAMES_PER_DAY }, (_, index) => index + 1).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
 
-            return (
-              <div key={family.id} className="overflow-hidden rounded-[13px] border border-shell-border max-sm:bg-white">
+      <section aria-labelledby="add-games" className={`min-w-0 space-y-3 ${adding ? '' : 'max-lg:hidden'}`}>
+        <div className="flex min-h-[40px] items-center justify-between gap-3">
+          <h2 id="add-games" className="text-[16px] font-semibold text-shell-text">
+            Add games
+          </h2>
+          <button type="button" onClick={() => setAdding(false)} className={`${ADD_BUTTON} lg:hidden`}>
+            Done
+          </button>
+        </div>
+        <AddGames patient={patient} turnedOff={turnedOff} onAdd={(moduleId) => onToggleModule(moduleId, true)} />
+        <button type="button" onClick={() => setAdding(false)} className={`${ADD_BUTTON} w-full lg:hidden`}>
+          Done
+        </button>
+      </section>
+    </div>
+  );
+}
+
+/** One row for each game in the plan. A tap opens its levels. */
+function PlanGames({
+  patient,
+  turnedOff,
+  onToggleModule,
+  onToggleLevel,
+}: Pick<Props, 'patient' | 'onToggleModule' | 'onToggleLevel'> & { turnedOff: Set<string> }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const games = groupByGameFamily(patient.prescribedModuleIds.map((moduleId) => ({ moduleId }))).flatMap((family) =>
+    family.items.map((item) => ({ id: item.moduleId as TherapyModuleId, bar: family.bar })),
+  );
+  if (games.length === 0) {
+    return <p className="px-4 py-6 text-center text-[13px] text-shell-muted">Add a game to start this Spark’s practice.</p>;
+  }
+  return (
+    <ul className="divide-y divide-shell-border">
+      {games.map(({ id, bar }) => {
+        const open = openId === id;
+        const unavailable = turnedOff.has(id);
+        const levels = MODULE_LEVELS[id] || [];
+        const chosen = chosenLevels(patient, id);
+        const on = levels.filter((level) => chosen.includes(level.id)).length;
+        const all = on === levels.length;
+        return (
+          <li key={id}>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? null : id)}
+              className={`flex min-h-[58px] w-full cursor-pointer items-center gap-3 px-4 py-2 text-left hover:bg-shell-subtle ${FOCUS} focus-visible:-outline-offset-2`}
+            >
+              <span aria-hidden className="h-7 w-1 shrink-0 rounded-full" style={{ backgroundColor: bar ?? undefined }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold leading-5 text-shell-text">{moduleName(id)}</span>
+                {unavailable ? (
+                  <span className="block text-[12px] font-medium leading-4 text-amber-800">Not available now</span>
+                ) : levels.length > 0 ? (
+                  <span className={`block text-[12px] leading-4 ${on === 0 ? 'font-medium text-amber-800' : 'text-shell-muted'}`}>
+                    {on === 0
+                      ? 'No levels chosen'
+                      : levels.length === 1
+                        ? '1 level'
+                        : all
+                          ? `All ${levels.length} levels`
+                          : `${on} of ${levels.length} levels`}
+                  </span>
+                ) : null}
+              </span>
+              <ChevronDown
+                aria-hidden
+                className={`size-[18px] shrink-0 text-shell-muted transition-transform ${open ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {open ? (
+              <div className="px-4 pb-3 pl-8">
+                {unavailable ? (
+                  <p className="pb-2 text-[13px] leading-5 text-amber-800">
+                    Kandela has turned this game off for now, so Sparks cannot see it. It comes back for this Spark when the
+                    game is on again.
+                  </p>
+                ) : null}
+                {levels.map((level) => (
+                  <label
+                    key={level.id}
+                    className={`flex min-h-[40px] items-center gap-3 text-[13px] font-medium text-shell-text ${
+                      unavailable ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(level.id)}
+                      disabled={unavailable}
+                      onChange={(event) => onToggleLevel(id, level.id, event.target.checked)}
+                      className="size-[18px] shrink-0 rounded border-shell-strong accent-brand"
+                    />
+                    {level.name}
+                  </label>
+                ))}
                 <button
                   type="button"
-                  onClick={() => {
-                    setOpenFamilyId((current) => (current === family.id ? null : family.id));
-                    setOpenModuleId(null);
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between gap-[13px] px-[13px] py-[13px] text-left hover:bg-shell-subtle"
+                  onClick={() => onToggleModule(id, false)}
+                  aria-label={`Remove ${moduleName(id)} from the plan`}
+                  className={`mt-1 min-h-[40px] cursor-pointer text-[13px] font-semibold text-red-700 hover:underline ${FOCUS}`}
                 >
-                  <span>
-                    <span className="block text-[13px] font-semibold text-shell-text">{family.title}</span>
-                    <span className="mt-[8px] block text-[13px] text-shell-muted">{family.body}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-[8px]">
-                    <span
-                      className="rounded-full px-[8px] py-[8px] text-[13px] font-semibold"
-                      style={{ color: family.accent, backgroundColor: `${family.accent}14` }}
-                    >
-                      {prescribedInFamily}/{family.moduleIds.length}
-                    </span>
-                    <ChevronUpIcon
-                      className={`h-4 w-4 text-gray-400 transition-transform ${familyOpen ? '' : 'rotate-180'}`}
-                    />
-                  </span>
+                  Remove from the plan
                 </button>
-
-                {familyOpen ? (
-                  <div className="space-y-[13px] border-t border-shell-border bg-gray-50/60 px-[13px] pb-[13px] pt-[13px] max-sm:p-0">
-                    <div className="grid grid-cols-1 items-start gap-[13px] max-sm:gap-0 max-sm:divide-y max-sm:divide-shell-border sm:grid-cols-2">
-                      {family.moduleIds.map((moduleId) => {
-                        const mod = GAME_CATALOG[moduleId];
-                        const card = MODULE_CARDS.find(
-                          (item) => item.uiId === CATALOG_TO_UI_MODULE[moduleId],
-                        );
-                        const on = patient.prescribedModuleIds.includes(mod.id);
-                        const unavailable = turnedOff.has(mod.id);
-                        const moduleOpen = openModuleId === mod.id;
-                        const levels = MODULE_LEVELS[mod.id] || [];
-                        const selectedLevels =
-                          mod.id === 'direction_sense'
-                            ? canonicalizeDirectionSenseLevels(
-                                patient.prescribedLevels?.[mod.id] || [],
-                              )
-                            : patient.prescribedLevels?.[mod.id] || [];
-
-                        return (
-                          <div
-                            key={mod.id}
-                            className={`relative overflow-hidden rounded-[13px] border bg-white max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:ring-0 ${
-                              moduleOpen
-                                ? 'border-brand ring-2 ring-brand-border'
-                                : 'border-shell-border'
-                            }`}
-                          >
-                            <div
-                              className="absolute left-0 right-0 top-0 h-1.5"
-                              style={{ backgroundColor: card?.bar || family.bar }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenModuleId((current) => (current === mod.id ? null : mod.id))
-                              }
-                              className="w-full cursor-pointer p-[13px] text-left hover:bg-shell-subtle"
-                            >
-                              <div className="flex items-start justify-between gap-[8px] pt-[8px]">
-                                <div>
-                                  <span className="block text-[13px] font-semibold text-shell-text">
-                                    {card?.title || mod.name}
-                                  </span>
-                                  <span className="mt-[8px] block text-[13px] leading-relaxed text-shell-muted">
-                                    {card?.body || mod.description}
-                                  </span>
-                                </div>
-                                <span className="flex shrink-0 items-center gap-[8px]">
-                                  {unavailable ? (
-                                    <span className="rounded-full bg-amber-50 px-[8px] py-[8px] text-[13px] font-semibold text-amber-700">
-                                      Not available
-                                    </span>
-                                  ) : on ? (
-                                    <span className="rounded-full bg-emerald-50 px-[8px] py-[8px] text-[13px] font-semibold text-emerald-700">
-                                      On
-                                    </span>
-                                  ) : (
-                                    <span className="rounded-full bg-shell-hover px-[8px] py-[8px] text-[13px] font-semibold text-shell-muted">
-                                      Off
-                                    </span>
-                                  )}
-                                  <ChevronUpIcon
-                                    className={`h-4 w-4 text-gray-400 transition-transform ${moduleOpen ? '' : 'rotate-180'}`}
-                                  />
-                                </span>
-                              </div>
-                            </button>
-
-                            {moduleOpen ? (
-                              <div className="border-t border-shell-border px-[13px] pb-[13px]">
-                                {unavailable ? (
-                                  <p className="pt-[13px] text-[13px] leading-[21px] text-amber-700">
-                                    Kandela has turned this game off for now, so Sparks cannot see it.
-                                    {on ? ' It comes back for this Spark when the game is on again.' : ''}
-                                  </p>
-                                ) : null}
-                                <div className="flex items-center justify-end pt-[13px]">
-                                  <label className="flex cursor-pointer items-center gap-[8px]">
-                                    <input
-                                      type="checkbox"
-                                      checked={on}
-                                      disabled={unavailable && !on}
-                                      onChange={(e) => onToggleModule(mod.id, e.target.checked)}
-                                      className="h-4 w-4 rounded border-shell-strong text-brand focus:ring-brand/25"
-                                    />
-                                    <span className="text-[13px] font-semibold text-shell-muted">Prescribe</span>
-                                  </label>
-                                </div>
-                                {levels.length > 0 ? (
-                                  <div className="mt-[13px] grid grid-cols-1 gap-[8px] max-sm:mt-1 max-sm:gap-0">
-                                    {levels.map((level) => {
-                                      const levelOn = selectedLevels.includes(level.id);
-                                      return (
-                                        <label
-                                          key={level.id}
-                                          className={`flex items-center gap-[8px] rounded-[8px] border px-[13px] py-[13px] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-2 ${
-                                            on && !unavailable
-                                              ? 'cursor-pointer border-shell-border bg-shell-subtle'
-                                              : 'cursor-not-allowed border-shell-border bg-shell-subtle opacity-50'
-                                          }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            checked={on && levelOn}
-                                            disabled={!on || unavailable}
-                                            onChange={(e) =>
-                                              onToggleLevel(mod.id, level.id, e.target.checked)
-                                            }
-                                            className="h-3.5 w-3.5 rounded border-shell-strong text-brand focus:ring-brand/25"
-                                          />
-                                          <span className="text-[13px] font-medium text-shell-muted">
-                                            {level.name}
-                                          </span>
-                                        </label>
-                                      );
-                                    })}
-                                  </div>
-                                ) : (
-                                  <p className="mt-[13px] text-[13px] text-shell-muted">
-                                    Turn prescribe on to assign this module. There are no extra levels.
-                                  </p>
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
               </div>
-            );
-          })}
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Every game by family. One in the plan keeps its place here, so nothing moves under the finger. */
+function AddGames({
+  patient,
+  turnedOff,
+  onAdd,
+}: {
+  patient: PatientSummary;
+  turnedOff: Set<string>;
+  onAdd: (moduleId: TherapyModuleId) => void;
+}) {
+  const [catalog, setCatalog] = useState<'normal' | 'pediatric'>('normal');
+  const families = catalog === 'normal' ? GAME_FAMILIES : PEDIATRIC_GAME_FAMILIES;
+  return (
+    <>
+      <div role="group" aria-label="Kind of games" className="flex rounded-[13px] bg-gray-200 p-1">
+        {(
+          [
+            ['normal', 'Standard games', GAME_FAMILIES],
+            ['pediatric', 'Pediatric games', PEDIATRIC_GAME_FAMILIES],
+          ] as const
+        ).map(([value, label, list]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={catalog === value}
+            onClick={() => setCatalog(value)}
+            className={`flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-semibold ${FOCUS} ${
+              catalog === value ? 'bg-white text-brand shadow-sm' : 'text-gray-600'
+            }`}
+          >
+            <CatalogCue label={label} count={moduleCount(list)} />
+          </button>
+        ))}
+      </div>
+      {families.length === 0 ? <p className="text-[13px] text-shell-muted">No pediatric games yet.</p> : null}
+      {families.map((family) => (
+        <div key={family.id} className={CARD}>
+          <h3 className="flex items-center gap-2 border-b border-shell-border bg-shell-subtle px-4 py-2 text-[12px] font-semibold leading-4 text-shell-muted">
+            <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: family.bar }} />
+            {family.title}
+          </h3>
+          <ul className="divide-y divide-shell-border">
+            {family.moduleIds.map((moduleId) => {
+              const card = MODULE_CARDS.find((item) => item.uiId === CATALOG_TO_UI_MODULE[moduleId]);
+              return (
+                <li key={moduleId} className="flex min-h-[58px] items-center gap-3 px-4 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold leading-5 text-shell-text">{moduleName(moduleId)}</span>
+                    <span className="block text-pretty text-[12px] leading-4 text-shell-muted">
+                      {card?.body || GAME_CATALOG[moduleId].description}
+                    </span>
+                  </span>
+                  {patient.prescribedModuleIds.includes(moduleId) ? (
+                    <span className="inline-flex min-h-[40px] shrink-0 items-center gap-1 text-[13px] font-semibold text-emerald-700">
+                      <Check aria-hidden className="size-4" />
+                      In plan
+                    </span>
+                  ) : turnedOff.has(moduleId) ? (
+                    <span className="shrink-0 text-[12px] font-medium text-amber-800">Not available</span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`Add ${moduleName(moduleId)}`}
+                      onClick={() => onAdd(moduleId)}
+                      className={ADD_BUTTON}
+                    >
+                      Add
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      )}
-    </div>
+      ))}
+    </>
   );
 }

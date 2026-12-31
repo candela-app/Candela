@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   REVIEW_REASONS,
   assignmentLevelName,
+  daysWithoutPractice,
   resolvedTimeZone,
   reviewReason,
   sortByName,
@@ -42,7 +44,11 @@ export function Caseload({ children }: { children: (data: DoctorCaseload, reload
   return <Loaded<DoctorCaseload> path={path}>{children}</Loaded>;
 }
 
-export function PatientName({ name, detail }: { name: string; detail: string }) {
+/** A round button with only an icon, as for the search on a phone. */
+export const ICON_BUTTON =
+  'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--doc-border)] bg-white text-[var(--doc-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--doc-primary)]';
+
+export function PatientName({ name, detail }: { name: string; detail?: string }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span
@@ -53,9 +59,19 @@ export function PatientName({ name, detail }: { name: string; detail: string }) 
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[14px] font-semibold">{name}</span>
-        <span className="block truncate text-[12px] text-[var(--doc-muted)]">{detail}</span>
+        {detail ? <span className="block truncate text-[12px] text-[var(--doc-muted)]">{detail}</span> : null}
       </span>
     </span>
+  );
+}
+
+/** The patients whose name or email has the words, by name. No words: everyone. */
+export function searchPatients(patients: CaseloadPatient[], query: string): CaseloadPatient[] {
+  const text = query.trim().toLowerCase();
+  return sortByName(
+    text
+      ? patients.filter(({ name, email }) => name.toLowerCase().includes(text) || email.toLowerCase().includes(text))
+      : patients,
   );
 }
 
@@ -73,12 +89,7 @@ export function SearchedPatients({
   children: (shown: CaseloadPatient[]) => ReactNode;
 }) {
   const [query, setQuery] = useState('');
-  const text = query.trim().toLowerCase();
-  const shown = sortByName(
-    text
-      ? patients.filter(({ name, email }) => name.toLowerCase().includes(text) || email.toLowerCase().includes(text))
-      : patients,
-  );
+  const shown = searchPatients(patients, query);
   if (patients.length === 0) return <EmptyCard>{empty}</EmptyCard>;
   return (
     <>
@@ -127,18 +138,42 @@ function reviewDetail({ patient, reason }: ReviewItem): string {
   return `${gameAndLevel(drop.gameId, drop.levelId)}: ${drop.now}%, was ${drop.before}%`;
 }
 
-const REVIEW_VIEW: Record<ReviewReason, PatientView | undefined> = {
+/** The reason and its detail in one line, for a phone. */
+function shortReview({ patient, reason }: ReviewItem): string {
+  if (reason === 'no_games') return 'Waiting for games';
+  if (reason === 'not_started') return `Never played, added on ${shortDate(patient.createdAt)}`;
+  if (reason === 'stopped') return `Stopped, ${Math.floor(daysWithoutPractice(patient, new Date()))} days without practice`;
+  if (reason === 'slowing') return `Slowing down: ${patient.sessionsLast7Days} this week, ${patient.sessionsPrevious7Days} before`;
+  const drop = patient.accuracyDrop!;
+  return `Accuracy is lower: ${drop.now}%, was ${drop.before}%`;
+}
+
+/** Where the doctor can do something about it. */
+export const REVIEW_VIEW: Record<ReviewReason, PatientView> = {
   no_games: 'prescription',
   accuracy: 'analytics',
   slowing: 'sessions',
   stopped: 'sessions',
-  not_started: undefined,
+  not_started: 'prescription',
 };
 
-export function ReviewList({ items }: { items: ReviewItem[] }) {
+export function ReviewList({ items, short = false }: { items: ReviewItem[]; short?: boolean }) {
   return (
     <ul className="divide-y divide-[var(--doc-border)]">
       {items.map((item) => {
+        if (short) {
+          return (
+            <li key={item.patient.id}>
+              <Link
+                href={patientPath(item.patient.id, REVIEW_VIEW[item.reason])}
+                className={`${styles.rowLink} flex min-h-[58px] items-center justify-between gap-2`}
+              >
+                <PatientName name={item.patient.name} detail={shortReview(item)} />
+                <ChevronRight aria-hidden className="size-[18px] shrink-0 text-[var(--doc-muted)]" />
+              </Link>
+            </li>
+          );
+        }
         const reason = REVIEW_REASONS.find(({ value }) => value === item.reason)!;
         return (
           <li key={item.patient.id} {...letterRow(item.patient.name)}>

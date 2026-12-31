@@ -33,12 +33,15 @@ export async function comparedWeeks(
 /** Every game. Practice covers the last 30 days; `prescribedTo` is the plans in use now. */
 export async function gameTotals(db: DataSource, group: PatientGroup): Promise<GameTotals[]> {
   const [played, prescribed]: [
-    Array<{ game_id: string; sessions: number; patients: number }>,
+    Array<{ game_id: string; sessions: number; patients: number; prescribed_played: number }>,
     Array<{ module_id: string; patients: number }>,
   ] = await Promise.all([
     db.query(
-      `SELECT game_id, COUNT(*)::int AS sessions, COUNT(DISTINCT patient_id)::int AS patients
-       FROM game_sessions WHERE recorded_at > now() - interval '30 days' AND ${inGroup('patient_id')} GROUP BY game_id`,
+      `SELECT s.game_id, COUNT(*)::int AS sessions, COUNT(DISTINCT s.patient_id)::int AS patients,
+         COUNT(DISTINCT s.patient_id) FILTER (WHERE EXISTS (
+           SELECT 1 FROM prescriptions rx WHERE rx.patient_id = s.patient_id AND rx.module_id = s.game_id
+         ))::int AS prescribed_played
+       FROM game_sessions s WHERE s.recorded_at > now() - interval '30 days' AND ${inGroup('s.patient_id')} GROUP BY s.game_id`,
       [group],
     ),
     db.query(
@@ -54,6 +57,7 @@ export async function gameTotals(db: DataSource, group: PatientGroup): Promise<G
       sessions: practice?.sessions ?? 0,
       patients: practice?.patients ?? 0,
       prescribedTo: prescribed.find((row) => row.module_id === gameId)?.patients ?? 0,
+      prescribedPlayed: practice?.prescribed_played ?? 0,
     };
   });
 }
