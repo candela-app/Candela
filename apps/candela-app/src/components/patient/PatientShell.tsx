@@ -90,7 +90,7 @@ export function PatientShell({
               label: 'Practice',
               items: [
                 item('home', 'Home', LayoutDashboard),
-                item('plan', 'My plan', ClipboardList),
+                item('plan', 'Your plan', ClipboardList),
                 item('games', 'All games', Gamepad2),
                 item('calendar', 'Calendar', CalendarDays),
               ],
@@ -125,7 +125,7 @@ export function PatientShell({
           ]}
           phoneTabs={[
             { id: 'home', label: 'Home' },
-            { id: 'plan', label: 'My plan' },
+            { id: 'plan', label: 'Your plan' },
             { id: 'analytics', label: 'Progress' },
           ]}
           onSignOut={onSignOut}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Play } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   NO_ACTIVITIES_ASSIGNED_LABEL,
@@ -167,6 +168,30 @@ function ActivityCard({
   );
 }
 
+/** One level of a Spark's own plan, as a row. */
+function LevelRow({ activity, timeZone }: { activity: PatientActivity; timeZone: string }) {
+  const { sessionCount, lastRecordedAt } = activity;
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-t border-shell-border py-2.5 text-[13px]">
+      <p className="font-medium text-shell-text">{activity.levelName}</p>
+      <p className="shrink-0 text-right tabular-nums text-shell-muted">
+        {sessionCount === 0
+          ? 'Not played yet'
+          : `Played ${sessionCount === 1 ? 'once' : `${sessionCount} times`}${
+              lastRecordedAt
+                ? ` · ${new Date(lastRecordedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone })}`
+                : ''
+            }`}
+      </p>
+    </div>
+  );
+}
+
+function levelsPlayed(items: readonly PatientActivity[]): string {
+  const played = items.filter((item) => item.sessionCount > 0).length;
+  return `${played} of ${items.length} ${items.length === 1 ? 'level' : 'levels'} played`;
+}
+
 function familyKey(group: FamilyGroup<unknown>): string {
   return group.familyId ?? 'other';
 }
@@ -179,6 +204,8 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   emptyLabel,
   showAllFamilies = true,
   compactFamilyFilters = false,
+  summary,
+  playModule,
 }: {
   groups: FamilyGroup<T>[];
   filter: FamilyFilter;
@@ -187,6 +214,10 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   emptyLabel?: string | null;
   showAllFamilies?: boolean;
   compactFamilyFilters?: boolean;
+  /** The line under a family's name. Without it, the number of levels. */
+  summary?: (items: readonly T[]) => string;
+  /** What starts a game, for games that can be played from here. */
+  playModule?: (moduleId: string) => (() => void) | undefined;
 }) {
   const visible = filterFamilyGroups(groups, filter);
   const visibleKey = visible.map(familyKey).join('|');
@@ -205,11 +236,11 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
   }
 
   return (
-    <div className="space-y-[21px]">
+    <div className="space-y-[21px] max-sm:space-y-3">
       <div
         aria-label="Filter activities by family"
         className={compactFamilyFilters
-          ? 'flex flex-nowrap gap-[8px] overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible'
+          ? `${filter === 'all' ? 'max-sm:hidden' : ''} flex flex-nowrap gap-[8px] overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible`
           : 'flex flex-wrap gap-[8px]'}
       >
         {showAllFamilies ? (
@@ -244,12 +275,6 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
           );
         })}
       </div>
-      {compactFamilyFilters ? (
-        <p className="text-[11px] text-shell-muted sm:hidden">
-          Swipe to browse families. Tap the selected family again to show all activities.
-        </p>
-      ) : null}
-
       {visible.length === 0 ? <p className="text-[13px] text-shell-muted">No activities in this family.</p> : null}
 
       {visible.map((group) => {
@@ -275,10 +300,10 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold text-shell-text">{group.title}</span>
                   {group.body ? (
-                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-shell-muted">{group.body}</span>
+                    <span className="mt-[4px] block text-[13px] leading-[21px] font-normal text-shell-muted max-sm:hidden">{group.body}</span>
                   ) : null}
                   <span className="mt-[4px] block text-[13px] font-semibold tabular-nums text-shell-muted">
-                    {group.items.length} {group.items.length === 1 ? 'level' : 'levels'}
+                    {summary?.(group.items) ?? `${group.items.length} ${group.items.length === 1 ? 'level' : 'levels'}`}
                   </span>
                 </span>
                 <ChevronDownIcon className={`${CHEVRON} ${open ? 'rotate-180' : 'rotate-0'}`} />
@@ -286,12 +311,29 @@ function FamilyBoard<T extends { moduleId: string; moduleName: string }>({
             </h3>
             {open ? (
               <div id={panelId} className="space-y-[21px] border-t border-shell-border p-[13px]">
-                {modules.map((module) => (
-                  <div key={module.moduleId} className="space-y-[8px]">
-                    <p className="text-[13px] font-semibold text-shell-muted">{module.moduleName}</p>
-                    <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">{module.items.map(renderItem)}</div>
-                  </div>
-                ))}
+                {modules.map((module) => {
+                  const play = playModule?.(module.moduleId);
+                  return (
+                    <div key={module.moduleId} className={playModule ? '' : 'space-y-[8px]'}>
+                      <div className={`flex items-center justify-between gap-3 ${playModule ? 'pb-1' : ''}`}>
+                        <p className={`font-semibold ${playModule ? 'text-[15px] text-shell-text' : 'text-[13px] text-shell-muted'}`}>
+                          {module.moduleName}
+                        </p>
+                        {play ? (
+                          <button
+                            type="button"
+                            onClick={play}
+                            aria-label={`Play ${module.moduleName}`}
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold text-brand hover:bg-shell-hover"
+                          >
+                            <Play aria-hidden className="size-3.5" fill="currentColor" /> Play
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className={playModule ? '' : 'grid grid-cols-1 gap-[8px] sm:grid-cols-2'}>{module.items.map(renderItem)}</div>
+                    </div>
+                  );
+                })}
               </div>
             ) : null}
           </section>
@@ -359,9 +401,11 @@ function NoteFamilyBoard<T extends { moduleId: string }>({
 export function PrescriptionPractice({
   audience,
   patientId,
+  playModule,
 }: {
   audience: 'patient' | 'doctor';
   patientId?: string;
+  playModule?: (moduleId: string) => (() => void) | undefined;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -528,10 +572,14 @@ export function PrescriptionPractice({
   if (patientPractice && patientActivities.length === 0 && patientModulesWithoutLevels.length === 0) return null;
 
   return (
-    <section className={`${CARD} space-y-[13px]`}>
+    <section
+      className={`${CARD} space-y-[13px] ${
+        audience === 'patient' ? 'max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0' : ''
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-[13px]">
-        <h2 className="text-[21px] font-semibold text-shell-text">
-          {audience === 'patient' ? 'Your activities' : 'Activities history'}
+        <h2 className={`text-[21px] font-semibold text-shell-text ${audience === 'patient' ? 'max-sm:sr-only' : ''}`}>
+          {audience === 'patient' ? 'Your levels' : 'Activities history'}
         </h2>
         {audience === 'doctor' ? <div className="flex flex-wrap gap-[8px]">
           {(
@@ -595,7 +643,7 @@ export function PrescriptionPractice({
           ) : null}
           {modulesWithoutLevelsGroups.length > 0 ? (
             <NoteFamilyBoard
-              title="Modules without specific levels"
+              title="Games without set levels"
               items={patientModulesWithoutLevels}
               renderItem={(module) => (
                 <p key={module.moduleId} className="text-[13px] leading-[21px] text-shell-muted">
@@ -616,13 +664,10 @@ export function PrescriptionPractice({
                 : null
             }
             renderItem={(activity) => (
-              <ActivityCard
-                key={`${activity.moduleId}-${activity.levelId}`}
-                activity={activity}
-                timeZone={timeZone}
-                showPerformance={false}
-              />
+              <LevelRow key={`${activity.moduleId}-${activity.levelId}`} activity={activity} timeZone={timeZone} />
             )}
+            summary={levelsPlayed}
+            playModule={playModule}
           />
           {patientPeriod?.truncated ? (
             <p className="text-[13px] leading-[21px] text-shell-muted">{TRUNCATED_HISTORY_NOTE}</p>

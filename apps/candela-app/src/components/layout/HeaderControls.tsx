@@ -387,5 +387,5 @@ export function AccountAvatarControl({
 /** Stands where the menu button is on wider screens. On phones the menu is in the bar at the bottom. */
 export function PhoneLogo() {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={logoSrc} alt="Kandela" className="pointer-events-auto h-[26px] w-auto sm:hidden" />;
+  return <img src={logoSrc} alt="Kandela" className="pointer-events-auto h-[36px] w-auto sm:hidden" />;
 }

@@ -683,7 +683,7 @@ function MainContent() {
 
   const updateQueryParams = (params: Record<string, string | null>) => {
     const newParams = new URLSearchParams(searchParams.toString());
-    for (const key of ['progress', 'day']) {
+    for (const key of ['progress', 'day', 'open']) {
       if (!Object.prototype.hasOwnProperty.call(params, key)) newParams.delete(key);
     }
     Object.entries(params).forEach(([key, value]) => {
@@ -715,6 +715,31 @@ function MainContent() {
       from: null,
       to: null,
     });
+  };
+
+  /** The calendar on the phone Home is a step in the history, so the phone's back button closes it. No page loads. */
+  const calendarPushed = React.useRef(false);
+  // Only the first tap of a double tap on close counts. The second would go back past Home while the card is still
+  // closing, or land on the Calendar button, which is in the same place, and open it again.
+  const calendarClosedAt = React.useRef(-Infinity);
+  const justClosedCalendar = () => performance.now() - calendarClosedAt.current < 700;
+  const expandCalendar = () => {
+    if (justClosedCalendar()) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('open', 'calendar');
+    calendarPushed.current = true;
+    window.history.pushState(null, '', `/dashboard?${params}`);
+  };
+  const closeCalendar = () => {
+    if (justClosedCalendar() || new URLSearchParams(window.location.search).get('open') !== 'calendar') return;
+    calendarClosedAt.current = performance.now();
+    if (calendarPushed.current) {
+      window.history.back();
+      return;
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('open');
+    window.history.replaceState(null, '', params.size > 0 ? `/dashboard?${params}` : '/dashboard');
   };
 
   const handleBackToModules = () => {
@@ -1124,6 +1149,10 @@ function MainContent() {
                 planSize={planGames.length}
                 onOpenGame={handleSelectModule}
                 onOpen={openPage}
+                calendarOpen={searchParams.get('open') === 'calendar'}
+                onExpandCalendar={expandCalendar}
+                onCloseCalendar={closeCalendar}
+                onOpenDay={(day) => openPage('history', day)}
               />
             )}
 
