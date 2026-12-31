@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth-context';
 import { loadEarly } from '@/lib/use-load';
 import { MenuScroller } from './MenuScroller';
 import { initials } from './admin-types';
+import { glassShape, usePhoneGlass } from './use-phone-glass';
 
 export interface SidebarItem {
   id: string;
@@ -302,6 +303,9 @@ export function DashboardSidebar({
   );
 }
 
+/** How long the glass waits on a tapped page before it goes back. */
+const TAP_MS = 8000;
+
 /** The most used pages at the bottom of a phone, within reach of a thumb. */
 function PhoneBar({
   label,
@@ -324,36 +328,73 @@ function PhoneBar({
   const rest = items.filter(({ id }) => !shown.some((item) => item.id === id));
   const waiting = rest.reduce((sum, { badge = 0 }) => sum + badge, 0);
   const inRest = rest.some(({ active }) => active);
+  const activeIndex = inRest ? shown.length : shown.findIndex(({ active }) => active);
 
-  const tabClass = (active: boolean) =>
-    `flex min-h-[56px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--doc-primary)] ${
-      active ? 'text-[var(--doc-primary)]' : 'text-[var(--doc-muted)]'
-    }`;
-  const content = (Icon: LucideIcon, text: string, active: boolean, badge = 0) => (
+  // A tapped page counts as open at once, so the glass does not wait for the page to load.
+  const [tapped, setTapped] = useState<number | null>(null);
+  useEffect(() => {
+    if (tapped === null) return;
+    // The page never opened: go back to the one that is open.
+    const timer = setTimeout(() => setTapped(null), TAP_MS);
+    return () => clearTimeout(timer);
+  }, [tapped]);
+  useEffect(() => setTapped(null), [activeIndex]);
+  const glassIndex = tapped ?? activeIndex;
+  const count = shown.length + 1;
+
+  const { nav, track, edge, handlers } = usePhoneGlass(glassIndex, count);
+  const shape = glassShape({ left: glassIndex, right: glassIndex + 1 }, count);
+
+  const tabClass =
+    'relative flex min-h-[56px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[var(--doc-muted)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--doc-primary)]';
+  const content = (Icon: LucideIcon, text: string, badge = 0, inside = false) => (
     <>
-      <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${active ? 'bg-[var(--doc-accent)] text-white' : ''}`}>
-        <Icon aria-hidden className="size-[19px]" strokeWidth={1.9} />
-        {badge > 0 ? <span aria-hidden className="absolute right-2 top-0 size-2.5 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
+      <span className="relative flex h-6 w-12 items-center justify-center">
+        <Icon aria-hidden className="size-[20px]" strokeWidth={inside ? 2.4 : 1.8} />
+        {badge > 0 ? <span aria-hidden className="absolute right-2 -top-0.5 size-2.5 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
       </span>
       <span className="max-w-full truncate px-1">{text}</span>
     </>
   );
+  // What is seen through the glass: the whole bar again in the colour of the open page. It moves
+  // against the glass, so each icon stays in its place and only the glass travels.
+  const inGlass = (
+    <span
+      data-glass-row
+      className={styles.phoneGlassRow}
+      style={{ width: `calc((100% + 8px) * ${count})`, transform: shape.row }}
+    >
+      {[...shown, { id: 'more', short: 'More', icon: Menu, badge: waiting }].map(({ id, short, icon, badge = 0 }) => (
+        <span key={id} className="flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5">
+          {content(icon, short, badge, true)}
+        </span>
+      ))}
+    </span>
+  );
 
   return (
-    <nav aria-label={`${label}, main pages`} className={`${styles.phoneBar} sm:hidden`}>
-      {shown.map(({ id, label: name, short, icon, active = false, badge = 0, href, onSelect }) => {
+    <nav ref={nav} aria-label={`${label}, main pages`} {...handlers} className={`${styles.phoneBar} sm:hidden`}>
+      {shown.map(({ id, label: name, short, icon, active = false, badge = 0, href, onSelect }, index) => {
         const shared = {
           'aria-current': active ? ('page' as const) : undefined,
           'aria-label': badge > 0 ? `${name}, ${badge} waiting` : name,
-          className: tabClass(active),
+          className: tabClass,
         };
         return href ? (
-          <Link key={id} href={href} {...shared}>
-            {content(icon, short, active, badge)}
+          <Link
+            key={id}
+            href={href}
+            onClick={(event) => {
+              // Opening it in a new tab leaves this page as it is.
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey) setTapped(index);
+            }}
+            {...shared}
+          >
+            {content(icon, short, badge)}
           </Link>
         ) : (
           <button key={id} type="button" onClick={onSelect} {...shared}>
-            {content(icon, short, active, badge)}
+            {content(icon, short, badge)}
           </button>
         );
       })}
@@ -362,10 +403,22 @@ function PhoneBar({
         aria-label={waiting > 0 ? `More pages, ${waiting} waiting` : 'More pages'}
         aria-expanded={menuOpen}
         onClick={onMore}
-        className={tabClass(inRest)}
+        aria-current={inRest ? 'true' : undefined}
+        className={tabClass}
       >
-        {content(Menu, 'More', inRest, waiting)}
+        {content(Menu, 'More', waiting)}
       </button>
+      {glassIndex >= 0 ? (
+        <span ref={track} aria-hidden className={styles.phoneGlassTrack} style={{ width: `${100 / count}%`, transform: shape.glass }}>
+          <span className={styles.phoneGlass}>
+            {inGlass}
+            {/* The edge shows the same icons smaller, as thick glass bends what is behind it. */}
+            <span ref={edge} className={styles.phoneGlassEdge}>
+              <span className={styles.phoneGlassBend}>{inGlass}</span>
+            </span>
+          </span>
+        </span>
+      ) : null}
     </nav>
   );
 }

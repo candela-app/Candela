@@ -90,7 +90,9 @@ it('draws only the doctor’s own patients, without scores', async () => {
 
   const data = await service.insights(doctorId, 'UTC');
   expect(data).toMatchObject({ sessions: { now: 2, before: 1 }, practising: { now: 1, before: 1 } });
-  expect(data.games.find((game) => game.gameId === 'sorting')).toEqual({ gameId: 'sorting', sessions: 3, patients: 1, prescribedTo: 1 });
+  expect(data.games.find((game) => game.gameId === 'sorting')).toEqual({
+    gameId: 'sorting', sessions: 3, patients: 1, prescribedTo: 1, prescribedPlayed: 1,
+  });
   expect(data.games.find((game) => game.gameId === 'pursuit')).toMatchObject({ sessions: 0, prescribedTo: 0 });
   expect(data.dayParts.reduce((sum, sessions) => sum + sessions, 0)).toBe(3);
   expect(JSON.stringify(data)).not.toContain('"accuracy"');

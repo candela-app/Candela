@@ -66,7 +66,7 @@ Every role has the same frame: a side menu on the left and content on the right.
 
 Family photos appears only when it applies to that Spark.
 
-A Spark's page for the doctor has these buttons: **Analytics, Insights, Sessions, Prescription, Invitation, Devices**.
+A Spark's page for the doctor has these buttons: **Analytics, Insights, Sessions, Prescription, Devices**. Until the Spark has joined, **Invitation** comes first; after that it is not shown.
 
 Menu code: `DashboardSidebar.tsx` and `MenuScroller.tsx` in `components/admin`, filled by `DoctorShell`, `AdminSidebar`, `SuperAdminShell` and `PatientShell`.
 
@@ -94,18 +94,31 @@ Paths are inside `apps/candela-app/src/components`.
 
 ## 7. Layout of a result card
 
-Title, result and one sentence on the left. The main numbers and the colour key on the right. Graphs below, over the full width. Below 1280 px, the numbers move under the title so that long names are not squeezed.
+The result first, in large type, with a quiet line under it. Each number is written once, above the graph it belongs to. Graphs below, over the full width.
 
 ### On phones
 
 Phone styles use `max-sm:` (below 640 px), so tablets and computers do not change.
 
 - The top bar has a solid background, so content never shows through its buttons.
-- The bar at the bottom holds the three most used pages and **More**, which opens the whole menu from the right. Each shell chooses its pages with `phoneTabs`. The top bar shows the logo, or the back button on inner pages.
+- The bar at the bottom holds the three most used pages and **More**, which opens the whole menu from the right. The bar is frosted glass, and a drop of clear blue glass (`phoneGlass`) with a navy icon and name inside slides to a page as soon as it is tapped. Its front end runs ahead and its back end drags behind, and a finger can also drag it along the bar and let go on a page (`use-phone-glass.ts`). While it moves, its two ends bend the icons and names under it; at rest it is clear, so no name is cut. Safari cannot bend the page behind an element, so the drop carries its own copy of the bar. It does not slide by itself when the device asks for less motion. Each shell chooses its pages with `phoneTabs`. The top bar shows the logo, or the back button on inner pages.
 - One level of cards only. Inside a card, use rows with a line between them instead of more cards.
 - Cards have a thin border, 16 px of padding and almost no shadow. Number cards stand two in a row.
 - What people came to do comes first, for example the levels of a game. Its numbers come after.
 - A Spark's **Home** fills the first screen: the streak and week, today's games, the start button and the next goal. The button is not last, because some phone browsers draw their address bar over the end of the page. The streak card grows into the calendar instead of opening a page (`ExpandingCalendar`): the header and bottom menu stay still, ✕ and the phone's back button close it back into the card, and it only fades when the device asks for less motion. It scrolls only when there is more, and the start button stays in reach. **My progress** shows one line of totals, the game, its graph and a closed "How to read this graph". Everything else is in the menu or under **Filters**. **Your plan** shows the games by family, and keeps the list of games in a closed section below.
+- A doctor's **Sparks to review** (`DoctorReview`) has one card for each reason, most urgent first, and the worst case on top of each card. A Spark is only in the most urgent card that fits. A row shows one fact and opens the page where the doctor can act. A card shows five Sparks, then "Show all".
+- A doctor's **Recent practice** (`DoctorRecentPractice`) starts with how many Sparks practised in the period. On a phone the Sparks are listed under Today, Yesterday and Earlier, and one opens at a time with its five latest sessions. A computer shows the table. Scores are not shown.
+- A doctor's **Insights** (`DoctorInsights`) has four cards: the last 7 days, who changed most, games, and when they practise. Each opens with its answer in one line. With too little practice it shows the numbers without a conclusion. It does not repeat graphs from Overview, Analytics or Sparks to review.
+- A doctor's **Analytics** (`DoctorCaseloadAnalytics`) is the way to each Spark's results. One card shows practice in the chosen period, with the period buttons inside it. The ring (`SparkRing`) has one slice for each Spark, coloured by when they last played. The buttons next to it name the colours, and choosing one shows only those Sparks in the list below, latest practice first.
+- The doctor's **Games guide** (`GamesGuide`) lists every game with one line. Opening a game shows a picture, numbered rules, what it is practice for and its levels. The rules come from `HOW_TO_PLAY`, the same text the Spark reads, so change them only there.
+- A doctor's **Transfers** (`DoctorTransfers`) puts the request that ends first on top. Each row says who asks, whether they come from another doctor, and the day to answer by (amber when it is close). Decline asks first; Accept offers the new Spark's plan.
+- A doctor's **Overview** (`DoctorPhoneHome`) starts with one panel: a flame for each Spark, lit when they practised this week, and the waiting transfers. The panel is thick navy glass (`GlassPanel.module.css`): the flames light it up. The glow, the light on the rim and the light below follow each flame frame by frame: give them the same `pace` as the flame. Do not draw a second flame as a reflection, because it looks like one more Spark. When nobody practised, the glass has no warm light. Then the three most urgent Sparks to review, Invite a Spark and the 30-day graph. Everything else is in the menu.
+- A doctor's **Prescriptions** list shows only how much of each plan is played: one piece of a bar for each game. A tap opens the plan. The full table is for tablets and computers.
+- A Spark's **Prescribe** tab starts with the games in the plan. Adding games is a step of its own on phones, and a second column on computers.
+- A Spark's **Overview** shows each fact once. Empty details are named in one line, not shown as rows with a dash.
+- A Spark's **Analytics** for the doctor: game, level, period and report in one or two rows, then the result. Each average is written once, large, above its graph. Exact terms, setting changes and single sessions stay.
+- A Spark's **Insights** answers in this order: what needs the doctor, are they practising, are they improving, do they follow the plan. Each card starts with the answer in large type.
+- The **History** tab names the games that changed. Levels, time and the full plan from then open with a tap.
 - Wide tables become rows: add `styles.phoneRows` to the table and `data-label` to each cell. Add `styles.phoneFilters` when the headings sort and filter. Tabs stay named, in one row that scrolls sideways.
 - On a `SessionChart`, days close together share one dot and single sessions are hidden.
 

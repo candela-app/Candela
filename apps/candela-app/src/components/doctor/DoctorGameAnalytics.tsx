@@ -21,9 +21,10 @@ import {
 import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EmptyCard, FIELD } from '@/components/admin/AdminUi';
-import { Loaded } from '@/components/super-admin/Loaded';
+import { LoadedPart } from '@/components/super-admin/Loaded';
 import { DownloadReport } from '@/components/shared/SaveButtons';
 import { fileName } from '@/lib/report-pdf';
+import { useLoad } from '@/lib/use-load';
 import styles from './DoctorDashboard.module.css';
 import { GameReport } from './ProgressReports';
 import { DoctorPeriodControls, type AnalyticsRangeChoice } from './DoctorPeriodControls';
@@ -46,7 +47,7 @@ import {
 } from './ProgressCharts';
 
 const ALL_LEVELS = 'all';
-const SESSIONS_SHOWN = 10;
+const SESSIONS_SHOWN = 5;
 const MUTED = 'text-[13px] leading-[20px] text-[var(--doc-muted)]';
 const CARD = `${styles.card} min-w-0 p-4 sm:p-6`;
 const PRESETS = ['7d', '30d', '90d'] as const;
@@ -81,13 +82,28 @@ export function DoctorGameAnalytics({ patientId, patientName, start }: { patient
     return `/api/doctors/me/patients/${patientId}/game-analytics?${query}`;
   }, [patientId, gameId, period.from, period.to, timeZone]);
 
+  const load = useLoad<GameAnalytics>(path, { keepPrevious: true });
+  const isWaiting = (data: GameAnalytics) =>
+    data.from !== period.from || data.to !== period.to || (gameId !== '' && data.gameId !== gameId);
+  const { data } = load;
+
+  if (data?.games.length === 0) return <EmptyCard>Results appear here once the Spark has finished a game.</EmptyCard>;
   return (
-    <div className="space-y-5 text-[var(--doc-text)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[20px] font-semibold">Analytics</h2>
-          <p className={MUTED}>One game at a time, compared with the same number of days before.</p>
-        </div>
+    <div className="space-y-4 text-[var(--doc-text)]">
+      <h2 className="sr-only">Analytics</h2>
+      <div className="flex flex-wrap items-start gap-2 sm:gap-3">
+        {data ? (
+          <GameAndLevel
+            data={data}
+            gameId={gameId || (data.gameId ?? '')}
+            level={level}
+            onGame={(next) => {
+              setGameId(next);
+              setLevel(null);
+            }}
+            onLevel={setLevel}
+          />
+        ) : null}
         <DoctorPeriodControls
           choice={choice}
           period={period}
@@ -96,118 +112,132 @@ export function DoctorGameAnalytics({ patientId, patientName, start }: { patient
             setPeriod(nextPeriod);
           }}
         />
+        {data ? <Report data={data} patientName={patientName} level={level} disabled={isWaiting(data)} /> : null}
       </div>
-      <Loaded<GameAnalytics> path={path}>
-        {(data) => {
-          const waiting = data.from !== period.from || data.to !== period.to || (gameId !== '' && data.gameId !== gameId);
-          return (
-            <div aria-busy={waiting} className={`space-y-5 transition-opacity ${waiting ? 'opacity-50' : ''}`}>
-              <Game
-                data={data}
-                patientName={patientName}
-                waiting={waiting}
-                gameId={gameId || (data.gameId ?? '')}
-                level={level}
-                onGame={(next) => {
-                  setGameId(next);
-                  setLevel(null);
-                }}
-                onLevel={setLevel}
-              />
-            </div>
-          );
-        }}
-      </Loaded>
+      <LoadedPart<GameAnalytics> load={load}>
+        {(shown) => (
+          <div aria-busy={isWaiting(shown)} className={`space-y-4 transition-opacity ${isWaiting(shown) ? 'opacity-50' : ''}`}>
+            <Game data={shown} level={level} onLevel={setLevel} />
+          </div>
+        )}
+      </LoadedPart>
     </div>
   );
 }
 
-function Game({
+/** The level to show: the chosen one, or the one played last. */
+function chosenLevel({ levels }: GameAnalytics, level: string | null) {
+  return {
+    all: level === ALL_LEVELS && levels.length > 1,
+    shown: levels.find((item) => levelKey(item) === level) ?? levels[0],
+  };
+}
+
+function Report({
   data,
   patientName,
-  waiting,
+  level,
+  disabled,
+}: {
+  data: GameAnalytics;
+  patientName: string;
+  level: string | null;
+  /** True while results for another choice are loading. */
+  disabled: boolean;
+}) {
+  const { all, shown } = chosenLevel(data, level);
+  if (!shown) return null;
+  return (
+    <DownloadReport
+      iconOnPhone
+      name={fileName(patientName, data.gameName ?? '', all ? 'all levels' : shown.levelName, data.to)}
+      disabled={disabled}
+    >
+      <GameReport data={data} levels={all ? data.levels : [shown]} patientName={patientName} />
+    </DownloadReport>
+  );
+}
+
+function GameAndLevel({
+  data,
   gameId,
   level,
   onGame,
   onLevel,
 }: {
   data: GameAnalytics;
-  patientName: string;
-  /** True while results for another choice are loading. */
-  waiting: boolean;
   gameId: string;
   level: string | null;
   onGame: (gameId: string) => void;
   onLevel: (level: string) => void;
 }) {
-  if (data.games.length === 0) return <EmptyCard>Results appear here once the Spark has finished a game.</EmptyCard>;
   const played = data.games.filter((game) => game.sessions > 0);
   const earlier = data.games.filter((game) => game.sessions === 0);
   const never = ALL_MODULE_IDS.filter((id) => !data.games.some((game) => game.gameId === id));
   const { levels } = data;
-  const all = level === ALL_LEVELS && levels.length > 1;
-  const shown = levels.find((item) => levelKey(item) === level) ?? levels[0];
+  const { all, shown } = chosenLevel(data, level);
+  return (
+    <>
+      <select
+        aria-label="Game"
+        value={gameId}
+        onChange={(event) => onGame(event.target.value)}
+        className={`${FIELD} min-w-[200px] flex-1 font-semibold max-sm:basis-full`}
+      >
+        {played.length > 0 ? (
+          <optgroup label="Played in this period">
+            {played.map((game) => (
+              <option key={game.gameId} value={game.gameId}>
+                {game.gameName} ({game.sessions})
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+        {earlier.length > 0 ? (
+          <optgroup label="Played earlier">
+            {earlier.map((game) => (
+              <option key={game.gameId} value={game.gameId}>
+                {game.gameName} (last on {insightDayLabel(game.lastPlayed)})
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+        {never.length > 0 ? (
+          <optgroup label="Never played">
+            {never.map((id) => (
+              <option key={id} value={id}>
+                {GAME_CATALOG[id].name}
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+      </select>
+      {levels.length > 0 ? (
+        <select
+          aria-label="Level"
+          value={all ? ALL_LEVELS : levelKey(shown)}
+          onChange={(event) => onLevel(event.target.value)}
+          className={`${FIELD} min-w-[130px] flex-1 font-semibold sm:min-w-[200px]`}
+        >
+          {levels.map((item) => (
+            <option key={levelKey(item)} value={levelKey(item)}>
+              {item.levelName} ({item.sessions.length})
+            </option>
+          ))}
+          {levels.length > 1 ? <option value={ALL_LEVELS}>All levels in a list</option> : null}
+        </select>
+      ) : null}
+    </>
+  );
+}
+
+function Game({ data, level, onLevel }: { data: GameAnalytics; level: string | null; onLevel: (level: string) => void }) {
+  const { levels } = data;
+  const { all, shown } = chosenLevel(data, level);
   const lastPlayed = data.games.find((game) => game.gameId === data.gameId)?.lastPlayed;
 
   return (
     <>
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="text-[13px] font-semibold">
-          Game
-          <select value={gameId} onChange={(event) => onGame(event.target.value)} className={`${FIELD} mt-1.5 w-full`}>
-            {played.length > 0 ? (
-              <optgroup label="Played in this period">
-                {played.map((game) => (
-                  <option key={game.gameId} value={game.gameId}>
-                    {game.gameName} ({plural(game.sessions, 'session')})
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {earlier.length > 0 ? (
-              <optgroup label="Played earlier">
-                {earlier.map((game) => (
-                  <option key={game.gameId} value={game.gameId}>
-                    {game.gameName} (last on {insightDayLabel(game.lastPlayed)})
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {never.length > 0 ? (
-              <optgroup label="Never played">
-                {never.map((id) => (
-                  <option key={id} value={id}>
-                    {GAME_CATALOG[id].name}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </select>
-        </label>
-        <label className="text-[13px] font-semibold">
-          Level
-          <select
-            value={all ? ALL_LEVELS : shown ? levelKey(shown) : ''}
-            disabled={levels.length === 0}
-            onChange={(event) => onLevel(event.target.value)}
-            className={`${FIELD} mt-1.5 w-full`}
-          >
-            {levels.length === 0 ? <option value="">Not played in this period</option> : null}
-            {levels.map((item) => (
-              <option key={levelKey(item)} value={levelKey(item)}>
-                {item.levelName} ({plural(item.sessions.length, 'session')})
-              </option>
-            ))}
-            {levels.length > 1 ? <option value={ALL_LEVELS}>All levels in a list</option> : null}
-          </select>
-        </label>
-        {shown ? (
-          <DownloadReport name={fileName(patientName, data.gameName ?? '', all ? 'all levels' : shown.levelName, data.to)} disabled={waiting}>
-            <GameReport data={data} levels={all ? levels : [shown]} patientName={patientName} />
-          </DownloadReport>
-        ) : null}
-      </div>
-
       {data.gameId === 'computer_vision' && levels.length > 0 ? <p className={MUTED}>{GAZE_HOLD_UNSUPPORTED_MESSAGE}</p> : null}
       {!shown ? (
         <EmptyCard>
@@ -283,28 +313,19 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
     <>
       {measured ? (
         <section className={CARD}>
-          <div className="flex flex-col gap-x-10 gap-y-4 xl:flex-row xl:items-start xl:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h3 className="text-[16px] font-semibold">
-                  {data.gameName}, {level.levelName}
-                </h3>
-                <VerdictPill verdict={level.verdict} />
-              </div>
-              <p className={`mt-1 max-w-[60ch] text-pretty ${MUTED}`}>
-                {VERDICTS[level.verdict].help} {plural(level.now.sessions, 'session')} in this period, {level.before.sessions} in the one before.
-                {level.inPlan ? '' : ' This level is not in the plan.'}
-              </p>
-            </div>
-            <div className="shrink-0 xl:text-right">
-              <dl className="flex flex-wrap gap-x-10 gap-y-4 max-sm:gap-x-6 xl:justify-end">
-                <Figure label={level.accuracyLabel} value={beforeAndNow(percent(level.before.accuracy), percent(level.now.accuracy))} />
-                {level.points.some((point) => point.timeSec != null) ? (
-                  <Figure label={level.timeLabel} value={beforeAndNow(seconds(level.before.timeSec), seconds(level.now.timeSec))} />
-                ) : null}
-              </dl>
-              <ColourKey className="mt-3 xl:justify-end" />
-            </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h3 className="sr-only">
+              {data.gameName}, {level.levelName}
+            </h3>
+            <VerdictPill verdict={level.verdict} />
+            <p className={MUTED}>
+              {plural(level.now.sessions, 'session')}, {level.before.sessions} in the period before.
+              {level.inPlan ? '' : ' Not in the plan.'}
+            </p>
+            {/* The other results are clear from the numbers below. */}
+            {level.verdict === 'settings' || level.verdict === 'few' ? (
+              <p className={`max-w-[60ch] basis-full text-pretty ${MUTED}`}>{VERDICTS[level.verdict].help}</p>
+            ) : null}
           </div>
 
           <SessionChart
@@ -320,6 +341,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
             now={level.now.accuracy}
             better="higher"
             marks={marks}
+            headline
           />
           <SessionChart
             title={level.timeLabel}
@@ -333,6 +355,7 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
             now={level.now.timeSec}
             better="lower"
             marks={marks}
+            headline
           />
           {changes.length > MARKS_SHOWN ? (
             <p className={`mt-3 ${MUTED}`}>The settings changed on {changes.length} days. Each session below shows its own.</p>
@@ -358,7 +381,8 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
                 <DotsNote />
               </li>
               <li>Green under the line: better than before, or about the same. Gold: worse. Grey: not compared.</li>
-              <li>The darker part on the left is the period before.</li>
+              <li>The darker part on the left is the period before: the same number of days. The large numbers are the averages, before and now.</li>
+              <li>Higher is better for accuracy. Shorter is better for time.</li>
               <li>
                 Better or lower needs a change of at least {INSIGHT_ACCURACY_POINTS} points in accuracy, or {INSIGHT_TIME_SHARE * 100}% in time.
               </li>
@@ -388,15 +412,6 @@ function Level({ level, data }: { level: GameLevel; data: GameAnalytics }) {
 
       <Sessions level={level} />
     </>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[13px] text-[var(--doc-muted)]">{label}</dt>
-      <dd className="text-[24px] font-semibold leading-tight tabular-nums max-sm:text-[20px]">{value}</dd>
-    </div>
   );
 }
 
@@ -437,9 +452,10 @@ function Sessions({ level }: { level: GameLevel }) {
   const rows = all ? level.sessions : level.sessions.slice(0, SESSIONS_SHOWN);
   return (
     <section className={CARD}>
-      <h3 className="text-[16px] font-semibold">Sessions</h3>
-      <p className={MUTED}>{plural(level.sessions.length, 'finished session')} of this level in this period. Open one for its details.</p>
-      <div aria-hidden className={`mt-3 ${SESSION_GRID} border-b border-[var(--doc-border)] pb-2 text-[12px] text-[var(--doc-muted)]`}>
+      <h3 className="text-[16px] font-semibold">
+        Sessions <span className="font-medium tabular-nums text-[var(--doc-muted)]">{level.sessions.length}</span>
+      </h3>
+      <div aria-hidden className={`mt-2 ${SESSION_GRID} border-b border-[var(--doc-border)] pb-2 text-[12px] text-[var(--doc-muted)]`}>
         <span>Date</span>
         <span>{level.accuracyLabel}</span>
         <span>{level.timeLabel}</span>

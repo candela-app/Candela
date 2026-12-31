@@ -21,7 +21,23 @@ type LoadedProps<T> = {
  * Use `form` where they copy the data into state: nothing can be changed until the newest data is there.
  */
 export function Loaded<T>({ path, form = false, children }: LoadedProps<T> & { form?: boolean }) {
-  const load = useLoad<T>(path, { keepPrevious: true });
+  return (
+    <LoadedPart load={useLoad<T>(path, { keepPrevious: true })} form={form}>
+      {children}
+    </LoadedPart>
+  );
+}
+
+/** The same for a page that also needs the data in another place, and so loads it itself. */
+export function LoadedPart<T>({
+  load,
+  form = false,
+  children,
+}: {
+  load: ReturnType<typeof useLoad<T>>;
+  form?: boolean;
+  children: LoadedProps<T>['children'];
+}) {
   if (load.data === undefined) return load.loading ? <Placeholder /> : <Problem message={load.error} onRetry={load.reload} />;
   return (
     <>

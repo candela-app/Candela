@@ -1,0 +1,24 @@
+/*
+ * The streak flame (packages/shared/assets/lottie/streak-fire.json) as a strip of its 47 frames, side by side.
+ * Playing the animation itself for up to 20 flames at once is too much work for a phone.
+ */
+.flame,
+.unlit {
+  background: url('./flame-strip.webp') 0 0 / 4700% 100% no-repeat;
+}
+
+.flame {
+  animation: burn 1.96s steps(47, jump-none) infinite;
+}
+
+/* Blue-grey, against the dark blue of the panel. */
+.unlit {
+  filter: grayscale(1) sepia(1) hue-rotate(178deg) saturate(1.6) brightness(0.85);
+  opacity: 0.65;
+}
+
+@keyframes burn {
+  to {
+    background-position-x: 100%;
+  }
+}

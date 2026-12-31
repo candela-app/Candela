@@ -403,29 +403,124 @@ html:has(.steadyPage) {
     z-index: 30;
     display: flex;
     padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--doc-border);
-    background: var(--doc-surface);
+    /* A finger drags the glass along the bar, not a link. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  /* The top corners curve up along the edges of the screen. */
+  /* Frosted glass: the page shows through softly. The top corners curve up along the edges of the screen. */
   .phoneBar::before,
   .phoneBar::after {
     content: '';
     position: absolute;
-    bottom: 100%;
-    width: 20px;
-    height: 20px;
+    inset: -20px 0 0;
     pointer-events: none;
   }
 
   .phoneBar::before {
-    left: 0;
-    background: radial-gradient(circle at 100% 0, transparent 18.5px, var(--doc-border) 19px 20px, var(--doc-surface) 20.5px);
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    backdrop-filter: blur(18px) saturate(1.7);
+    -webkit-mask:
+      radial-gradient(circle at 100% 0, transparent 19.5px, #000 20px) 0 0 / 20px 20px no-repeat,
+      radial-gradient(circle at 0 0, transparent 19.5px, #000 20px) 100% 0 / 20px 20px no-repeat,
+      linear-gradient(#000, #000) 0 20px / 100% calc(100% - 20px) no-repeat;
+    mask:
+      radial-gradient(circle at 100% 0, transparent 19.5px, #000 20px) 0 0 / 20px 20px no-repeat,
+      radial-gradient(circle at 0 0, transparent 19.5px, #000 20px) 100% 0 / 20px 20px no-repeat,
+      linear-gradient(#000, #000) 0 20px / 100% calc(100% - 20px) no-repeat;
   }
 
+  /* The thin line along the top edge and both curves. */
   .phoneBar::after {
-    right: 0;
-    background: radial-gradient(circle at 0 0, transparent 18.5px, var(--doc-border) 19px 20px, var(--doc-surface) 20.5px);
+    background:
+      radial-gradient(circle at 100% 0, transparent 18.5px, var(--doc-border) 19px 20px, transparent 20.5px) 0 0 / 20px 20px no-repeat,
+      radial-gradient(circle at 0 0, transparent 18.5px, var(--doc-border) 19px 20px, transparent 20.5px) 100% 0 / 20px 20px no-repeat,
+      linear-gradient(var(--doc-border), var(--doc-border)) 20px 19px / calc(100% - 40px) 1px no-repeat;
+  }
+
+  /* Holds the glass over the open page. `use-phone-glass.ts` moves it. */
+  .phoneGlassTrack {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 56px;
+    pointer-events: none;
+  }
+
+  .phoneGlassTrack,
+  .phoneGlassRow {
+    transform-origin: 0 50%;
+    will-change: transform;
+  }
+
+  .phoneGlass {
+    position: absolute;
+    inset: 4px;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 24px;
+    /* Clear blue glass: light gathers at the bottom and the colour is deepest at the thick edges. */
+    --glass-tint:
+      radial-gradient(80% 55% at 50% 108%, rgba(255, 255, 255, 0.95), transparent 72%),
+      linear-gradient(180deg, #9ab0d8, #bccce8 55%, #dae4f5);
+    background: var(--glass-tint);
+    color: #1f3154;
+    font-size: 11px;
+    font-weight: 600;
+    box-shadow:
+      0 0 0 0.75px rgba(44, 66, 112, 0.5),
+      0 8px 16px -5px rgba(44, 72, 132, 0.55),
+      inset 0 7px 10px -7px rgba(28, 52, 104, 0.6),
+      inset 9px 0 12px -9px rgba(38, 66, 128, 0.6),
+      inset -9px 0 12px -9px rgba(38, 66, 128, 0.6);
+  }
+
+  .phoneGlassRow {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    display: flex;
+    height: 56px;
+  }
+
+  /* The two ends, and only while the glass moves. Along the top and bottom it would cut the names. */
+  .phoneGlassEdge {
+    position: absolute;
+    inset: 0;
+    background: var(--glass-tint);
+    opacity: 0;
+    -webkit-mask: linear-gradient(90deg, #000 9px, transparent 15px calc(100% - 15px), #000 calc(100% - 9px));
+    mask: linear-gradient(90deg, #000 9px, transparent 15px calc(100% - 15px), #000 calc(100% - 9px));
+  }
+
+  .phoneGlassBend {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0.74);
+  }
+
+  /* Light caught by the edge: bright in two opposite corners, as on a real drop of glass. */
+  .phoneGlass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 0.95),
+      inset -1.5px -1.5px 1px -0.5px #fff,
+      inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .phoneBar::before {
+      background: var(--doc-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
   /* A wide table as a list: each row is a block, and each value has its heading (`data-label`) beside it. */
