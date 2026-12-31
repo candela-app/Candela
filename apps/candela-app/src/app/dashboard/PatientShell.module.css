@@ -43,3 +43,14 @@
   height: 100dvh;
   overflow: hidden;
 }
+
+.greetingIn {
+  animation: greetingIn 400ms ease-out;
+}
+
+@keyframes greetingIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
