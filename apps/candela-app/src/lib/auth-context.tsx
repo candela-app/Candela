@@ -76,7 +76,7 @@ export function sessionDisplayName(session: SessionUser | null | undefined): str
 }
 
 export function roleHomePath(role: string): string {
-  if (role === 'super_admin') {
+  if (role === 'super_admin' || role === 'employee') {
     return '/super-admin';
   }
   if (role === 'admin') {

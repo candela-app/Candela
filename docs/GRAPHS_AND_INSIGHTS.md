@@ -171,14 +171,14 @@ The colour is never the only sign: the result is always written as well.
 | | Time of day | `ColumnChart` |
 | Doctor → Analytics | Sparks who practised in the chosen period | Bar |
 | | When Sparks last played, one slice for each Spark | `SparkRing` |
-| Hospital admin → Overview, Insights | Sparks of each doctor | `BarChart` |
-| Hospital admin → Insights | Practice each day | `PracticeChart` |
+| Hospital admin → Insights | Sparks of each doctor who practised this week | Bars in `AdminInsights` |
+| Hospital admin → Overview | Practice each day | `PracticeChart` |
 | | How regularly Sparks practise, busiest weekdays, practising and new each week | `ColumnChart` |
-| Hospital admin → Spark activity | Who practises and who has stopped | `RingChart` |
+| Hospital admin → Spark activity | Who practises and who has stopped; choosing a part filters the list | `SparkRing` |
 | Hospital admin → Reports | Sparks who practised each month | `ColumnChart` |
 | Super Admin → Overview | Practice sessions per day | `PracticeChart` |
-| Super Admin → Insights | Most played games, cities | `BarChart` |
-| | Prescribed next to played | `GapChart` |
+| Super Admin → Insights | Most played games, cities | `CountBars` |
+| | Sparks who play the games in their plan | Bar |
 | | Time of day, ages, new each week | `ColumnChart` |
 | Super Admin → Platform activity | Last practice | `RingChart` |
 | | Sessions per day | `PracticeChart` |

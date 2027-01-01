@@ -3,6 +3,9 @@
 import { nameLetter } from '@candela/shared';
 import { useRef, type PointerEvent, type ReactNode } from 'react';
 
+/** A shorter list fits on about one screen, so its letters would only take space. */
+export const LETTERS_FROM = 10;
+
 /** Put this on each row, so the letters can find it. */
 export const letterRow = (name: string) => ({ 'data-letter': nameLetter(name) });
 

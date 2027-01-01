@@ -100,19 +100,16 @@ export default function AddOrganizationPage() {
                   required
                 />
                 <FloatingLabelInput
-                  label="Phone"
-                  value={adminPhone}
-                  onChange={setAdminPhone}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FloatingLabelInput
                   label="Email"
                   type="email"
                   value={adminEmail}
                   onChange={setAdminEmail}
                   required
+                />
+                <FloatingLabelInput
+                  label="Phone (optional)"
+                  value={adminPhone}
+                  onChange={setAdminPhone}
                 />
               </div>
             </div>

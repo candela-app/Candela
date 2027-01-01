@@ -26,6 +26,7 @@ export function LibraryManager() {
   const [busy, setBusy] = useState(false);
   const [folderDialog, setFolderDialog] = useState<RecordFolder | 'new' | null>(null);
   const [conditionDialog, setConditionDialog] = useState<{ id: string; name: string } | null>(null);
+  const [conditionsOpen, setConditionsOpen] = useState<boolean | null>(null);
   const [newCondition, setNewCondition] = useState('');
   const [editor, setEditor] = useState<{ sheet?: RecordSheet; asCopy?: boolean } | null>(null);
 
@@ -101,6 +102,9 @@ export function LibraryManager() {
   // Editing a folder saves its whole list of conditions, so it may only start from the newest one.
   const older = isOlder(libraryLoad);
   const query = search.trim().toLowerCase();
+  const shownConditions = library.conditions.filter((condition) => showArchived || !condition.archived);
+  const hasArchived = [...library.folders, ...library.sheets, ...library.conditions].some((item) => item.archived);
+  const isEmpty = library.folders.length === 0;
   const conditionNames = new Map(library.conditions.map((condition) => [condition.id, condition.name]));
   const folders = library.folders.filter(
     (folder) =>
@@ -118,74 +122,20 @@ export function LibraryManager() {
     if (folder.parentId) return 'Same as its top folder';
     if (folder.forEveryone) return 'Every Spark';
     const names = folder.conditionIds.map((id) => conditionNames.get(id)).filter(Boolean);
-    return names.length ? names.join(', ') : 'No condition chosen. Only shows if a doctor adds it.';
+    return names.length ? names.join(', ') : 'No condition chosen';
   };
 
   return (
     <div className="space-y-5">
       <OlderData load={libraryLoad} />
-      <section className={`${dash.card} p-5`}>
-        <h2 className="text-[16px] font-semibold">Conditions</h2>
-        <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">
-          Doctors choose a Spark&apos;s conditions. That decides which folders they see.
-        </p>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {library.conditions
-            .filter((condition) => showArchived || !condition.archived)
-            .map((condition) => (
-              <li
-                key={condition.id}
-                className={`flex items-center gap-1 rounded-full border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] py-0.5 pl-3 pr-1 text-[13px] ${condition.archived ? 'opacity-60' : ''}`}
-              >
-                {condition.name}
-                <button type="button" aria-label={`Rename ${condition.name}`} onClick={() => setConditionDialog(condition)} className={styles.iconBtn}>
-                  <Pencil className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={`${condition.archived ? 'Restore' : 'Archive'} ${condition.name}`}
-                  title={condition.archived ? 'Restore' : 'Archive. Sparks who have it keep it.'}
-                  onClick={() =>
-                    void run(
-                      () => adminRecords.updateCondition(condition.id, { archived: !condition.archived }),
-                      condition.archived ? 'Condition restored.' : 'Condition archived.',
-                    )
-                  }
-                  className={styles.iconBtn}
-                >
-                  {condition.archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
-                </button>
-              </li>
-            ))}
-        </ul>
-        <form
-          className="mt-3 flex max-w-[420px] gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(() => adminRecords.createCondition(newCondition.trim()), 'Condition added.').then((ok) => ok && setNewCondition(''));
-          }}
-        >
-          <input
-            aria-label="New condition name"
-            placeholder="New condition"
-            required
-            maxLength={80}
-            value={newCondition}
-            onChange={(event) => setNewCondition(event.target.value)}
-            className={styles.input}
-          />
-          <button type="submit" disabled={busy || !newCondition.trim()} className={dash.secondaryBtn}>Add</button>
-        </form>
-      </section>
-
       <section className={dash.card}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--doc-border)] p-4 sm:px-5">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search folders and sheets" className="w-full sm:w-72" aria-label="Search folders and sheets" />
+          {isEmpty ? <h2 className="text-[16px] font-semibold">Folders</h2> : <SearchInput value={search} onChange={setSearch} placeholder="Search folders and sheets" className="w-full sm:w-72" aria-label="Search folders and sheets" />}
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={currentClosed} onClick={() => setFolderDialog('new')} className={dash.secondaryBtn}>
               <FolderPlus className="size-4" /> New folder
             </button>
+            {isEmpty ? null : (
             <button
               type="button"
               disabled={openFolderIds.length === 0 || currentClosed}
@@ -195,10 +145,11 @@ export function LibraryManager() {
             >
               <Plus className="size-4" /> New sheet
             </button>
+            )}
           </div>
         </div>
 
-        {!query && (
+        {!query && !isEmpty && (
           <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 px-4 pt-3 text-[13px] sm:px-5">
             <button type="button" onClick={() => setCurrent(null)} aria-current={current === null ? 'page' : undefined} className={styles.linkBtn}>
               All folders
@@ -314,13 +265,78 @@ export function LibraryManager() {
             ))}
           </ul>
         )}
+        {hasArchived ? (
         <div className="border-t border-[var(--doc-border)] px-4 py-3 sm:px-5">
           <label className={styles.check}>
             <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
             Show archived items
           </label>
         </div>
+        ) : null}
       </section>
+
+      <details
+        className={`${dash.card} group`}
+        open={conditionsOpen ?? shownConditions.length === 0}
+        onToggle={(event) => setConditionsOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-[14px] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)] sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold">Conditions</span>
+          <span className="flex-1 tabular-nums text-[var(--doc-muted)]">{shownConditions.length}</span>
+          <ChevronRight aria-hidden className="size-[18px] text-[var(--doc-muted)] transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        <p className=" text-[13px] text-[var(--doc-muted)]">
+          Doctors choose a Spark&apos;s conditions. That decides which folders they see.
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {shownConditions.map((condition) => (
+              <li
+                key={condition.id}
+                className={`flex items-center gap-1 rounded-full border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] py-0.5 pl-3 pr-1 text-[13px] ${condition.archived ? 'opacity-60' : ''}`}
+              >
+                {condition.name}
+                <button type="button" aria-label={`Rename ${condition.name}`} onClick={() => setConditionDialog(condition)} className={styles.iconBtn}>
+                  <Pencil className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`${condition.archived ? 'Restore' : 'Archive'} ${condition.name}`}
+                  title={condition.archived ? 'Restore' : 'Archive. Sparks who have it keep it.'}
+                  onClick={() =>
+                    void run(
+                      () => adminRecords.updateCondition(condition.id, { archived: !condition.archived }),
+                      condition.archived ? 'Condition restored.' : 'Condition archived.',
+                    )
+                  }
+                  className={styles.iconBtn}
+                >
+                  {condition.archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
+                </button>
+              </li>
+            ))}
+        </ul>
+        <form
+          className="mt-3 flex max-w-[420px] gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(() => adminRecords.createCondition(newCondition.trim()), 'Condition added.').then((ok) => ok && setNewCondition(''));
+          }}
+        >
+          <input
+            aria-label="New condition name"
+            placeholder="New condition"
+            required
+            maxLength={80}
+            value={newCondition}
+            onChange={(event) => setNewCondition(event.target.value)}
+            className={styles.input}
+          />
+          <button type="submit" disabled={busy || !newCondition.trim()} className={dash.secondaryBtn}>Add</button>
+        </form>
+        </div>
+      </details>
 
       {folderDialog && (
         <FolderDialog

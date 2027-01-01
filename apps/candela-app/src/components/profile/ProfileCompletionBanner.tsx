@@ -24,7 +24,7 @@ function labelFor(role: string): string {
 export function ProfileCompletionBanner({ phoneRow = false }: { phoneRow?: boolean }) {
   const { session } = useAuth();
   const [closed, setClosed] = useState(false);
-  const wanted = Boolean(session && session.user.role !== 'super_admin' && !closed && !isProfilePromptDismissed(session.user.id));
+  const wanted = Boolean(session && !['super_admin', 'employee'].includes(session.user.role) && !closed && !isProfilePromptDismissed(session.user.id));
   const { data: me } = useLoad<MeProfileResponse>(wanted ? '/api/me/profile' : null);
   const completion =
     me?.role === 'patient' || me?.role === 'doctor'

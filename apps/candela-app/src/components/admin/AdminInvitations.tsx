@@ -8,13 +8,14 @@ import {
   type TableColumn,
 } from '@candela/shared';
 import { useState } from 'react';
-import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
+import { AlphabetList, LETTERS_FROM, letterRow } from '@/components/common/AlphabetList';
 import { ColumnHead, FilterNote, NoRows, useTable } from '@/components/common/TableFilter';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { Loaded, messageOf } from '@/components/super-admin/Loaded';
+import { ScreenHeading } from '@/components/super-admin/SuperAdminUi';
 import { api } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
-import { Badge, EmptyCard, FilterTabs, PageHeading, TABLE_HEAD } from './AdminUi';
+import { Badge, EmptyCard, FilterTabs, TABLE_HEAD } from './AdminUi';
 import { doctorDisplayName, formatDate, withoutTitle } from './admin-types';
 
 type Kind = HospitalInvitation['kind'] | 'all';
@@ -48,7 +49,7 @@ const HIDDEN: Record<string, string> = {
 export function AdminInvitations() {
   return (
     <>
-      <PageHeading title="Invitations" description="Doctors and Sparks who have not opened their account yet." />
+      <ScreenHeading title="Invitations" description="Doctors and Sparks who have not opened their account yet." />
       <Loaded<HospitalInvitation[]> path="/api/admin/invitations">
         {(rows, reload) =>
           rows.length === 0 ? (
@@ -90,6 +91,7 @@ function InvitationTable({ rows, onSent }: { rows: HospitalInvitation[]; onSent:
 
   return (
     <>
+      {inKind('doctor').length > 0 && inKind('patient').length > 0 ? (
       <FilterTabs
         label="Filter invitations"
         value={kind}
@@ -100,15 +102,16 @@ function InvitationTable({ rows, onSent }: { rows: HospitalInvitation[]; onSent:
           { value: 'patient', label: 'Sparks', count: inKind('patient').length },
         ]}
       />
+      ) : null}
       {table.all.length === 0 ? (
         <EmptyCard>No {kind}s are waiting.</EmptyCard>
       ) : (
         <div>
           <FilterNote table={table} />
-          <AlphabetList names={table.rows.map(listName)} enabled={!table.sort || table.sort.key === 'name'}>
+          <AlphabetList names={table.rows.map(listName)} enabled={table.rows.length > LETTERS_FROM && (!table.sort || table.sort.key === 'name')}>
             <section aria-label="Waiting invitations" className={`${styles.card} overflow-x-auto`}>
               <table className="w-full text-left text-[13px]">
-                <thead className={TABLE_HEAD}>
+                <thead className={`${TABLE_HEAD} max-sm:hidden`}>
                   <tr>
                     {COLUMNS.map(({ key }) => (
                       <ColumnHead key={key} table={table} column={key} className={`px-4 py-3 font-semibold ${HIDDEN[key] ?? ''}`} />
@@ -138,17 +141,19 @@ function InvitationTable({ rows, onSent }: { rows: HospitalInvitation[]; onSent:
                         <td className="px-4 py-3">
                           <p className="font-semibold">{row.kind === 'doctor' ? doctorDisplayName(row.name) : row.name}</p>
                           <p className="break-all text-[12px] text-[var(--doc-muted)]">{row.email}</p>
+                          <p className={`text-[12px] sm:hidden ${state === 'expired' ? 'text-[var(--doc-error-text)]' : 'text-[var(--doc-muted)]'}`}>
+                            {row.kind === 'doctor' ? 'Doctor' : 'Spark'} · {linkLabel(row)}
+                          </p>
                         </td>
                         <td className={`px-4 py-3 ${HIDDEN.kind}`}>{row.kind === 'doctor' ? 'Doctor' : 'Spark'}</td>
                         <td className={`px-4 py-3 ${HIDDEN.doctor}`}>{row.doctorName ? doctorDisplayName(row.doctorName) : '—'}</td>
                         <td className={`whitespace-nowrap px-4 py-3 ${HIDDEN.added}`}>{formatDate(row.createdAt)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 max-sm:hidden">
                           <Badge tone={state === 'expired' ? 'error' : state === 'expiring' ? 'warning' : 'neutral'}>
                             {linkLabel(row)}
                           </Badge>
-                          <div className="mt-2 sm:hidden">{sendButton}</div>
                         </td>
-                        <td className="hidden px-4 py-3 text-right sm:table-cell">
+                        <td className="px-4 py-3 text-right">
                           {sendButton}
                         </td>
                       </tr>

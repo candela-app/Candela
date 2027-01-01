@@ -2,8 +2,9 @@ name: Production Build and Deploy
 
 on:
   push:
-    branches: [main]
-  # Checks only. Every deploy job below also requires refs/heads/main.
+    # develop goes to the test app, main to the live one.
+    branches: [develop, main]
+  # Checks only. The live deploy jobs require refs/heads/main, and the test one refs/heads/develop.
   pull_request:
     branches: [develop, main]
   workflow_dispatch:
@@ -177,6 +178,55 @@ jobs:
           chmod +x .github/scripts/slack-notify.sh
           .github/scripts/slack-notify.sh "$SLACK_WEBHOOK_URL_WEB" \
             ":x: *Application deploy failed* (Vercel) — run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+  deploy-test:
+    name: Deploy Test App (Render and Vercel)
+    needs: [changes, ci]
+    # Keep this branch check: these steps must never run with the live secrets, or for main.
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_TEST_PROJECT_ID }}
+      RENDER_TEST_DEPLOY_HOOK_URL: ${{ secrets.RENDER_TEST_DEPLOY_HOOK_URL }}
+      BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+      FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
+    steps:
+      - name: Check what is set up and changed
+        id: setup
+        run: |
+          if [ -z "$RENDER_TEST_DEPLOY_HOOK_URL" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::The test app is not set up yet, so nothing was deployed. See docs/DEPLOYMENT_AND_ENV.md, section 10."
+            exit 0
+          fi
+          echo "backend=$BACKEND_CHANGED" >> "$GITHUB_OUTPUT"
+          echo "frontend=$FRONTEND_CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger the test backend on Render
+        if: steps.setup.outputs.backend == 'true'
+        run: curl --fail --silent --show-error -X POST "$RENDER_TEST_DEPLOY_HOOK_URL"
+
+      - name: Checkout
+        if: steps.setup.outputs.frontend == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.setup.outputs.frontend == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Deploy the test app to Vercel
+        if: steps.setup.outputs.frontend == 'true'
+        run: |
+          set -e
+          npm ci
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
   deploy-website:
     name: Deploy Website (Vercel)

@@ -1,10 +1,14 @@
 'use client';
 
-import { ArrowLeftRight, ChevronRight, PauseCircle, Stethoscope, UserPlus, UserX, Users } from 'lucide-react';
-import type { PatientSummary } from '@candela/shared';
-import styles from '@/components/doctor/DoctorDashboard.module.css';
-import { BarChart, NAVY } from '@/components/super-admin/Charts';
-import { doctorDisplayName, type AdminDoctorSummary } from './admin-types';
+import type { HospitalInsights, PatientSummary } from '@candela/shared';
+import { UserPlus } from 'lucide-react';
+import { useMemo } from 'react';
+import { LoadedPart } from '@/components/super-admin/Loaded';
+import { ActionPane, CareRow, NumberPane, OverviewCard, SparksPanel } from '@/components/super-admin/OverviewParts';
+import { PATIENTS_DETAIL, PracticeChart } from '@/components/super-admin/PracticeChart';
+import { useLoad } from '@/lib/use-load';
+import { hospitalInsightsPath } from './AdminInsights';
+import type { AdminDoctorSummary } from './admin-types';
 
 export type DoctorFilter = 'all' | 'active' | 'suspended' | 'ended';
 export type PatientFilter = 'all' | 'assigned' | 'unassigned';
@@ -12,110 +16,89 @@ export type PatientFilter = 'all' | 'assigned' | 'unassigned';
 interface AdminOverviewProps {
   doctors: AdminDoctorSummary[];
   patients: PatientSummary[];
-  patientCounts: Map<string, number>;
   onOpenDoctors: (filter: DoctorFilter) => void;
   onOpenPatients: (filter: PatientFilter) => void;
-  onOpenTransfers: () => void;
-  onOpenDoctor: (doctorId: string) => void;
   onAddDoctor: () => void;
 }
 
-export function AdminOverview({
-  doctors,
-  patients,
-  patientCounts,
-  onOpenDoctors,
-  onOpenPatients,
-  onOpenTransfers,
-  onOpenDoctor,
-  onAddDoctor,
-}: AdminOverviewProps) {
-  const active = doctors.filter((d) => d.organizationMembershipStatus === 'active').length;
-  const suspended = doctors.filter((d) => d.organizationMembershipStatus === 'suspended').length;
-  const unassigned = patients.filter((p) => !p.doctorId).length;
-  const busiest = doctors
-    .filter((d) => d.organizationMembershipStatus !== 'ended')
-    .sort((a, b) => (patientCounts.get(b.id) ?? 0) - (patientCounts.get(a.id) ?? 0))
-    .slice(0, 8);
+/** The hospital in one panel, then what someone has to do. Everything else is in the menu. */
+export function AdminOverview({ doctors, patients, onOpenDoctors, onOpenPatients, onAddDoctor }: AdminOverviewProps) {
+  const insights = useLoad<HospitalInsights>(useMemo(hospitalInsightsPath, []), { keepPrevious: true });
+  const active = doctors.filter((doctor) => doctor.organizationMembershipStatus === 'active').length;
+  const suspended = new Set(doctors.filter((doctor) => doctor.organizationMembershipStatus === 'suspended').map(({ id }) => id));
+  const statuses = insights.data?.statuses ?? [];
 
-  const metrics = [
-    { label: 'Active doctors', value: active, icon: Stethoscope, onClick: () => onOpenDoctors('active') },
-    { label: 'Sparks', value: patients.length, icon: Users, onClick: () => onOpenPatients('all') },
-    { label: 'Sparks without a doctor', value: unassigned, icon: UserX, onClick: () => onOpenPatients('unassigned') },
-    { label: 'Suspended doctors', value: suspended, icon: PauseCircle, onClick: () => onOpenDoctors('suspended') },
-  ];
-
-  const actions = [
-    { label: 'Add doctor', icon: UserPlus, onClick: onAddDoctor },
-    { label: 'Request a DocID transfer', icon: ArrowLeftRight, onClick: onOpenTransfers },
-    { label: 'View all Sparks', icon: Users, onClick: () => onOpenPatients('all') },
-  ];
+  const toDo = [
+    {
+      count: doctors.filter((doctor) => doctor.organizationMembershipNeedsReview).length,
+      label: 'Doctors whose records need review',
+      help: 'Contact Kandela, and we will correct them.',
+      onOpen: () => onOpenDoctors('all'),
+    },
+    {
+      count: patients.filter(({ doctorId }) => doctorId && suspended.has(doctorId)).length,
+      label: 'Sparks of a suspended doctor',
+      help: 'Nobody follows them now. Reactivate the doctor or move the Sparks.',
+      onOpen: () => onOpenDoctors('suspended'),
+    },
+    {
+      count: patients.filter(({ doctorId }) => !doctorId).length,
+      label: 'Sparks without a doctor',
+      help: 'Nobody can choose their games.',
+      onOpen: () => onOpenPatients('unassigned'),
+    },
+    {
+      count: (statuses[1] ?? 0) + (statuses[2] ?? 0),
+      label: 'Sparks who stopped practising',
+      help: 'No practice for a week or more.',
+      href: '/admin?section=activity',
+    },
+    {
+      count:
+        doctors.filter((doctor) => doctor.invitationPending && doctor.organizationMembershipStatus === 'active').length +
+        patients.filter(({ accountActivated }) => !accountActivated).length,
+      label: 'Invitations not accepted',
+      help: 'You can send them again.',
+      href: '/admin?section=invitations',
+    },
+  ].filter(({ count }) => count > 0);
 
   return (
-    <>
-      <div className={styles.overviewMetricsGrid}>
-        {metrics.map(({ label, value, icon: Icon, onClick }) => (
-          <button key={label} type="button" onClick={onClick} className={styles.metricCard}>
-            <span className="flex items-start justify-between gap-2">
-              <span className="text-[13px] font-medium text-[var(--doc-muted)]">{label}</span>
-              <Icon className="size-[18px] shrink-0 text-[var(--doc-primary)]" strokeWidth={1.9} />
-            </span>
-            <span className="mt-2 block text-[28px] font-semibold leading-tight tabular-nums">{value}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.overviewSplitGrid}>
-        <section className={`${styles.card} p-4 sm:p-6`}>
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
-            <h2 className="text-[16px] font-semibold">Doctors by Spark count</h2>
-            <button
-              type="button"
-              onClick={() => onOpenDoctors('all')}
-              className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[var(--doc-primary)] transition hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-            >
-              View all
-            </button>
-          </div>
-          {busiest.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">
-              No doctors yet. Add one to get started.
-            </p>
+    <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <SparksPanel label="Your hospital now" total={patients.length} practised={insights.data?.practising.now ?? null} href="/admin?section=activity">
+        <NumberPane href="/admin?section=doctors" value={active} label={active === 1 ? 'Doctor' : 'Doctors'} />
+        <ActionPane icon={<UserPlus aria-hidden className="size-[18px] shrink-0" />} label="Add doctor" onClick={onAddDoctor} />
+      </SparksPanel>
+      <div className="min-w-0 space-y-3.5 lg:space-y-5">
+        <OverviewCard title="Needs attention">
+          {toDo.length > 0 ? (
+            <ul className="divide-y divide-[var(--doc-border)]">
+              {toDo.map((item) => (
+                <li key={item.label}>
+                  <CareRow {...item} />
+                </li>
+              ))}
+            </ul>
           ) : (
-            <BarChart
-              series={[{ label: 'Sparks', color: NAVY }]}
-              rows={busiest.map((doctor) => ({
-                id: doctor.id,
-                label: doctorDisplayName(doctor.name),
-                values: [patientCounts.get(doctor.id) ?? 0],
-                note: doctor.email,
-                onOpen: () => onOpenDoctor(doctor.id),
-              }))}
-              empty="No doctor has Sparks yet."
-            />
+            <p className="pb-2 text-[14px] text-[var(--doc-muted)]">
+              {doctors.length === 0 ? 'Add your first doctor to begin.' : 'Nothing is waiting for you.'}
+            </p>
           )}
-        </section>
-
-        <section className={`${styles.card} p-4 sm:p-6`}>
-          <h2 className="text-[16px] font-semibold">Quick actions</h2>
-          <div className="mt-4 space-y-2.5">
-            {actions.map(({ label, icon: Icon, onClick }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={onClick}
-                className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 text-left transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--doc-primary)]">
-                  <Icon className="size-4" />
-                </span>
-                <span className="flex-1 text-[13px] font-semibold">{label}</span>
-                <ChevronRight className="size-4 shrink-0 text-[var(--doc-muted-soft)] group-hover:text-[var(--doc-primary)]" />
-              </button>
-            ))}
-          </div>
-        </section>
+        </OverviewCard>
+        {patients.length > 0 ? (
+          <OverviewCard title="Practice in the last 30 days">
+            <LoadedPart load={insights}>
+              {({ days }) =>
+                days.some((day) => day.sessions > 0) ? (
+                  <PracticeChart low days={days} detail={PATIENTS_DETAIL} />
+                ) : (
+                  <p className="pb-2 text-[13px] text-[var(--doc-muted)]">No practice yet.</p>
+                )
+              }
+            </LoadedPart>
+          </OverviewCard>
+        ) : null}
       </div>
-    </>
+    </div>
   );
 }

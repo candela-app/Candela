@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Request } from 'express';
 import type { User } from '../entities/user.entity';
+import { isKandelaStaff } from './staff-access';
 
 /** HTTP header for Super Admin emergency justification. */
 export const EMERGENCY_REASON_HEADER = 'x-emergency-reason';
@@ -14,16 +15,16 @@ export function readEmergencyReason(req: Request | undefined): string {
 
 /**
  * Hospital Admin / Doctor / Patient: no emergency reason required.
- * Super Admin: must supply a non-empty server-validated reason for sensitive ops.
+ * Super Admin and Kandela employees: must supply a non-empty server-validated reason for sensitive ops.
  */
 export function requireEmergencyReason(actor: User, reason: string): string {
-  if (actor.role !== 'super_admin') {
+  if (!isKandelaStaff(actor)) {
     return reason.trim();
   }
   const trimmed = reason.trim();
   if (trimmed.length < 3) {
     throw new BadRequestException(
-      'An emergency intervention reason is required for this Super Admin action',
+      'An emergency intervention reason is required for this action',
     );
   }
   if (trimmed.length > 2000) {

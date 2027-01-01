@@ -44,7 +44,8 @@ export interface TrialTotals {
 export interface PatientTrialRow {
   id: string;
   name: string;
-  email: string;
+  /** Null when the employee’s role hides contact details. */
+  email: string | null;
   startedAt: string;
   endsAt: string;
   lastPracticeAt: string | null;
@@ -62,7 +63,8 @@ export function trialFilterMatches(row: Pick<PatientTrialRow, 'endsAt'>, filter:
 export interface PlatformAccount {
   id: string;
   name: string;
-  email: string;
+  /** Null when the employee’s role hides contact details. */
+  email: string | null;
   role: UserRole;
   hasPassword: boolean;
   hasGoogle: boolean;
@@ -141,6 +143,14 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   create_announcement: 'Published an announcement',
   update_announcement: 'Changed an announcement',
   delete_announcement: 'Deleted an announcement',
+  add_employee: 'Added an employee',
+  change_employee_role: 'Changed an employee’s role',
+  resend_employee_invitation: 'Sent an employee invitation again',
+  make_employee_inactive: 'Made an employee inactive',
+  make_employee_active: 'Made an employee active again',
+  create_staff_role: 'Added a role',
+  update_staff_role: 'Changed a role',
+  delete_staff_role: 'Deleted a role',
 };
 
 export function auditActionLabel(action: string): string {

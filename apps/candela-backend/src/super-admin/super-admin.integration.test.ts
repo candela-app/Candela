@@ -75,6 +75,8 @@ async function patient(extra: Partial<PatientProfile> = {}): Promise<User> {
   return user;
 }
 
+const superAdmin = { id: randomUUID(), role: 'super_admin' } as User;
+
 let sessionNumber = 0;
 function session(patientId: string, recordedAt: Date) {
   sessionNumber += 1;
@@ -93,8 +95,8 @@ describe('hospital list', () => {
     await person('admin', { organizationId: org.id, name: 'Admin' });
     await doctor([org, 'active']);
     await patient({ organizationId: org.id });
-    const row = (await service.listOrganizations()).find((item) => item.id === org.id)!;
-    expect(await service.getOrganization(org.id)).toEqual(row);
+    const row = (await service.listOrganizations(superAdmin)).find((item) => item.id === org.id)!;
+    expect(await service.getOrganization(superAdmin, org.id)).toEqual(row);
     expect(row).toMatchObject({ name: 'Hospital', adminName: 'Admin', adminInvitationPending: true, pausedAt: null });
     expect(Object.keys(row).sort()).toEqual([
       'adminEmail', 'adminInvitationPending', 'adminName', 'adminPhone', 'code', 'contactEmail', 'createdAt', 'id', 'name', 'pausedAt',
@@ -115,7 +117,7 @@ describe('inviting a hospital', () => {
     await expect(auth.acceptPatientInvitation({ token: first, password: 'long-enough-1' })).rejects.toThrow('invalid or has expired');
     await auth.acceptPatientInvitation({ token: second, password: 'long-enough-1' });
     await expect(auth.acceptPatientInvitation({ token: second, password: 'long-enough-2' })).rejects.toThrow('invalid or has expired');
-    expect((await service.getOrganization(created.id)).adminInvitationPending).toBe(false);
+    expect((await service.getOrganization(superAdmin, created.id)).adminInvitationPending).toBe(false);
     await expect(service.resendAdminInvitation(created.id)).rejects.toThrow('already activated');
   });
 
@@ -146,7 +148,7 @@ describe('platform totals', () => {
       ended: before.trials.ended + 1,
       practisedAfterEnd: before.trials.practisedAfterEnd + 1,
     });
-    expect((await reports.trials()).find((row) => row.id === returned.id)?.lastPracticeAt).not.toBeNull();
+    expect((await reports.trials(superAdmin)).find((row) => row.id === returned.id)?.lastPracticeAt).not.toBeNull();
   });
 
   it('groups patients by their last practice and follows each starting week', async () => {
@@ -210,7 +212,7 @@ describe('insights', () => {
 
   it('opens a call list of the same length as each number', async () => {
     const { care } = await new PlatformInsightsService(db, platform).insights();
-    const list = await platform.list();
+    const list = await platform.list(true);
     for (const [reason, total] of Object.entries(care)) {
       expect(list.filter((row) => careReason(row) === reason)).toHaveLength(total);
     }
@@ -221,9 +223,9 @@ describe('accounts', () => {
   it('finds people by part of a name or email, without saying where they belong', async () => {
     const org = await hospital();
     const found = await doctor([org, 'active']);
-    await expect(accounts.search(' a ')).rejects.toThrow('at least 3');
-    expect(await accounts.search('%%%')).toEqual([]);
-    const [row] = await accounts.search(found.email.slice(0, 20).toUpperCase());
+    await expect(accounts.search(superAdmin, ' a ')).rejects.toThrow('at least 3');
+    expect(await accounts.search(superAdmin, '%%%')).toEqual([]);
+    const [row] = await accounts.search(superAdmin, found.email.slice(0, 20).toUpperCase());
     expect(row).toMatchObject({ id: found.id, role: 'doctor', invitationPending: true, lastSeenAt: null });
     expect(JSON.stringify(row)).not.toContain(org.id);
     expect(Object.keys(row).filter((key) => /org|hospital|referral|patient/i.test(key))).toEqual([]);
@@ -308,7 +310,7 @@ describe('pausing a hospital', () => {
 });
 
 describe('follow-up calls', () => {
-  const find = async (user: User) => (await platform.list()).find((row) => row.id === user.id)!;
+  const find = async (user: User) => (await platform.list(true)).find((row) => row.id === user.id)!;
 
   it('shows the phone number until the patient asks not to be called', async () => {
     const [user, actor] = [await patient(), await person('super_admin')];

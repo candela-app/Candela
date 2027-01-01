@@ -61,7 +61,7 @@ Every role has the same frame: a side menu on the left and content on the right.
 |---|---|
 | **Doctor** `/doctor` | Workspace: Overview, My Sparks, Invitations, Prescriptions, Transfers · Follow-up: Sparks to review, Recent practice, Hospital records · Insights: Insights, Analytics, Games guide · Account: My clinics, Announcements, My profile, Help |
 | **Hospital admin** `/admin` | Workspace: Overview, Doctors, Sparks, Invitations, Transfers · Insights: Insights, Spark activity, Reports, Device records · Communication: Announcements · Organisation: Organisation profile, Administrators, Activity log, Help |
-| **Super Admin** `/super-admin` | Platform: Overview, Insights, Hospitals, Spark calls, Users and access · Product: Subscriptions, Games, Platform activity · System: Announcements, Audit log, Settings |
+| **Super Admin** `/super-admin` | Platform: Overview, Insights, Hospitals, Spark calls, Users and access · Product: Subscriptions, Games, Platform activity · System: Announcements, Team, Audit log, Settings. A Kandela **employee** gets Home and only the pages of their role |
 | **Spark** `/dashboard` | Practice: Home, Your plan, All games, Calendar · Progress: My progress, Sessions, Achievements, Hospital records · Care: My doctor, Family photos, Announcements · Account: Profile, Privacy, Subscription, Help |
 
 Family photos appears only when it applies to that Spark.
@@ -80,6 +80,7 @@ Menu code: `DashboardSidebar.tsx` and `MenuScroller.tsx` in `components/admin`, 
 | `VerdictPill` | Better, Lower, Steady, … | `doctor/ProgressCharts.tsx` |
 | `ColourKey` | Meaning of the areas under a line | `doctor/ProgressCharts.tsx` |
 | `Tip` | Text shown when pointing at something | `super-admin/Charts.tsx` |
+| `OpenList` | A list with names: Super Admin gives a reason, for an employee it opens at once | `super-admin/OpenList.tsx` |
 | `Loaded` | Loading, error and content of a request | `super-admin/Loaded.tsx` |
 | `SearchedPatients` | List by name, with search and letters to jump to | `doctor/CaseloadUi.tsx` |
 | `AnnouncementBanners` | Important messages above the page | `layout/HeaderControls.tsx` |
@@ -119,6 +120,12 @@ Phone styles use `max-sm:` (below 640 px), so tablets and computers do not chang
 - A Spark's **Analytics** for the doctor: game, level, period and report in one or two rows, then the result. Each average is written once, large, above its graph. Exact terms, setting changes and single sessions stay.
 - A Spark's **Insights** answers in this order: what needs the doctor, are they practising, are they improving, do they follow the plan. Each card starts with the answer in large type.
 - The **History** tab names the games that changed. Levels, time and the full plan from then open with a tap.
+- **Hospital admin** pages use the same parts. `OverviewParts.tsx` has the glass panel (`SparksPanel`, `NumberPane`, `ActionPane`) and the “Needs attention” rows (`CareRow`), and `DayLog.tsx` groups a log by day. Letters beside a hospital list start after `LETTERS_FROM` names.
+- **Super Admin** pages share one style (`SuperAdminUi.tsx`). A list shows a name, one quiet line and at most one badge, and only when something is not normal (`Row`). A tap opens the details and the buttons in a dialog (`Facts`). `ScreenHeading` hides its description on phones.
+  - **Overview**: the navy panel with a flame for each Spark, hospitals and trials, then Sparks to take care of, hospitals to follow up (only when there are some) and the 30-day graph. The flames come from `SparkFlames`, as on the doctor's Overview.
+  - **Insights** and **Platform activity**: each card opens with its answer (`AnswerCard`). Sparks to take care of is only on Overview. An employee without the Overview sees it on Insights.
+  - **Spark calls**: search, one **Filters** button, and a chip for each filter in use. On a phone each Spark has a call button, and a tap opens the details and the form to save the call.
+  - **Subscriptions** writes each number once, next to the ring. **Settings** puts what is not set up first. **Audit log** is grouped by day, and marks only what failed.
 - Wide tables become rows: add `styles.phoneRows` to the table and `data-label` to each cell. Add `styles.phoneFilters` when the headings sort and filter. Tabs stay named, in one row that scrolls sideways.
 - On a `SessionChart`, days close together share one dot and single sessions are hidden.
 

@@ -15,6 +15,10 @@ export interface PatientFollowUp {
   note: string | null;
   /** YYYY-MM-DD, only for `call_back`. */
   callBackOn: string | null;
+  /** Who made the call. Null when the account was deleted. */
+  callerName: string | null;
+  /** Who promised to call back, or took it over. Null means anyone may. */
+  callBackBy: string | null;
   createdAt: string;
 }
 
@@ -27,7 +31,8 @@ export interface CreateFollowUpRequest {
 export interface PlatformPatient {
   id: string;
   name: string;
-  email: string;
+  /** Null when the employee’s role hides contact details. */
+  email: string | null;
   /** Null for a direct user. */
   organizationId: string | null;
   organizationName: string | null;
@@ -44,7 +49,7 @@ export interface PlatformPatient {
   sessionsPrevious7Days: number;
   /** The patient asked not to be called. */
   callsOff: boolean;
-  /** Null when calls are off, or without a number. */
+  /** Null when calls are off, without a number, or when the employee’s role hides contact details. */
   call: { name: string; phone: string; isGuardian: boolean } | null;
   /** Newest first. */
   followUps: PatientFollowUp[];

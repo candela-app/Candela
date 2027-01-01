@@ -9,10 +9,14 @@ import { isTherapyModuleId } from '../common/catalog';
 import { disabledGameIds } from '../common/disabled-games';
 import { signOutPausedStaff } from '../common/hospital-pause';
 import { DisabledGame } from '../entities/disabled-game.entity';
+import { maySeeContact } from '../common/staff-access';
 import { Organization } from '../entities/organization.entity';
 import { User } from '../entities/user.entity';
 
 const BCRYPT_ROUNDS = 10;
+
+const forActor = (actor: User, org: OrganizationSummary): OrganizationSummary =>
+  maySeeContact(actor) ? org : { ...org, contactEmail: null, adminEmail: null, adminPhone: null };
 
 function summary(org: Organization, admin: User | undefined): OrganizationSummary {
   return {
@@ -37,15 +41,15 @@ export class SuperAdminService {
     @Inject(AuthService) private readonly auth: AuthService,
   ) {}
 
-  async listOrganizations(): Promise<OrganizationSummary[]> {
+  async listOrganizations(actor: User): Promise<OrganizationSummary[]> {
     const orgs = await this.db.getRepository(Organization).find({ order: { createdAt: 'ASC' } });
     const admins = await this.db.getRepository(User).find({ where: { role: 'admin' }, order: { createdAt: 'ASC' } });
-    return orgs.map((org) => summary(org, admins.find((user) => user.organizationId === org.id)));
+    return orgs.map((org) => forActor(actor, summary(org, admins.find((user) => user.organizationId === org.id))));
   }
 
-  async getOrganization(id: string): Promise<OrganizationSummary> {
+  async getOrganization(actor: User, id: string): Promise<OrganizationSummary> {
     const { org, admin } = await this.findOrganization(id);
-    return summary(org, admin);
+    return forActor(actor, summary(org, admin));
   }
 
   private async findOrganization(id: string): Promise<{ org: Organization; admin: User | undefined }> {

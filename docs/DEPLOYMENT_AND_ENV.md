@@ -203,7 +203,7 @@ Automated backend and shared unit tests, and TypeScript checks, are separate fro
 
 ## 9. GitHub Actions & Slack
 
-Pull requests into `develop` or `main` run the checks. Production deploys on push to `main` (`.github/workflows/deploy.yml`).
+Pull requests into `develop` or `main` run the checks. Production deploys on push to `main`, and the test app on push to `develop` (`.github/workflows/deploy.yml`).
 
 | Secret | Purpose |
 |---|---|
@@ -212,5 +212,45 @@ Pull requests into `develop` or `main` run the checks. Production deploys on pus
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel deploy |
 | `RENDER_DEPLOY_HOOK_URL` | Render deploy hook |
 | `EXPO_TOKEN` (+ backups) | EAS APK |
+| `VERCEL_TEST_PROJECT_ID`, `RENDER_TEST_DEPLOY_HOOK_URL` | Test app, see section 10. Nothing is deployed to the test app until both are set |
 
 Never commit webhook URLs or tokens.
+
+---
+
+## 10. Test app
+
+A second copy of Kandela with its own database, for trying changes before they go live. It never holds real people's data. It uses free plans only.
+
+| Part | Live | Test |
+|---|---|---|
+| Branch | `main` | `develop` |
+| Database and photos | Current Supabase project | New project `kandela-test` |
+| Backend | Current Render service | Second free service in the **same** workspace |
+| Application | Current Vercel project | New project `kandela-test` |
+
+Limits of the free plans: both Render services share 750 running hours a month and sleep after 15 minutes without use, so the first page can take about a minute. Supabase allows two active free projects, and pauses one that is not used for about a week. Vercel's Hobby plan is for non-commercial use only.
+
+### Set it up once
+
+1. **Supabase:** create the project `kandela-test`, in the same region as the live one. In Storage, create two private buckets, `familiar-faces` and `profile-photos`.
+2. **Render:** in the same workspace, create a free web service from this repository. Copy the root folder, build command and start command from the live service. Set the branch to `develop`, and turn **Auto-Deploy off**, because GitHub starts each deploy after the checks pass.
+3. **Vercel:** create the project `kandela-test` from this repository, with the same root folder as the application. Turn off automatic Git deploys, for the same reason.
+4. **Environment variables:** type the values into the Render and Vercel dashboards yourself. Never put them in the repository, a message or a screenshot.
+
+   | Where | Variables | Value |
+   |---|---|---|
+   | Render | `DATABASE_URL`, `DATABASE_URL_DIRECT`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | From `kandela-test`. **Check twice:** with the live values, tests would change real data |
+   | Render | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | New random values, never the live ones. Otherwise a session from one app could work in the other |
+   | Render | `ADMIN_1_EMAIL`, `ADMIN_1_PASSWORD`, `ADMIN_1_NAME` | Your own email address and a new password |
+   | Render | `FRONTEND_URL` | Address of the Vercel test project |
+   | Render | `MAIL_*`, `SMTP_*`, `GOOGLE_CLIENT_ID_*`, bucket names, `NODE_ENV` | Same as live |
+   | Vercel | `NEXT_PUBLIC_API_URL`, and `BACKEND_URL` if the live project has it | Address of the Render test service |
+   | Vercel | `NEXT_PUBLIC_WEBSITE_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Same as live |
+
+5. **GitHub:** under Settings → Secrets and variables → Actions, add `RENDER_TEST_DEPLOY_HOOK_URL` (Render → Settings → Deploy Hook) and `VERCEL_TEST_PROJECT_ID` (Vercel → Settings → Project ID).
+6. **Google sign-in:** add the address of the test app to the authorised origins of the web client.
+
+The tables and your Super Admin account are created when the test backend starts for the first time.
+
+**Email:** the test app sends real email and shares Brevo's 300 a day. Until it can limit who gets email, only type addresses that are yours.

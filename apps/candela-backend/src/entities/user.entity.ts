@@ -1,3 +1,4 @@
+import type { StaffAccess } from '@candela/shared';
 import {
   Column,
   CreateDateColumn,
@@ -11,7 +12,8 @@ import { DoctorProfile } from './doctor-profile.entity';
 import { PatientProfile } from './patient-profile.entity';
 import { Organization } from './organization.entity';
 
-export type UserRole = 'super_admin' | 'admin' | 'doctor' | 'patient';
+/** `employee` works for Kandela, and sees what their staff role allows. */
+export type UserRole = 'super_admin' | 'employee' | 'admin' | 'doctor' | 'patient';
 
 @Entity('users')
 export class User {
@@ -55,5 +57,8 @@ export class User {
 
   @OneToOne(() => PatientProfile, (profile) => profile.user)
   patientProfile?: PatientProfile;
+
+  /** Not stored here. Filled in by RolesGuard for an employee, on each request. */
+  access?: StaffAccess;
 }
 

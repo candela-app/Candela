@@ -20,7 +20,7 @@ export const ADMIN_HELP: HelpQuestion[] = [
   },
   {
     ask: 'How do I move a Spark to another doctor?',
-    answer: 'Open Transfers, choose the Spark and enter the new doctor’s DocID. We email the Spark, and nothing changes until they confirm.',
+    answer: 'Open the Spark and choose Move to another doctor, or open Transfers. We email the Spark, and nothing changes until they confirm.',
   },
   {
     ask: 'Why can’t I see Sparks’ results?',

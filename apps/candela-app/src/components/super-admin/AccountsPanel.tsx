@@ -4,17 +4,20 @@ import { ACCOUNT_SEARCH_LIMIT, ACCOUNT_SEARCH_MIN, type PlatformAccount, type Us
 import { FormEvent, useState } from 'react';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import { formatDate } from '@/components/admin/admin-types';
-import { Badge, DANGER_BTN, EmptyCard, PageHeading, TABLE_HEAD } from '@/components/admin/AdminUi';
+import { Badge, DANGER_BTN, EmptyCard } from '@/components/admin/AdminUi';
 import { SearchInput } from '@/components/common/SearchInput';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { api, withEmergencyReason } from '@/lib/api';
+import { useStaffAccess } from '@/lib/use-staff-access';
 import { useToast } from '@/lib/toast-context';
 import { messageOf } from './Loaded';
 import { ReasonDialog } from './ReasonDialog';
 import { ReasonForm } from './ReasonForm';
+import { Facts, Initials, Row, Rows, ScreenHeading } from './SuperAdminUi';
 
 const ROLES: Record<UserRole, string> = {
   super_admin: 'Super Admin',
+  employee: 'Kandela employee',
   admin: 'Hospital admin',
   doctor: 'Doctor',
   patient: 'Spark',
@@ -33,26 +36,27 @@ interface AccountAction {
 }
 
 function describeAction(id: ActionId, account: PlatformAccount): AccountAction {
+  const address = account.email ?? 'their email address';
   const base = `/api/super-admin/accounts/${account.id}`;
   switch (id) {
     case 'invite':
       return {
         label: 'Send invitation again',
         title: `Send ${account.name} a new invitation?`,
-        description: `We email ${account.email} a link to activate the account. Earlier links stop working.`,
+        description: `We email ${address} a link to activate the account. Earlier links stop working.`,
         path: `${base}/invitations/resend`,
         method: 'POST',
-        done: `Invitation sent to ${account.email}`,
+        done: `Invitation sent to ${address}`,
         sendsEmail: true,
       };
     case 'reset':
       return {
         label: 'Send password reset link',
         title: `Send ${account.name} a password reset link?`,
-        description: `We email ${account.email} a link to choose a new password. The current password works until they do.`,
+        description: `We email ${address} a link to choose a new password. The current password works until they do.`,
         path: `${base}/password-reset`,
         method: 'POST',
-        done: `Reset link sent to ${account.email}`,
+        done: `Reset link sent to ${address}`,
         sendsEmail: true,
       };
     case 'sign_out':
@@ -77,13 +81,14 @@ function describeAction(id: ActionId, account: PlatformAccount): AccountAction {
   }
 }
 
-function actionsFor(account: PlatformAccount): ActionId[] {
+/** Invitations to employees are sent from the Team page. Deleting a doctor is only for Super Admin. */
+function actionsFor(account: PlatformAccount, isSuperAdmin: boolean): ActionId[] {
   if (account.role === 'super_admin') return account.hasPassword ? ['reset'] : [];
   return [
-    ...(account.invitationPending ? (['invite'] as const) : []),
+    ...(account.invitationPending && account.role !== 'employee' ? (['invite'] as const) : []),
     ...(account.hasPassword ? (['reset'] as const) : []),
     ...(account.invitationPending ? [] : (['sign_out'] as const)),
-    ...(account.role === 'doctor' ? (['delete'] as const) : []),
+    ...(account.role === 'doctor' && isSuperAdmin ? (['delete'] as const) : []),
   ];
 }
 
@@ -94,6 +99,8 @@ function signInMethod(account: PlatformAccount): string {
 
 export function AccountsPanel() {
   const toast = useToast();
+  const { isSuperAdmin, can, showContact } = useStaffAccess();
+  const canHelp = can('accounts', 'manage');
   const [reason, setReason] = useState('');
   const [text, setText] = useState('');
   const [found, setFound] = useState<{ query: string; accounts: PlatformAccount[] } | null>(null);
@@ -129,9 +136,9 @@ export function AccountsPanel() {
   }
 
   const heading = (
-    <PageHeading title="Users and access" description="Find a person’s account and help them get back in. Hospitals are not shown." />
+    <ScreenHeading title="Users and access" description="Find a person’s account and help them get back in. Hospitals are not shown." />
   );
-  if (!reason) {
+  if (!reason && isSuperAdmin) {
     return (
       <>
         {heading}
@@ -150,31 +157,33 @@ export function AccountsPanel() {
   return (
     <>
       {heading}
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+      <form onSubmit={submit} className="flex items-center gap-2">
         <SearchInput
           value={text}
           onChange={setText}
-          placeholder="Name or email"
-          className="w-full sm:w-80"
-          aria-label="Search accounts by name or email"
+          placeholder={showContact ? 'Name or email' : 'Name'}
+          className="min-w-0 flex-1 sm:max-w-80"
+          aria-label={showContact ? 'Search accounts by name or email' : 'Search accounts by name'}
         />
         <button type="submit" disabled={busy} className={styles.primaryBtn}>
           {busy ? 'Searching…' : 'Search'}
         </button>
-        <span className="text-[13px] text-[var(--doc-muted)]">
-          Reason: {reason}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              setReason('');
-              setFound(null);
-            }}
-            className="cursor-pointer font-semibold text-[var(--doc-primary)] hover:underline"
-          >
-            Change
-          </button>
-        </span>
       </form>
+        {isSuperAdmin ? (
+          <p className="text-[13px] text-[var(--doc-muted)]">
+            Reason: {reason}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setReason('');
+                setFound(null);
+              }}
+              className="cursor-pointer font-semibold text-[var(--doc-primary)] hover:underline"
+            >
+              Change
+            </button>
+          </p>
+        ) : null}
       {error ? (
         <p role="alert" className="text-[13px] text-[var(--doc-error-text)]">
           {error}
@@ -185,51 +194,19 @@ export function AccountsPanel() {
         <EmptyCard>No account matches “{found.query}”.</EmptyCard>
       ) : (
         <>
-          <div className={`${styles.card} overflow-x-auto`}>
-            <table className={`w-full sm:min-w-[760px] text-left text-[13px] ${styles.phoneRows}`}>
-              <thead className={TABLE_HEAD}>
-                <tr>
-                  {['Person', 'Role', 'Signs in with', 'Last used'].map((title) => (
-                    <th key={title} scope="col" className="px-5 py-3 font-semibold">
-                      {title}
-                    </th>
-                  ))}
-                  <th scope="col" className="px-5 py-3">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--doc-border)]">
-                {found.accounts.map((account) => (
-                  <tr key={account.id}>
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold">{account.name}</p>
-                      <p className="break-all text-[12px] text-[var(--doc-muted)]">{account.email}</p>
-                    </td>
-                    <td data-label="Role" className="whitespace-nowrap px-5 py-3.5">{ROLES[account.role]}</td>
-                    <td data-label="Signs in with" className="whitespace-nowrap px-5 py-3.5">
-                      {account.invitationPending ? <Badge tone="warning">Invitation not accepted</Badge> : signInMethod(account)}
-                    </td>
-                    <td data-label="Last used" className="whitespace-nowrap px-5 py-3.5 text-[var(--doc-muted)]">
-                      {account.lastSeenAt ? formatDate(account.lastSeenAt) : 'Never'}
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      {actionsFor(account).length > 0 ? (
-                        <button
-                          type="button"
-                          aria-label={`Help ${account.name}`}
-                          onClick={() => setOpen(account)}
-                          className={styles.secondaryBtn}
-                        >
-                          Help
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Rows label="Accounts found">
+            {found.accounts.map((account) => (
+              <li key={account.id}>
+                <Row
+                  title={account.name}
+                  line={account.email ? `${ROLES[account.role]} · ${account.email}` : ROLES[account.role]}
+                  lead={<Initials name={account.name} />}
+                  end={account.invitationPending ? <Badge tone="warning">Invited</Badge> : null}
+                  onOpen={() => setOpen(account)}
+                />
+              </li>
+            ))}
+          </Rows>
           {found.accounts.length === ACCOUNT_SEARCH_LIMIT ? (
             <p className="text-[13px] text-[var(--doc-muted)]">
               Only the first {ACCOUNT_SEARCH_LIMIT} matches are shown. Type more of the name or email.
@@ -239,9 +216,17 @@ export function AccountsPanel() {
       )}
 
       {open && !chosen ? (
-        <AdminDialog title={open.name} description={`${ROLES[open.role]} · ${open.email}`} onClose={() => setOpen(null)}>
-          <div className="space-y-2">
-            {actionsFor(open).map((id) => (
+        <AdminDialog title={open.name} onClose={() => setOpen(null)}>
+          <Facts
+            items={[
+              ['Role', ROLES[open.role]],
+              ['Email', open.email],
+              ['Signs in with', open.invitationPending ? 'Invitation not accepted' : signInMethod(open)],
+              ['Last used', open.lastSeenAt ? formatDate(open.lastSeenAt) : 'Never'],
+            ]}
+          />
+          <div className="mt-4 space-y-2">
+            {(canHelp ? actionsFor(open, isSuperAdmin) : []).map((id) => (
               <button
                 key={id}
                 type="button"

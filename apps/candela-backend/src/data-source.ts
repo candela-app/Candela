@@ -58,6 +58,9 @@ import { AddDisabledGames1813000000000 } from './migrations/1813000000000-AddDis
 import { AddGamesPerDay1814000000000 } from './migrations/1814000000000-AddGamesPerDay';
 import { AllowAdministratorsInHospitalLog1815000000000 } from './migrations/1815000000000-AllowAdministratorsInHospitalLog';
 import { AddPracticeReminders1816000000000 } from './migrations/1816000000000-AddPracticeReminders';
+import { AddEmployeesAndRoles1817000000000 } from './migrations/1817000000000-AddEmployeesAndRoles';
+import { Employee } from './entities/employee.entity';
+import { StaffRole } from './entities/staff-role.entity';
 import { UserConsent } from './entities/user-consent.entity';
 import { DEVICE_RECORD_ENTITIES } from './entities/device-records.entity';
 import { loadBackendEnv } from './common/load-env';
@@ -98,6 +101,8 @@ export const AppDataSource = new DataSource({
     UserConsent,
     PatientFollowUp,
     DisabledGame,
+    Employee,
+    StaffRole,
     ...DEVICE_RECORD_ENTITIES,
   ],
   migrations: [
@@ -133,6 +138,7 @@ export const AppDataSource = new DataSource({
     AddGamesPerDay1814000000000,
     AllowAdministratorsInHospitalLog1815000000000,
     AddPracticeReminders1816000000000,
+    AddEmployeesAndRoles1817000000000,
   ],
 });
 

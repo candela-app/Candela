@@ -1,5 +1,6 @@
 import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { DataSource } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { RolesGuard } from '../common/roles.guard';
 import type { UserRole } from '../entities/user.entity';
@@ -14,18 +15,18 @@ function requestAs(role: UserRole, headers: Record<string, string> = {}): Execut
 }
 
 describe('GET /api/organizations/:id/memberships authorization', () => {
-  const guard = new RolesGuard(new Reflector());
+  const guard = new RolesGuard(new Reflector(), {} as DataSource);
 
-  it('forbids Super Admin, with or without an emergency reason', () => {
-    expect(() => guard.canActivate(requestAs('super_admin'))).toThrow(ForbiddenException);
-    expect(() => guard.canActivate(requestAs('super_admin', { 'x-emergency-reason': 'incident' })))
-      .toThrow(ForbiddenException);
+  it('forbids Super Admin, with or without an emergency reason', async () => {
+    await expect(guard.canActivate(requestAs('super_admin'))).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(requestAs('super_admin', { 'x-emergency-reason': 'incident' })))
+      .rejects.toThrow(ForbiddenException);
   });
 
-  it('admits Hospital Admin only', () => {
-    expect(guard.canActivate(requestAs('admin'))).toBe(true);
+  it('admits Hospital Admin only', async () => {
+    expect(await guard.canActivate(requestAs('admin'))).toBe(true);
     for (const role of ['doctor', 'patient'] as const) {
-      expect(() => guard.canActivate(requestAs(role))).toThrow(ForbiddenException);
+      await expect(guard.canActivate(requestAs(role))).rejects.toThrow(ForbiddenException);
     }
   });
 });

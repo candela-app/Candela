@@ -1,7 +1,9 @@
 import { ALL_MODULE_IDS } from './game-registry';
 import type { PatientTrialStatus } from './profile-types';
+import type { StaffAccess } from './staff';
 
-export type UserRole = 'super_admin' | 'admin' | 'doctor' | 'patient';
+/** `employee` works for Kandela, and sees what their staff role allows. */
+export type UserRole = 'super_admin' | 'employee' | 'admin' | 'doctor' | 'patient';
 export type PatientOrigin = 'doctor_created' | 'self_signup';
 export type DocIdRequestSource = 'self' | 'change' | 'internal';
 export type DocIdRequestStatus = 'pending' | 'accepted' | 'rejected';
@@ -229,6 +231,8 @@ export interface SessionUser {
     previousReferralCodes: string[];
     trial: PatientTrialStatus;
   } | null;
+  /** Only for a Kandela employee. */
+  staff?: StaffAccess | null;
   allowedModuleIds: string[];
   /** Games Kandela has turned off for everyone. Absent from servers that cannot turn games off. */
   disabledModuleIds?: string[];
