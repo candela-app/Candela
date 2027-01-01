@@ -2,7 +2,6 @@
 
 import type { AnnouncementItem, OrganizationSummary } from '@candela/shared';
 import { useSearchParams } from 'next/navigation';
-import { PageHeading } from '@/components/admin/AdminUi';
 import { AccountsPanel } from '@/components/super-admin/AccountsPanel';
 import { ActivityPanel } from '@/components/super-admin/ActivityPanel';
 import { AnnouncementsPanel } from '@/components/super-admin/AnnouncementsPanel';
@@ -14,11 +13,16 @@ import { Loaded } from '@/components/super-admin/Loaded';
 import { PatientsPanel } from '@/components/super-admin/PatientsPanel';
 import { SettingsPanel } from '@/components/super-admin/SettingsPanel';
 import { SubscriptionsPanel } from '@/components/super-admin/SubscriptionsPanel';
+import { EmployeeHome } from '@/components/super-admin/EmployeeHome';
+import { TeamPanel } from '@/components/super-admin/TeamPanel';
 import { SuperAdminOverview } from '@/components/super-admin/SuperAdminOverview';
+import { ScreenHeading } from '@/components/super-admin/SuperAdminUi';
 import { readSuperAdminSection } from '@/components/super-admin/sections';
+import { useStaffAccess } from '@/lib/use-staff-access';
 
 export default function SuperAdminPage() {
   const searchParams = useSearchParams();
+  const { isSuperAdmin } = useStaffAccess();
   switch (readSuperAdminSection(searchParams.get('tab'))) {
     case 'hospitals':
       return (
@@ -31,7 +35,7 @@ export default function SuperAdminPage() {
     case 'patients':
       return (
         <>
-          <PageHeading
+          <ScreenHeading
             title="Spark calls"
             description="See who has stopped practising or finished their trial, and keep a record of calls."
           />
@@ -60,9 +64,11 @@ export default function SuperAdminPage() {
           )}
         </Loaded>
       );
+    case 'team':
+      return <TeamPanel />;
     case 'settings':
       return <SettingsPanel />;
     default:
-      return <SuperAdminOverview />;
+      return isSuperAdmin ? <SuperAdminOverview /> : <EmployeeHome />;
   }
 }

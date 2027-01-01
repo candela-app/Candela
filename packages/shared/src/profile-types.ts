@@ -149,7 +149,7 @@ export type MeProfileResponse =
   | { role: 'patient'; profile: PatientIdentityProfile }
   | { role: 'doctor'; profile: DoctorIdentityProfile }
   | { role: 'admin'; profile: OrganizationIdentityProfile | null; organizationId: string | null }
-  | { role: 'super_admin'; profile: null };
+  | { role: 'super_admin' | 'employee'; profile: null };
 
 export interface DoctorOrganizationMembershipView {
   id: string;

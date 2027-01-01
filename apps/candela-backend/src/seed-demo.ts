@@ -11,6 +11,7 @@ import {
   type TherapyModuleId,
 } from '@candela/shared';
 import { In, type DataSource, type EntityManager } from 'typeorm';
+import { isValidReferralCode } from './common/referral-code';
 import { AppDataSource } from './data-source';
 import { Announcement } from './entities/announcement.entity';
 import { DocIdHistory } from './entities/docid-history.entity';
@@ -40,8 +41,8 @@ const DOCTOR_EMAIL = 'demo.doctor@example.com';
 const SECOND_DOCTOR_EMAIL = 'demo.doctor2@example.com';
 const PATIENT_EMAIL = 'demo.patient@example.com';
 const DOCTORS = [
-  { email: DOCTOR_EMAIL, name: 'Dr. Demo Doctor', code: 'DEMO01', phone: '+919000000100', joined: 90, title: 'Consultant', years: 9 },
-  { email: SECOND_DOCTOR_EMAIL, name: 'Dr. Second Demo Doctor', code: 'DEMO02', phone: '+919000000198', joined: 84, title: 'Optometrist', years: 4 },
+  { email: DOCTOR_EMAIL, name: 'Dr. Demo Doctor', code: 'DEM001', phone: '+919000000100', joined: 90, title: 'Consultant', years: 9 },
+  { email: SECOND_DOCTOR_EMAIL, name: 'Dr. Second Demo Doctor', code: 'DEM002', phone: '+919000000198', joined: 84, title: 'Optometrist', years: 4 },
 ];
 const FOLDER = 'Demo eye tests';
 const CONDITION = 'Demo: convergence difficulty';
@@ -489,6 +490,8 @@ async function add(db: EntityManager, password: string): Promise<{ patients: num
 
   const doctorIds: string[] = [];
   for (const person of DOCTORS) {
+    // A code in another format can be saved, but every transfer to that doctor would fail.
+    if (!isValidReferralCode(person.code)) throw new Error(`${person.code} is not a valid DocID.`);
     const doctor = await users.save({
       email: person.email,
       name: person.name,

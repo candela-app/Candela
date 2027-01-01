@@ -1,159 +1,104 @@
 'use client';
 
-import {
-  auditActionLabel,
-  TRIAL_ENDING_SOON_DAYS,
-  type AuditLogPage,
-  type OrganizationSummary,
-  type PlatformActivity,
-  type PlatformInsights,
-  type SuperAdminMetrics,
-} from '@candela/shared';
-import { Building2, ChevronRight, Clock, CreditCard, Megaphone, Phone, Plus, Users } from 'lucide-react';
+import type { OrganizationSummary, PlatformActivity, PlatformInsights, SuperAdminMetrics } from '@candela/shared';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { PageHeading } from '@/components/admin/AdminUi';
-import styles from '@/components/doctor/DoctorDashboard.module.css';
-import { activityPath } from './ActivityPanel';
-import { auditTarget, auditTime } from './AuditLogsPanel';
 import { HospitalStatusBadge } from './HospitalsPanel';
+import styles from '@/components/doctor/DoctorDashboard.module.css';
+import { useLoad } from '@/lib/use-load';
+import { activityPath } from './ActivityPanel';
 import { CareList, insightsPath } from './InsightsPanel';
-import { Loaded } from './Loaded';
-import { PATIENTS_DETAIL, PracticeChart } from './PracticeChart';
-import { StatCard } from './StatCard';
+import { Loaded, LoadedPart } from './Loaded';
+import { NumberPane, OverviewCard, SparksPanel } from './OverviewParts';
+import { PATIENTS_DETAIL, PracticeChart, count } from './PracticeChart';
 import { superAdminPath } from './sections';
+import { ScreenHeading } from './SuperAdminUi';
 
-const ROW =
-  'group flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[var(--doc-surface-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]';
+const HOSPITALS_SHOWN = 5;
 
-function Card({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
+function Totals({ metrics, practised }: { metrics: SuperAdminMetrics; practised: number | null }) {
+  const { totalOrganizations, totalPatients, trials } = metrics;
   return (
-    <section className={`${styles.card} p-4 sm:p-6`}>
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--doc-border)] pb-4">
-        <h2 className="text-[16px] font-semibold">{title}</h2>
-        {link ? (
-          <Link
-            href={link.href}
-            className="shrink-0 rounded-lg px-2.5 py-1 text-[13px] font-semibold text-[var(--doc-primary)] transition hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-          >
-            {link.label}
-          </Link>
-        ) : null}
-      </div>
-      {children}
-    </section>
+    <SparksPanel label="Kandela now" total={totalPatients} practised={practised} href={superAdminPath('activity')}>
+      <NumberPane href={superAdminPath('hospitals')} value={totalOrganizations} label={totalOrganizations === 1 ? 'Hospital' : 'Hospitals'} />
+      <NumberPane
+        href={superAdminPath('subscriptions')}
+        value={trials.active}
+        label="On trial"
+        note={trials.endingSoon > 0 ? `${trials.endingSoon} ending soon` : undefined}
+      />
+    </SparksPanel>
   );
 }
 
-const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="py-8 text-center text-[13px] text-[var(--doc-muted)]">{children}</p>
-);
+/** Only hospitals where something is left to do. Nothing is shown when there are none. */
+function HospitalsToFollowUp() {
+  const { data } = useLoad<OrganizationSummary[]>('/api/super-admin/organizations', { keepPrevious: true });
+  const waiting = data?.filter((org) => org.adminInvitationPending || org.pausedAt) ?? [];
+  if (waiting.length === 0) return null;
+  return (
+    <OverviewCard
+      title="Hospitals to follow up"
+      total={waiting.length}
+      link={waiting.length > HOSPITALS_SHOWN ? { label: 'See all', name: 'See all hospitals', href: superAdminPath('hospitals') } : undefined}
+    >
+      <ul className="divide-y divide-[var(--doc-border)]">
+        {waiting.slice(0, HOSPITALS_SHOWN).map((org) => (
+          <li key={org.id}>
+            <Link href={`/super-admin/organizations/${org.id}`} className={`${styles.rowLink} flex min-h-[48px] items-center gap-3 py-2`}>
+              <span className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">{org.name}</span>
+              <HospitalStatusBadge hospital={org} />
+              <ChevronRight aria-hidden className="-ml-1 size-[18px] shrink-0 text-[var(--doc-muted)]" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </OverviewCard>
+  );
+}
 
-const ACTIONS = [
-  { label: 'Find Sparks to call', icon: Phone, href: superAdminPath('patients') },
-  { label: 'Add hospital', icon: Plus, href: '/super-admin/add-organization' },
-  { label: 'New announcement', icon: Megaphone, href: `${superAdminPath('announcements')}&new=1` },
-];
-
+/** Who needs help now. Everything else is in the menu. */
 export function SuperAdminOverview() {
+  const activity = useLoad<PlatformActivity>(activityPath(), { keepPrevious: true });
   return (
     <>
-      <PageHeading title="Overview" description="Kandela as a whole. Each hospital’s own work stays with the hospital." />
-      <Loaded<SuperAdminMetrics> path="/api/super-admin/metrics">
-        {({ totalOrganizations, totalPatients, trials }) => (
-          <div className={styles.overviewMetricsGrid}>
-            <StatCard label="Hospitals" value={totalOrganizations} icon={Building2} href={superAdminPath('hospitals')} />
-            <StatCard label="Sparks" value={totalPatients} icon={Users} href={superAdminPath('patients')} />
-            <StatCard
-              label="On trial"
-              value={trials.active}
-              note={`${trials.endingSoon} end within ${TRIAL_ENDING_SOON_DAYS} days`}
-              icon={Clock}
-              href={superAdminPath('subscriptions')}
-            />
-            <StatCard
-              label="Paid Sparks"
-              value="–"
-              note="Payments are not set up yet"
-              icon={CreditCard}
-              href={superAdminPath('subscriptions')}
-            />
+      <ScreenHeading title="Overview" description="All of Kandela today, and who needs a call." />
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 xl:grid-cols-[400px_minmax(0,1fr)] lg:gap-5">
+        <div className="min-w-0 space-y-3.5 lg:space-y-5">
+          <Loaded<SuperAdminMetrics> path="/api/super-admin/metrics">
+            {(metrics) => <Totals metrics={metrics} practised={activity.data?.groups.last7Days ?? null} />}
+          </Loaded>
+          <div className="max-lg:hidden">
+            <HospitalsToFollowUp />
           </div>
-        )}
-      </Loaded>
-
-      <div className={styles.overviewSplitGrid}>
-        <Card title="Practice sessions, last 30 days" link={{ label: 'Details', href: superAdminPath('activity') }}>
-          <Loaded<PlatformActivity> path={activityPath()}>{({ days }) => <PracticeChart days={days} detail={PATIENTS_DETAIL} />}</Loaded>
-        </Card>
-        <Card title="Quick actions">
-          <div className="mt-4 space-y-2.5">
-            {ACTIONS.map(({ label, icon: Icon, href }) => (
-              <Link
-                key={label}
-                href={href}
-                className="group flex w-full items-center gap-3 rounded-xl border border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] px-3.5 py-3 transition hover:border-[var(--doc-primary-border)] hover:bg-[var(--doc-primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
+        </div>
+        <div className="min-w-0 space-y-3.5 lg:space-y-5">
+          <Loaded<PlatformInsights> path={insightsPath()}>
+            {({ care }) => (
+              <OverviewCard
+                title="Sparks to take care of"
+                total={Object.values(care).reduce((sum, value) => sum + value, 0)}
+                link={{ label: 'All Sparks', name: 'All Spark calls', href: superAdminPath('patients') }}
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--doc-primary)]">
-                  <Icon className="size-4" />
-                </span>
-                <span className="flex-1 text-[13px] font-semibold">{label}</span>
-                <ChevronRight className="size-4 shrink-0 text-[var(--doc-muted-soft)] group-hover:text-[var(--doc-primary)]" />
-              </Link>
-            ))}
+                <CareList care={care} />
+              </OverviewCard>
+            )}
+          </Loaded>
+          <div className="lg:hidden">
+            <HospitalsToFollowUp />
           </div>
-        </Card>
-      </div>
-
-      <Card title="Sparks to take care of" link={{ label: 'All insights', href: superAdminPath('insights') }}>
-        <Loaded<PlatformInsights> path={insightsPath()}>{({ care }) => <CareList care={care} hideEmpty />}</Loaded>
-      </Card>
-
-      <div className={styles.overviewSplitGrid}>
-        <Card title="Recent admin actions" link={{ label: 'View all', href: superAdminPath('audit') }}>
-          <Loaded<AuditLogPage> path="/api/super-admin/audit-logs">
-            {({ entries }) =>
-              entries.length === 0 ? (
-                <Empty>Nothing recorded yet.</Empty>
-              ) : (
-                <ul className="mt-2 divide-y divide-[var(--doc-border)] text-[13px]">
-                  {entries.slice(0, 5).map((entry) => (
-                    <li key={entry.id} className="flex flex-wrap justify-between gap-x-4 px-2 py-3">
-                      <span className="min-w-0 break-words">
-                        <span className="font-semibold">{auditActionLabel(entry.action)}</span>
-                        {auditTarget(entry) ? <span className="text-[var(--doc-muted)]"> · {auditTarget(entry)}</span> : null}
-                        {entry.outcome === 'failure' ? <span className="text-[var(--doc-error-text)]"> · Failed</span> : null}
-                      </span>
-                      <span className="text-[12px] text-[var(--doc-muted)]">
-                        {entry.actorName ?? 'Deleted account'}, {auditTime(entry.createdAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )
-            }
-          </Loaded>
-        </Card>
-        <Card title="Hospitals to follow up">
-          <Loaded<OrganizationSummary[]> path="/api/super-admin/organizations">
-            {(hospitals) => {
-              const waiting = hospitals.filter((org) => org.adminInvitationPending || org.pausedAt);
-              if (waiting.length === 0) return <Empty>Every hospital is set up and active.</Empty>;
-              return (
-                <ul className="mt-2 divide-y divide-[var(--doc-border)]">
-                  {waiting.slice(0, 5).map((org) => (
-                    <li key={org.id}>
-                      <Link href={`/super-admin/organizations/${org.id}`} className={ROW}>
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{org.name}</span>
-                        <HospitalStatusBadge hospital={org} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              );
-            }}
-          </Loaded>
-        </Card>
+          <OverviewCard title="Practice in the last 30 days">
+            <LoadedPart load={activity}>
+              {({ days }) =>
+                days.some((day) => day.sessions > 0) ? (
+                  <PracticeChart low days={days} detail={PATIENTS_DETAIL} />
+                ) : (
+                  <p className="pb-2 text-[13px] text-[var(--doc-muted)]">{count(0, 'session')} so far.</p>
+                )
+              }
+            </LoadedPart>
+          </OverviewCard>
+        </div>
       </div>
     </>
   );

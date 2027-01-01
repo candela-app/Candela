@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { ACCOUNT_SEARCH_LIMIT, ACCOUNT_SEARCH_MIN, type PlatformAccount } from '@candela/shared';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service';
+import { isKandelaStaff, maySeeContact } from '../common/staff-access';
 import { Organization } from '../entities/organization.entity';
 import { User, type UserRole } from '../entities/user.entity';
 
@@ -27,11 +28,14 @@ export class PlatformAccountsService {
   ) {}
 
   /** Asks for part of a name or email, so the whole list of people cannot be opened. */
-  async search(text: string | undefined): Promise<PlatformAccount[]> {
+  async search(actor: User, text: string | undefined): Promise<PlatformAccount[]> {
     const query = (text ?? '').trim();
     if (query.length < ACCOUNT_SEARCH_MIN) {
       throw new BadRequestException(`Type at least ${ACCOUNT_SEARCH_MIN} letters of the name or email`);
     }
+    // Without contact details, a search by email would still tell whose address it is.
+    const contact = maySeeContact(actor);
+    const isEmployee = actor.role === 'employee';
     const rows: AccountRow[] = await this.db.query(
       `SELECT u.id, u.name, u.email, u.role, u.created_at,
          u.password_hash IS NOT NULL AS has_password, u.google_id IS NOT NULL AS has_google,
@@ -39,14 +43,14 @@ export class PlatformAccountsService {
               ELSE u.password_hash IS NOT NULL OR u.google_id IS NOT NULL END AS activated,
          (SELECT MAX(t.created_at) FROM refresh_tokens t WHERE t.user_id = u.id) AS last_seen_at
        FROM users u LEFT JOIN patients p ON p.user_id = u.id
-       WHERE u.name ILIKE $1 OR u.email ILIKE $1
+       WHERE (u.name ILIKE $1 OR ($2 AND u.email ILIKE $1)) AND ($3 OR u.role NOT IN ('super_admin', 'employee'))
        ORDER BY u.name, u.email LIMIT ${ACCOUNT_SEARCH_LIMIT}`,
-      [`%${query.replace(/[\\%_]/g, '\\$&')}%`],
+      [`%${query.replace(/[\\%_]/g, '\\$&')}%`, contact, !isEmployee],
     );
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      email: row.email,
+      email: contact ? row.email : null,
       role: row.role,
       hasPassword: row.has_password,
       hasGoogle: row.has_google,
@@ -56,9 +60,10 @@ export class PlatformAccountsService {
     }));
   }
 
-  async find(id: string): Promise<User> {
+  /** Employees never reach the account of another employee or a Super Admin. */
+  async find(actor: User, id: string): Promise<User> {
     const user = await this.db.getRepository(User).findOne({ where: { id } });
-    if (!user) throw new NotFoundException('Account not found');
+    if (!user || (actor.role === 'employee' && isKandelaStaff(user))) throw new NotFoundException('Account not found');
     return user;
   }
 

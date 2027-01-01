@@ -11,8 +11,9 @@ import {
 } from '@candela/shared';
 import { ChevronRight, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { EmptyCard, PageHeading } from '@/components/admin/AdminUi';
+import { AnswerCard, ShowAll } from '@/components/common/AnswerCard';
 import { plural } from '@/components/patient/PatientUi';
 import { ColumnChart, NAVY } from '@/components/super-admin/Charts';
 import { WeeksChart } from '@/components/super-admin/InsightCards';
@@ -63,17 +64,7 @@ export function DoctorInsights() {
   );
 }
 
-function Card({ topic, answer, className = '', children }: { topic: string; answer: string; className?: string; children: ReactNode }) {
-  return (
-    <section aria-label={topic} className={`${styles.card} min-w-0 p-4 sm:p-6 ${className}`}>
-      <p className="text-[13px] font-medium text-[var(--doc-muted)]">{topic}</p>
-      <h2 className="mt-0.5 text-pretty text-[19px] font-semibold leading-6">{answer}</h2>
-      {children}
-    </section>
-  );
-}
-
-function weekAnswer({ now, before }: WeekComparison): string {
+export function weekAnswer({ now, before }: WeekComparison): string {
   if (now === 0 && before === 0) return 'No practice in the last two weeks';
   if (Math.max(now, before) < MIN_WEEK_SESSIONS) return 'Only a little practice so far';
   if (Math.abs(now - before) <= before * SAME_SHARE) return 'About as much practice as the week before';
@@ -83,7 +74,7 @@ function weekAnswer({ now, before }: WeekComparison): string {
 function WeekCard({ data }: { data: DoctorInsightsData }) {
   const { sessions, practising, weeks } = data;
   return (
-    <Card topic="Last 7 days" answer={weekAnswer(sessions)} className="lg:col-span-2">
+    <AnswerCard topic="Last 7 days" answer={weekAnswer(sessions)} className="lg:col-span-2">
       <div className="lg:mt-3 lg:grid lg:grid-cols-[240px_1fr] lg:gap-10">
         <dl className="grid grid-cols-2 gap-4 max-lg:mt-3 lg:grid-cols-1 lg:content-start">
           {[
@@ -105,7 +96,7 @@ function WeekCard({ data }: { data: DoctorInsightsData }) {
           <WeeksChart weeks={weeks} count="practised" empty="Nobody practised in the last 8 weeks." />
         </div>
       </div>
-    </Card>
+    </AnswerCard>
   );
 }
 
@@ -126,7 +117,7 @@ function ChangesCard({ patients }: { patients: CaseloadPatient[] }) {
   const less = changed.filter((patient) => changeOf(patient) < 0);
   const more = changed.filter((patient) => changeOf(patient) > 0);
   return (
-    <Card topic="Who changed most" answer={changesAnswer(less.length, more.length)} className="lg:col-span-2">
+    <AnswerCard topic="Who changed most" answer={changesAnswer(less.length, more.length)} className="lg:col-span-2">
       {changed.length > 0 ? (
         <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Sessions in the 7 days before → in the last 7 days</p>
       ) : null}
@@ -137,7 +128,7 @@ function ChangesCard({ patients }: { patients: CaseloadPatient[] }) {
       {Math.max(less.length, more.length) > CHANGES_SHOWN ? (
         <ShowAll all={all} count={changed.length} onToggle={() => setAll(!all)} />
       ) : null}
-    </Card>
+    </AnswerCard>
   );
 }
 
@@ -186,15 +177,15 @@ function gamesAnswer(prescribed: GameTotals[]): string {
 }
 
 /** The least played first. A game that very few Sparks have comes after the others. */
-function GamesCard({ games }: { games: GameTotals[] }) {
+export function GamesCard({ games }: { games: GameTotals[] }) {
   const [all, setAll] = useState(false);
   const prescribed = games
     .filter((game) => game.prescribedTo > 0)
     .sort((a, b) => Number(isCounted(b)) - Number(isCounted(a)) || shareOf(a) - shareOf(b) || b.prescribedTo - a.prescribedTo);
   return (
-    <Card topic="Games" answer={gamesAnswer(prescribed)}>
+    <AnswerCard topic="Games" answer={gamesAnswer(prescribed)}>
       {prescribed.length === 0 ? (
-        <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Games appear here once you add them to a plan.</p>
+        <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Games appear here once they are in a plan.</p>
       ) : (
         <p className="mt-0.5 text-pretty text-[13px] text-[var(--doc-muted)]">
           Sparks with the game in their plan, and how many of them played it in the last 30 days
@@ -216,7 +207,7 @@ function GamesCard({ games }: { games: GameTotals[] }) {
         ))}
       </ul>
       {prescribed.length > GAMES_SHOWN ? <ShowAll all={all} count={prescribed.length} onToggle={() => setAll(!all)} /> : null}
-    </Card>
+    </AnswerCard>
   );
 }
 
@@ -228,13 +219,13 @@ function timesAnswer(dayParts: number[], total: number): string {
   return `${top / total > 0.5 ? 'Mostly' : 'Most often'} ${DAY_PART_WORDS[dayParts.indexOf(top)]}`;
 }
 
-function TimesCard({ times }: { times: PracticeTimes }) {
+export function TimesCard({ times }: { times: PracticeTimes }) {
   const { dayParts, weekdays } = times;
   const total = dayParts.reduce((sum, sessions) => sum + sessions, 0);
   const busiest = Math.max(...weekdays);
   const busiestDays = WEEKDAYS.filter((_, index) => weekdays[index] === busiest);
   return (
-    <Card topic="When they practise" answer={timesAnswer(dayParts, total)}>
+    <AnswerCard topic="When they practise" answer={timesAnswer(dayParts, total)}>
       {total > 0 ? (
         <>
           <p className="mt-0.5 text-[13px] text-[var(--doc-muted)]">Sessions in the last 30 days, by your local time</p>
@@ -249,19 +240,6 @@ function TimesCard({ times }: { times: PracticeTimes }) {
           Busiest day: <span className="font-semibold text-[var(--doc-text)]">{busiestDays[0]}</span>
         </p>
       ) : null}
-    </Card>
-  );
-}
-
-function ShowAll({ all, count, onToggle }: { all: boolean; count: number; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-expanded={all}
-      onClick={onToggle}
-      className="-mb-2 mt-2 min-h-[44px] w-full cursor-pointer text-[13px] font-semibold text-[var(--doc-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-    >
-      {all ? 'Show fewer' : `Show all ${count}`}
-    </button>
+    </AnswerCard>
   );
 }

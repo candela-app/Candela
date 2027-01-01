@@ -1,24 +1,26 @@
 'use client';
 
 import type { AnnouncementItem, AnnouncementPriority, AnnouncementTargetType } from '@candela/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import { formatDate } from '@/components/admin/admin-types';
-import { Badge, DANGER_BTN, EmptyCard, FIELD, FilterTabs, PageHeading, TABLE_HEAD } from '@/components/admin/AdminUi';
-import { SearchInput } from '@/components/common/SearchInput';
+import { Badge, DANGER_BTN, EmptyCard, FIELD, FilterTabs } from '@/components/admin/AdminUi';
+import { SearchToggle } from '@/components/common/SearchToggle';
+import { useStaffAccess } from '@/lib/use-staff-access';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ApiError, api } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
 import { RecipientSelector } from './RecipientSelector';
+import { Facts, Row, Rows, ScreenHeading } from './SuperAdminUi';
 
 const PATH = '/api/super-admin/announcements';
 
 const PRIORITIES = {
-  info: { label: 'Info', tone: 'primary' },
-  warning: { label: 'Warning or maintenance', tone: 'warning' },
-  critical: { label: 'Critical', tone: 'error' },
-} as const satisfies Record<AnnouncementPriority, { label: string; tone: string }>;
+  info: { label: 'Info', short: 'Info', tone: 'primary' },
+  warning: { label: 'Warning or maintenance', short: 'Warning', tone: 'warning' },
+  critical: { label: 'Critical', short: 'Critical', tone: 'error' },
+} as const satisfies Record<AnnouncementPriority, { label: string; short: string; tone: string }>;
 
 const AUDIENCES: Record<AnnouncementTargetType, string> = {
   homepage: 'Public homepage',
@@ -32,8 +34,8 @@ const AUDIENCES: Record<AnnouncementTargetType, string> = {
 
 const LABEL = 'block text-[13px] font-semibold';
 const INPUT = `${FIELD} mt-1.5 w-full font-normal`;
-const ICON_BTN =
-  'flex size-9 cursor-pointer items-center justify-center rounded-[10px] text-[var(--doc-muted)] transition focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]';
+/** With a few announcements there is nothing to search. */
+const SEARCH_FROM = 5;
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -170,24 +172,13 @@ function AnnouncementDialog({
   );
 }
 
-function Audience({ item, onShow }: { item: AnnouncementItem; onShow: () => void }) {
-  const chosen =
-    item.targetType === 'selected_hospitals'
-      ? (item.targetHospitalNames ?? item.targetHospitalIds ?? [])
-      : item.targetType === 'selected_users'
-        ? (item.targetUserNames ?? item.targetUserIds ?? [])
-        : null;
-  if (!chosen) return <>{AUDIENCES[item.targetType]}</>;
-  return (
-    <button
-      type="button"
-      onClick={onShow}
-      className="cursor-pointer text-left font-semibold text-[var(--doc-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--doc-primary)]"
-    >
-      {AUDIENCES[item.targetType]} ({chosen.length})
-    </button>
-  );
-}
+/** The names behind "Chosen hospitals" and "Chosen users". */
+const chosenNames = (item: AnnouncementItem): string[] =>
+  (item.targetType === 'selected_hospitals'
+    ? item.targetHospitalNames
+    : item.targetType === 'selected_users'
+      ? item.targetUserNames
+      : null) ?? [];
 
 export function AnnouncementsPanel({
   announcements,
@@ -199,12 +190,14 @@ export function AnnouncementsPanel({
   onChanged: () => Promise<void>;
 }) {
   const toast = useToast();
+  const canManage = useStaffAccess().can('announcements', 'manage');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'off'>('all');
-  const [editing, setEditing] = useState<AnnouncementItem | 'new' | null>(composeOnOpen ? 'new' : null);
-  const [viewing, setViewing] = useState<AnnouncementItem | null>(null);
+  const [editing, setEditing] = useState<AnnouncementItem | 'new' | null>(composeOnOpen && canManage ? 'new' : null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AnnouncementItem | null>(null);
   const [busy, setBusy] = useState(false);
+  const open = announcements.find(({ id }) => id === openId);
   const active = announcements.filter((item) => item.isActive).length;
   const query = search.trim().toLowerCase();
   const shown = announcements.filter(
@@ -231,139 +224,108 @@ export function AnnouncementsPanel({
 
   return (
     <>
-      <PageHeading
+      <ScreenHeading
         title="Announcements"
         description="Messages shown to hospitals, doctors, Sparks or visitors."
         action={
-          <button type="button" onClick={() => setEditing('new')} className={styles.primaryBtn}>
-            <Plus className="size-4" />
-            New announcement
-          </button>
+          <div className="flex items-center gap-2">
+            {announcements.length > SEARCH_FROM ? (
+              <SearchToggle value={search} onChange={setSearch} label="Search announcements" placeholder="Title or message" />
+            ) : null}
+            {canManage ? (
+            <button type="button" aria-label="New announcement" onClick={() => setEditing('new')} className={styles.primaryBtn}>
+              <Plus className="size-4" />
+              New
+            </button>
+          ) : null}
+          </div>
         }
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search title or message"
-          className="w-full sm:w-80"
-          aria-label="Search announcements"
-        />
-        <FilterTabs
-          label="Filter announcements by status"
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: 'all', label: 'All', count: announcements.length },
-            { value: 'active', label: 'Active', count: active },
-            { value: 'off', label: 'Off', count: announcements.length - active },
-          ]}
-        />
-      </div>
+      {announcements.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <FilterTabs
+            label="Filter announcements by status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: 'all', label: 'All', count: announcements.length },
+              { value: 'active', label: 'Showing now', count: active },
+              { value: 'off', label: 'Off', count: announcements.length - active },
+            ]}
+          />
+        </div>
+      ) : null}
 
       {shown.length === 0 ? (
         <EmptyCard>
           {announcements.length === 0 ? 'No announcements yet.' : 'No announcements match your search or filter.'}
         </EmptyCard>
       ) : (
-        <div className={`${styles.card} overflow-x-auto`}>
-          <table className={`w-full sm:min-w-[860px] text-left text-[13px] ${styles.phoneRows}`}>
-            <thead className={TABLE_HEAD}>
-              <tr>
-                {['Announcement', 'Who sees it', 'Status', 'Read', 'Published'].map((heading) => (
-                  <th key={heading} scope="col" className="px-5 py-3 font-semibold">
-                    {heading}
-                  </th>
-                ))}
-                <th scope="col" className="px-5 py-3">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--doc-border)]">
-              {shown.map((item) => (
-                <tr key={item.id} className="align-top transition-colors hover:bg-[var(--doc-surface-subtle)]">
-                  <td className="max-w-[320px] px-5 py-3.5">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-semibold" title={item.title}>
-                        {item.title}
-                      </span>
-                      <Badge tone={PRIORITIES[item.priority].tone}>{PRIORITIES[item.priority].label}</Badge>
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 text-[12px] text-[var(--doc-muted)]">{item.content}</span>
-                  </td>
-                  <td data-label="Who sees it" className="px-5 py-3.5">
-                    <Audience item={item} onShow={() => setViewing(item)} />
-                  </td>
-                  <td data-label="Status" className="px-5 py-3.5">
-                    <Badge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Active' : 'Off'}</Badge>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(
-                          () => api(`${PATH}/${item.id}/toggle-active`, { method: 'PATCH' }),
-                          item.isActive ? 'Announcement turned off' : 'Announcement turned on',
-                          'We could not change this announcement. Please try again.',
-                        )
-                      }
-                      className="mt-1 block cursor-pointer text-[12px] font-semibold text-[var(--doc-primary)] hover:underline max-sm:ml-auto disabled:opacity-60"
-                    >
-                      {item.isActive ? 'Turn off' : 'Turn on'}
-                    </button>
-                  </td>
-                  <td data-label="Read" className="whitespace-nowrap px-5 py-3.5 tabular-nums">
-                    {item.readCount ?? 0} read
-                    <span className="block text-[12px] text-[var(--doc-muted)]">{item.dismissedCount ?? 0} closed</span>
-                  </td>
-                  <td data-label="Published" className="whitespace-nowrap px-5 py-3.5">
-                    {formatDate(item.createdAt)}
-                    {item.expiresAt ? (
-                      <span className="block text-[12px] text-[var(--doc-muted)]">Until {formatDate(item.expiresAt)}</span>
-                    ) : null}
-                  </td>
-                  <td className="px-5 py-2.5">
-                    <span className="flex justify-end">
-                      <button
-                        type="button"
-                        aria-label={`Edit ${item.title}`}
-                        onClick={() => setEditing(item)}
-                        className={`${ICON_BTN} hover:bg-[var(--doc-primary-soft)] hover:text-[var(--doc-primary)]`}
-                      >
-                        <Pencil className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${item.title}`}
-                        onClick={() => setDeleting(item)}
-                        className={`${ICON_BTN} hover:bg-[var(--doc-error-bg)] hover:text-[var(--doc-error-text)]`}
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Rows label="Announcements">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <Row
+                title={item.title}
+                line={`${AUDIENCES[item.targetType]} · ${formatDate(item.createdAt)} · ${item.readCount ?? 0} read`}
+                end={
+                  !item.isActive ? (
+                    <Badge tone="neutral">Off</Badge>
+                  ) : item.priority === 'info' ? null : (
+                    <Badge tone={PRIORITIES[item.priority].tone}>{PRIORITIES[item.priority].short}</Badge>
+                  )
+                }
+                onOpen={() => setOpenId(item.id)}
+              />
+            </li>
+          ))}
+        </Rows>
       )}
 
       {editing ? (
         <AnnouncementDialog editing={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={onChanged} />
       ) : null}
 
-      {viewing ? (
-        <AdminDialog title={AUDIENCES[viewing.targetType]} description={viewing.title} onClose={() => setViewing(null)}>
-          <ul className="max-h-64 space-y-1.5 overflow-y-auto text-[13px]">
-            {((viewing.targetType === 'selected_hospitals' ? viewing.targetHospitalNames : viewing.targetUserNames) ?? []).map(
-              (name, index) => (
-                <li key={index}>{name}</li>
-              ),
-            )}
-          </ul>
-          <div className="mt-5 flex justify-end">
-            <button type="button" onClick={() => setViewing(null)} className={styles.secondaryBtn}>
+      {open && !editing && !deleting ? (
+        <AdminDialog title={open.title} busy={busy} onClose={() => setOpenId(null)}>
+          <p className="whitespace-pre-line break-words text-[14px] leading-[21px]">{open.content}</p>
+          <div className="mt-3 border-t border-[var(--doc-border)] pt-1">
+            <Facts
+              items={[
+                ['Now', open.isActive ? 'Showing' : 'Off'],
+                ['Who sees it', chosenNames(open).join(', ') || AUDIENCES[open.targetType]],
+                ['Importance', PRIORITIES[open.priority].label],
+                ['Published', formatDate(open.createdAt)],
+                ['Stops on', open.expiresAt && formatDate(open.expiresAt)],
+                ['Read', `${open.readCount ?? 0}, closed by ${open.dismissedCount ?? 0}`],
+              ]}
+            />
+          </div>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            {canManage ? (
+              <>
+                <button type="button" disabled={busy} onClick={() => setDeleting(open)} className={DANGER_BTN}>
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      () => api(`${PATH}/${open.id}/toggle-active`, { method: 'PATCH' }),
+                      open.isActive ? 'Announcement turned off' : 'Announcement turned on',
+                      'We could not change this announcement. Please try again.',
+                    )
+                  }
+                  className={styles.secondaryBtn}
+                >
+                  {open.isActive ? 'Turn off' : 'Turn on'}
+                </button>
+                <button type="button" disabled={busy} onClick={() => setEditing(open)} className={styles.secondaryBtn}>
+                  Edit
+                </button>
+              </>
+            ) : null}
+            <button type="button" disabled={busy} onClick={() => setOpenId(null)} className={styles.primaryBtn}>
               Close
             </button>
           </div>

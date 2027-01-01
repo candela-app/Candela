@@ -4,6 +4,7 @@ import type { AddAdministratorResponse, HospitalAdministrator } from '@candela/s
 import { DataSource, IsNull, type EntityManager } from 'typeorm';
 import { AuthService } from '../auth/auth.service';
 import { lockOrganizationAnchors, lockUserAnchors } from '../common/doctor-organization-lock';
+import { isKandelaStaff } from '../common/staff-access';
 import { Organization } from '../entities/organization.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
@@ -38,7 +39,7 @@ export class AdministratorsService {
     }));
   }
 
-  /** Super Admin may only add the first one, so a hospital decides about its own people. */
+  /** Kandela may only add the first one, so a hospital decides about its own people. */
   async add(actor: User, organizationId: string, dto: AddAdministratorDto): Promise<AddAdministratorResponse> {
     const email = dto.email.trim().toLowerCase();
     let added: { admin: User; organizationName: string };
@@ -50,7 +51,7 @@ export class AdministratorsService {
         await lockOrganizationAnchors(manager, [organizationId]);
         const organization = await manager.getRepository(Organization).findOne({ where: { id: organizationId } });
         if (!organization) throw new NotFoundException('Hospital not found');
-        if (actor.role === 'super_admin') {
+        if (isKandelaStaff(actor)) {
           if (await users.exists({ where: { role: 'admin', organizationId } })) {
             throw new ConflictException('This hospital already has an administrator, who can add others.');
           }

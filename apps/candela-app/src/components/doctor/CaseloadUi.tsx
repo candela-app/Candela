@@ -14,7 +14,9 @@ import {
   type DoctorCaseload,
   type ReviewReason,
 } from '@candela/shared';
-import { EmptyCard, FIELD } from '@/components/admin/AdminUi';
+import { EmptyCard } from '@/components/admin/AdminUi';
+import { SearchToggle } from '@/components/common/SearchToggle';
+import { plural } from '@/components/patient/PatientUi';
 import { formatDate, initials } from '@/components/admin/admin-types';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { Loaded } from '@/components/super-admin/Loaded';
@@ -44,9 +46,7 @@ export function Caseload({ children }: { children: (data: DoctorCaseload, reload
   return <Loaded<DoctorCaseload> path={path}>{children}</Loaded>;
 }
 
-/** A round button with only an icon, as for the search on a phone. */
-export const ICON_BUTTON =
-  'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--doc-border)] bg-white text-[var(--doc-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--doc-primary)]';
+export { ICON_BUTTON } from '@/components/admin/AdminUi';
 
 export function PatientName({ name, detail }: { name: string; detail?: string }) {
   return (
@@ -94,14 +94,12 @@ export function SearchedPatients({
   return (
     <>
       {patients.length > 5 ? (
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name or email"
-          aria-label="Search Sparks"
-          className={`${FIELD} w-full max-w-[320px]`}
-        />
+        <div className="relative flex min-h-[40px] items-center justify-between gap-3">
+          <p className="text-[14px] font-semibold">
+            {plural(patients.length, 'Spark')}
+          </p>
+          <SearchToggle value={query} onChange={setQuery} label="Search Sparks" placeholder="Name or email" />
+        </div>
       ) : null}
       {shown.length === 0 ? (
         <EmptyCard>No Spark matches “{query.trim()}”.</EmptyCard>

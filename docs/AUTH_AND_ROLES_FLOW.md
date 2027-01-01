@@ -36,6 +36,18 @@ flowchart TB
 | Doctor | `/doctor` | Patients in active org scopes, prescribe, analytics, profile, org invitations |
 | Hospital Admin | `/admin` | Doctors (add, suspend, end, invite back), org profile, internal transfers, org patients, invitations, practice dates (never scores), monthly report, other administrators, activity log. Cannot edit a doctor's account |
 | Super Admin | `/super-admin` | Organisations, patient calls, account recovery, trials, games, platform activity, announcements, audit log, settings status; sensitive ops need a reason. Never sees who works at or attends an organisation, except the organisation name in patient calls |
+| Employee | `/super-admin` | Works for Kandela. Sees only the pages their role opens, see [Employees and roles](#employees-and-roles) |
+
+### Employees and roles
+
+`users.role` is `employee`. What they may do comes from their role in `staff_roles`, linked by `employees`. Super Admin makes both on the **Team** page.
+
+- Each page is **No access**, **View** or **Manage**. Two more switches: **Show contact details** (when off, the server leaves out phone numbers and email addresses) and **Open test app**. The pages are listed in `packages/shared/src/staff.ts`.
+- **Closed by default.** `RolesGuard` reads the role on every request, so a change counts at once. An employee reaches a Super Admin address only if it has `@StaffCan(page, level)`. `staff-routes.test.ts` lists every open address; a new one fails the test until it is added there on purpose.
+- **Super Admin only, whatever the role says:** Team, audit log, settings, deleting a doctor, moving a Spark to another hospital. An employee never finds or changes the account of another employee or a Super Admin.
+- **Super Admin** is a fixed role, not stored in `staff_roles`. An employee with it has `users.role = super_admin`. Nobody can change their own access, and the accounts from `ADMIN_*` variables cannot be changed on the page.
+- **Inactive** employees are signed out at once and cannot sign in. Their history keeps their name, and their waiting call-backs go to the chosen person.
+- Opening a list of people is recorded for an employee without asking for a reason. Pausing a hospital, account help and turning games off still need one.
 
 Mobile mirrors supported workflows (`login`, `dashboard`, `doctor`, `admin`, `super-admin`, profile screens, invitation screens).
 

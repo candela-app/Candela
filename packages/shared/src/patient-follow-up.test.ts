@@ -11,7 +11,7 @@ function patient(id: string, extra: Partial<PlatformPatient> = {}): PlatformPati
     prescribedGames: 0, sessionCount: 0, lastPracticeAt: null, sessionsLast7Days: 0, sessionsPrevious7Days: 0, callsOff: false, call: null, followUps: [], ...extra,
   };
 }
-const callBack = (callBackOn: string) => ({ id: 'f', outcome: 'call_back' as const, note: null, callBackOn, createdAt: '' });
+const callBack = (callBackOn: string) => ({ id: 'f', outcome: 'call_back' as const, note: null, callBackOn, callerName: null, callBackBy: null, createdAt: '' });
 
 describe('patient follow-up', () => {
   it('knows the trial state', () => {

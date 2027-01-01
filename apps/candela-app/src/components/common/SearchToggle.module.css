@@ -1,0 +1,36 @@
+/* The bar grows out of its icon, towards the left. */
+.bar {
+  animation: grow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* On a phone it takes the place of the whole row, which must be `relative`. The icon is on its last line. */
+@media (max-width: 639px) {
+  .bar {
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    z-index: 10;
+    width: 100%;
+    height: 44px;
+  }
+}
+
+@media (min-width: 640px) {
+  .bar {
+    position: relative;
+    width: 320px;
+    max-width: 100%;
+  }
+}
+
+@keyframes grow {
+  from {
+    width: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}

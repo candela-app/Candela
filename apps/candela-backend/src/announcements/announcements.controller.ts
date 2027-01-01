@@ -10,7 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../common/current-user.decorator';
-import { Public, Roles } from '../common/decorators';
+import { Public, Roles, StaffCan } from '../common/decorators';
 import { User } from '../entities/user.entity';
 import { EmergencyAuditService } from '../audit/emergency-audit.service';
 import { AnnouncementsService } from './announcements.service';
@@ -39,11 +39,13 @@ export class SuperAdminAnnouncementsController {
   }
 
   @Get()
+  @StaffCan('announcements')
   listAll() {
     return this.announcementsService.listAllAnnouncements();
   }
 
   @Post()
+  @StaffCan('announcements', 'manage')
   async create(@CurrentUser() user: User, @Body() dto: CreateAnnouncementDto) {
     const item = await this.announcementsService.createAnnouncement(dto, user.id);
     await this.record(user, 'create_announcement', item);
@@ -51,6 +53,7 @@ export class SuperAdminAnnouncementsController {
   }
 
   @Patch(':id/toggle-active')
+  @StaffCan('announcements', 'manage')
   async toggleActive(@CurrentUser() user: User, @Param('id') id: string) {
     const item = await this.announcementsService.toggleActive(id);
     await this.record(user, 'update_announcement', item);
@@ -58,6 +61,7 @@ export class SuperAdminAnnouncementsController {
   }
 
   @Patch(':id')
+  @StaffCan('announcements', 'manage')
   async update(
     @CurrentUser() user: User,
     @Param('id') id: string,
@@ -69,6 +73,7 @@ export class SuperAdminAnnouncementsController {
   }
 
   @Delete(':id')
+  @StaffCan('announcements', 'manage')
   async delete(@CurrentUser() user: User, @Param('id') id: string) {
     const { title } = await this.announcementsService.deleteAnnouncement(id);
     await this.record(user, 'delete_announcement', { id, title });
@@ -85,11 +90,13 @@ export class SuperAdminRecipientsController {
   ) {}
 
   @Get('recipients-search')
+  @StaffCan('announcements', 'manage')
   searchRecipients(
+    @CurrentUser() user: User,
     @Query('q') query: string,
     @Query('type') type?: 'hospital' | 'user',
   ) {
-    return this.announcementsService.searchRecipients(query, type);
+    return this.announcementsService.searchRecipients(user, query, type);
   }
 }
 

@@ -3,13 +3,23 @@
 import { resolvedTimeZone, type HospitalReportMonth } from '@candela/shared';
 import { Download } from 'lucide-react';
 import { useMemo } from 'react';
+import { AnswerCard } from '@/components/common/AnswerCard';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ColumnChart, NAVY } from '@/components/super-admin/Charts';
 import { Loaded } from '@/components/super-admin/Loaded';
-import { StatCard } from '@/components/super-admin/StatCard';
-import { PageHeading, TABLE_HEAD } from './AdminUi';
+import { ScreenHeading } from '@/components/super-admin/SuperAdminUi';
+import { TABLE_HEAD } from './AdminUi';
 
 const HEADINGS = ['Month', 'New Sparks', 'Sparks who practised', 'Sessions', 'Average days practised'];
+
+/** The table. The last column does not fit on a phone. */
+const TABLE: Array<{ label: string; className?: string }> = [
+  { label: 'Month' },
+  { label: 'Practised' },
+  { label: 'Sessions' },
+  { label: 'New' },
+  { label: 'Average days', className: 'max-sm:hidden' },
+];
 
 const monthName = (month: string, style: 'long' | 'short' = 'long') =>
   new Date(`${month}T00:00:00`).toLocaleDateString('en-GB', { month: style, ...(style === 'long' ? { year: 'numeric' } : {}) });
@@ -38,62 +48,81 @@ export function AdminReports() {
     <Loaded<HospitalReportMonth[]> path={path}>
       {(months) => {
         const [now, before] = months;
-        const note = (key: 'newPatients' | 'patientsPractised' | 'sessions') => `${before[key]} in ${monthName(before.month)}`;
+        const used = Math.max(2, months.reduce((last, row, index) => (cells(row).some(Boolean) ? index + 1 : last), 0));
+        // Older months without any Spark say nothing. The download has them all.
+        const shown = months.slice(0, used);
+        const numbers = [
+          { label: 'Sparks practised', value: now.patientsPractised, was: before.patientsPractised },
+          { label: 'Sessions', value: now.sessions, was: before.sessions },
+          { label: 'New Sparks', value: now.newPatients, was: before.newPatients },
+          { label: 'Days practised, on average', value: averageDays(now), was: averageDays(before) },
+        ];
         return (
           <>
-            <PageHeading
+            <ScreenHeading
               title="Reports"
               description="Monthly totals for your hospital, for the Sparks you have now."
               action={
-                <button type="button" onClick={() => download(months)} className={styles.secondaryBtn}>
-                  <Download className="size-4" />
-                  Download for Excel
+                <button type="button" aria-label="Download for Excel" onClick={() => download(months)} className={styles.secondaryBtn}>
+                  <Download aria-hidden className="size-4" />
+                  <span className="max-sm:hidden">Download for Excel</span>
+                  <span className="sm:hidden">Excel</span>
                 </button>
               }
             />
-            <h2 className="text-[16px] font-semibold">This month so far</h2>
-            <div className={styles.overviewMetricsGrid}>
-              <StatCard label="New Sparks" value={now.newPatients} note={note('newPatients')} />
-              <StatCard label="Sparks who practised" value={now.patientsPractised} note={note('patientsPractised')} />
-              <StatCard label="Sessions" value={now.sessions} note={note('sessions')} />
-              <StatCard label="Average days practised" value={averageDays(now)} note="For each Spark who practised" />
+            <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+              <AnswerCard topic="This month so far" answer={monthName(now.month)}>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4">
+                  {numbers.map(({ label, value, was }) => (
+                    <div key={label}>
+                      <dt className="text-[13px] leading-4 text-[var(--doc-muted)]">{label}</dt>
+                      <dd className="mt-0.5 tabular-nums">
+                        <span className="text-[26px] font-semibold leading-8">{value}</span>
+                        <span className="ml-1.5 text-[13px] text-[var(--doc-muted)]">was {was}</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-[12px] text-[var(--doc-muted)]">“Was” is all of {monthName(before.month)}.</p>
+              </AnswerCard>
+              <section className={`${styles.card} min-w-0 p-4 sm:p-6`}>
+                <h2 className="text-[16px] font-semibold">Sparks who practised each month</h2>
+                <ColumnChart
+                  columns={shown
+                    .slice()
+                    .reverse()
+                    .map((row) => ({
+                      id: row.month,
+                      label: monthName(row.month),
+                      short: monthName(row.month, 'short'),
+                      values: [row.patientsPractised],
+                    }))}
+                  series={[{ label: 'Sparks', color: NAVY }]}
+                  empty="Nobody has practised yet."
+                />
+              </section>
             </div>
-            <section className={`${styles.card} p-4 sm:p-6`}>
-              <h2 className="text-[16px] font-semibold">Sparks who practised each month</h2>
-              <ColumnChart
-                columns={months
-                  .slice()
-                  .reverse()
-                  .map((row) => ({
-                    id: row.month,
-                    label: monthName(row.month),
-                    short: monthName(row.month, 'short'),
-                    values: [row.patientsPractised],
-                  }))}
-                series={[{ label: 'Sparks', color: NAVY }]}
-                empty="Nobody has practised yet."
-              />
-            </section>
-            <section aria-label="Month by month" className={`${styles.card} overflow-x-auto`}>
-              <table className={`w-full sm:min-w-[640px] text-left text-[13px] ${styles.phoneRows}`}>
+            <section aria-label="Month by month" className={`${styles.card} overflow-hidden`}>
+              <table className="w-full text-[13px] tabular-nums">
                 <thead className={TABLE_HEAD}>
                   <tr>
-                    {HEADINGS.map((heading) => (
-                      <th key={heading} scope="col" className="px-5 py-3 font-semibold">
-                        {heading}
+                    {TABLE.map(({ label, className }, index) => (
+                      <th key={label} scope="col" className={`py-3 font-semibold sm:px-5 ${index === 0 ? 'pl-4 pr-2 text-left' : 'text-right max-sm:pr-4'} ${className ?? ''}`}>
+                        {label}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--doc-border)]">
-                  {months.map((row) => (
+                  {shown.map((row) => (
                     <tr key={row.month}>
-                      <td className="whitespace-nowrap px-5 py-3 font-semibold">{monthName(row.month)}</td>
-                      {cells(row).map((value, index) => (
-                        <td data-label={HEADINGS[index + 1]} key={HEADINGS[index + 1]} className="px-5 py-3 tabular-nums">
-                          {value}
-                        </td>
-                      ))}
+                      <th scope="row" className="whitespace-nowrap py-3 pl-4 pr-2 text-left font-semibold sm:px-5">
+                        {monthName(row.month, 'short')} {row.month.slice(0, 4)}
+                      </th>
+                      <td className="py-3 pr-4 text-right sm:px-5">{row.patientsPractised}</td>
+                      <td className="py-3 pr-4 text-right sm:px-5">{row.sessions}</td>
+                      <td className="py-3 pr-4 text-right sm:px-5">{row.newPatients}</td>
+                      <td className="px-5 py-3 text-right max-sm:hidden">{averageDays(row)}</td>
                     </tr>
                   ))}
                 </tbody>

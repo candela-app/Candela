@@ -34,16 +34,17 @@ import { generateReferralCode } from '../common/referral-code';
 import { DocIdService } from '../docid/docid.service';
 import { DocIdRequest } from '../entities/docid-request.entity';
 import { DoctorProfile } from '../entities/doctor-profile.entity';
-import { PasswordResetToken } from '../entities/password-reset-token.entity';
+import { PasswordResetToken, type PasswordTokenPurpose } from '../entities/password-reset-token.entity';
 import { GoogleInvitationChallenge } from '../entities/google-invitation-challenge.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { Prescription } from '../entities/prescription.entity';
 import { PrescriptionRevision } from '../entities/prescription-revision.entity';
+import { EMPLOYEE_INACTIVE_MESSAGE, isInactiveEmployee, isKandelaStaff, loadStaffAccess } from '../common/staff-access';
 import { HOSPITAL_PAUSED_MESSAGE, isStaffOfPausedHospital } from '../common/hospital-pause';
 import { commitPrescriptionRevision, type LivePrescriptionChange, type PrescriptionRevisionStore } from '../prescriptions/commit-prescription-revision';
 import { revisionRecord } from '../prescriptions/revision-record';
 import { RefreshToken } from '../entities/refresh-token.entity';
-import { User } from '../entities/user.entity';
+import { User, type UserRole } from '../entities/user.entity';
 import { Organization } from '../entities/organization.entity';
 import { MailService } from '../mail/mail.service';
 import { hoursLabel, mailBaseUrl, mailLink, renderMail } from '../mail/mail-template';
@@ -75,8 +76,13 @@ const DEFAULT_INVITATION_TTL_HOURS = 72;
 const DEFAULT_GOOGLE_ACCEPT_TTL_MINUTES = 15;
 const FORGOT_PASSWORD_OK = { ok: true as const };
 /** Opaque password-login failure — do not reveal activation / registration state (L4). */
-/** The role each invitation activates. */
-const INVITED_ROLE = { patient_invitation: 'patient', doctor_invitation: 'doctor', admin_invitation: 'admin' } as const;
+/** The roles each invitation can activate. */
+const INVITED_ROLES: Record<Exclude<PasswordTokenPurpose, 'password_reset'>, UserRole[]> = {
+  patient_invitation: ['patient'],
+  doctor_invitation: ['doctor'],
+  admin_invitation: ['admin'],
+  employee_invitation: ['employee', 'super_admin'],
+};
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
 export type PatientInvitationIssueResult = {
@@ -435,7 +441,7 @@ export class AuthService implements OnModuleInit {
   ): Promise<PatientInvitationIssueResult> {
     const user = await this.users.findOne({ where: { id: doctorId } });
     const inScope =
-      actor.role === 'super_admin' ||
+      isKandelaStaff(actor) ||
       (organizationId !== null &&
         (await this.dataSource.getRepository(DoctorOrganizationMembership).exists({
           where: { doctorId, organizationId, membershipStatus: 'active' },
@@ -595,7 +601,7 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * Public invitation acceptance — sets the first password for an invited patient, doctor or hospital admin.
+   * Public invitation acceptance — sets the first password for an invited patient, doctor, hospital admin or employee.
    * Strictly invitation purposes; never accepts password_reset tokens.
    */
   async acceptPatientInvitation(dto: AcceptPatientInvitationDto): Promise<{ ok: true }> {
@@ -625,7 +631,7 @@ export class AuthService implements OnModuleInit {
         where: { id: row.userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!user || user.role !== INVITED_ROLE[row.purpose]) {
+      if (!user || !INVITED_ROLES[row.purpose].includes(user.role)) {
         throw new BadRequestException(
           'This invitation link is invalid or has expired. Ask your clinic to send a new invitation.',
         );
@@ -1261,7 +1267,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async assertCanManagePatientInvitation(actor: User, patient: PatientProfile): Promise<void> {
-    if (actor.role === 'super_admin') return;
+    if (isKandelaStaff(actor)) return;
 
     if (actor.role === 'admin') {
       if (!actor.organizationId || patient.organizationId !== actor.organizationId) {
@@ -1370,9 +1376,22 @@ export class AuthService implements OnModuleInit {
     });
   }
 
+  /** Lets someone who works for Kandela set their own password. */
+  issueEmployeeInvitation(user: User): Promise<PatientInvitationIssueResult> {
+    if (user.passwordHash || user.googleId) {
+      throw new ConflictException('This employee has already activated their account.');
+    }
+    return this.issueStaffInvitation(user, 'employee_invitation', null, {
+      subject: 'Join the Kandela team',
+      kind: 'Kandela',
+      intro: 'You have been added to the Kandela team. Set a password to activate your account and sign in with this email address.',
+      unexpected: 'If you were not expecting this invitation, ignore this email.',
+    });
+  }
+
   private async issueStaffInvitation(
     user: User,
-    purpose: 'doctor_invitation' | 'admin_invitation',
+    purpose: 'doctor_invitation' | 'admin_invitation' | 'employee_invitation',
     organizationName: string | null,
     copy: { subject: string; kind: string; intro: string; unexpected: string },
   ): Promise<PatientInvitationIssueResult> {
@@ -1502,6 +1521,9 @@ export class AuthService implements OnModuleInit {
       if (await isStaffOfPausedHospital(manager, current)) {
         throw new ForbiddenException(HOSPITAL_PAUSED_MESSAGE);
       }
+      if (await isInactiveEmployee(manager, current)) {
+        throw new ForbiddenException(EMPLOYEE_INACTIVE_MESSAGE);
+      }
       await beforeTokens?.(manager, current);
       return this.createTokens(manager, current);
     });
@@ -1549,12 +1571,13 @@ export class AuthService implements OnModuleInit {
         }
       : null;
 
-    if (target.role === 'super_admin' || target.role === 'admin') {
+    if (target.role === 'super_admin' || target.role === 'employee' || target.role === 'admin') {
       return {
         user: publicUser,
         organization,
         doctor: null,
         patient: null,
+        staff: target.role === 'employee' ? await loadStaffAccess(this.dataSource.manager, target.id) : null,
         allowedModuleIds: [] as string[],
       };
     }

@@ -14,6 +14,8 @@ import {
 } from '@candela/shared';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service';
+import { maySeeContact } from '../common/staff-access';
+import type { User } from '../entities/user.entity';
 import type { AuditLogQueryDto } from './super-admin.dto';
 
 const AUDIT_PAGE_SIZE = 50;
@@ -21,6 +23,7 @@ const AUDIT_PAGE_SIZE = 50;
 /** What each filter covers, as `resource_type` values. */
 export const AUDIT_KINDS = {
   hospitals: ['organization'],
+  team: ['employee', 'staff_role'],
   accounts: ['doctor', 'patient', 'admin', 'super_admin'],
   lists: ['accounts', 'patients', 'trials', 'self_users'],
   games: ['game'],
@@ -75,7 +78,7 @@ export class PlatformReportsService {
     };
   }
 
-  async trials(): Promise<PatientTrialRow[]> {
+  async trials(actor: User): Promise<PatientTrialRow[]> {
     const rows: Array<{
       id: string;
       name: string;
@@ -93,7 +96,7 @@ export class PlatformReportsService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      email: row.email,
+      email: maySeeContact(actor) ? row.email : null,
       startedAt: row.trial_started_at.toISOString(),
       endsAt: row.trial_ends_at.toISOString(),
       lastPracticeAt: row.last_practice_at?.toISOString() ?? null,
@@ -170,7 +173,7 @@ export class PlatformReportsService {
        FROM (
          SELECT * FROM (
            SELECT id, actor_user_id AS actor_id, action, resource_type, resource_id, outcome, reason, created_at,
-             CASE WHEN resource_type = 'announcement' THEN after_json->>'title' END AS saved_name
+             CASE resource_type WHEN 'announcement' THEN after_json->>'title' WHEN 'staff_role' THEN after_json->>'name' END AS saved_name
            FROM emergency_audit_logs
            UNION ALL
            SELECT id, actor_id, action, target_entity_type, target_entity_id::text, outcome, NULL, created_at, NULL

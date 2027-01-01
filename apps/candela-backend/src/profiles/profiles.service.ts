@@ -62,7 +62,7 @@ export class ProfilesService {
         profile: await this.requireOrganizationProfile(actor.organizationId),
       };
     }
-    return { role: 'super_admin', profile: null };
+    return { role: actor.role, profile: null };
   }
 
   async patchMeProfile(actor: User, dto: PatchMeProfileDto): Promise<MeProfileResponse> {

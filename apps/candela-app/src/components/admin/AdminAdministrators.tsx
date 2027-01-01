@@ -5,12 +5,13 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { Loaded, messageOf } from '@/components/super-admin/Loaded';
+import { Facts, Initials, Row, Rows, ScreenHeading } from '@/components/super-admin/SuperAdminUi';
 import { api } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
 import { AdminDialog } from './AdminDialog';
 import { AdministratorDialog } from './AdministratorDialog';
-import { Badge, DANGER_BTN, PageHeading } from './AdminUi';
-import { formatDate, initials } from './admin-types';
+import { Badge, DANGER_BTN } from './AdminUi';
+import { formatDate } from './admin-types';
 
 const PATH = '/api/admin/administrators';
 
@@ -26,6 +27,8 @@ function Administrators({ admins, reload }: { admins: HospitalAdministrator[]; r
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<HospitalAdministrator | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = admins.find(({ id }) => id === openId);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -49,6 +52,7 @@ function Administrators({ admins, reload }: { admins: HospitalAdministrator[]; r
       await api(`${PATH}/${admin.id}`, { method: 'DELETE' });
       toast.success(`${admin.name} is no longer an administrator.`);
       setRemoving(null);
+      setOpenId(null);
       await reload();
     } catch (err) {
       setError(messageOf(err, 'The administrator could not be removed. Please try again.'));
@@ -59,67 +63,69 @@ function Administrators({ admins, reload }: { admins: HospitalAdministrator[]; r
 
   return (
     <>
-      <PageHeading
+      <ScreenHeading
         title="Administrators"
         description="People who can manage this hospital’s doctors, Sparks and settings."
         action={
-          <button type="button" onClick={() => setAdding(true)} className={styles.primaryBtn}>
-            <Plus className="size-4" />
-            Add administrator
+          <button type="button" aria-label="Add administrator" onClick={() => setAdding(true)} className={styles.primaryBtn}>
+            <Plus aria-hidden className="size-4" />
+            Add
           </button>
         }
       />
-      <ul className={`${styles.card} divide-y divide-[var(--doc-border)] px-4 sm:px-5`}>
+      <Rows label="Administrators">
         {admins.map((admin) => (
-          <li key={admin.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary-soft)] text-[12px] font-semibold text-[var(--doc-primary)]"
-              >
-                {initials(admin.name)}
-              </span>
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
+          <li key={admin.id}>
+            <Row
+              title={
+                <>
                   {admin.name}
-                  {admin.isYou ? <Badge tone="primary">You</Badge> : null}
-                  {admin.invitationPending ? <Badge tone="warning">Invitation not accepted</Badge> : null}
-                </p>
-                <p className="break-words text-[12px] text-[var(--doc-muted)]">
-                  {admin.email} · {admin.phone || 'No phone'} · Added {formatDate(admin.createdAt)}
-                </p>
-              </div>
-            </div>
-            {admin.isYou ? null : (
-              <div className="flex flex-wrap gap-2">
-                {admin.invitationPending ? (
-                  <button
-                    type="button"
-                    disabled={busyId !== null}
-                    onClick={() => void sendAgain(admin)}
-                    aria-label={`Send the invitation to ${admin.name} again`}
-                    className={styles.secondaryBtn}
-                  >
-                    {busyId === admin.id ? 'Sending…' : 'Send again'}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={busyId !== null}
-                  onClick={() => {
-                    setError('');
-                    setRemoving(admin);
-                  }}
-                  aria-label={`Remove ${admin.name}`}
-                  className={DANGER_BTN}
-                >
-                  Remove
-                </button>
-              </div>
-            )}
+                  {admin.isYou ? <span className="font-normal text-[var(--doc-muted)]"> (you)</span> : null}
+                </>
+              }
+              line={admin.email}
+              lead={<Initials name={admin.name} />}
+              end={admin.invitationPending ? <Badge tone="warning">Invited</Badge> : null}
+              onOpen={() => setOpenId(admin.id)}
+            />
           </li>
         ))}
-      </ul>
+      </Rows>
+      {open && !removing ? (
+        <AdminDialog title={open.name} busy={busyId !== null} onClose={() => setOpenId(null)}>
+          <Facts
+            items={[
+              ['Email', open.email],
+              ['Phone', open.phone || 'Not given'],
+              ['Added', formatDate(open.createdAt)],
+              ['Invitation', open.invitationPending ? 'Not accepted' : null],
+            ]}
+          />
+          <div className="mt-4 space-y-2 [&>button]:min-h-[44px] [&>button]:w-full">
+            {open.invitationPending && !open.isYou ? (
+              <button type="button" disabled={busyId !== null} onClick={() => void sendAgain(open)} className={styles.primaryBtn}>
+                {busyId ? 'Sending…' : 'Send invitation again'}
+              </button>
+            ) : null}
+            {open.isYou ? null : (
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => {
+                  setError('');
+                  setRemoving(open);
+                }}
+                className={DANGER_BTN}
+              >
+                Remove
+              </button>
+            )}
+            <button type="button" disabled={busyId !== null} onClick={() => setOpenId(null)} className={styles.secondaryBtn}>
+              Close
+            </button>
+          </div>
+        </AdminDialog>
+      ) : null}
       {admins.length === 1 ? (
         <p className="text-[13px] text-[var(--doc-muted)]">
           Only one person can manage this hospital. Add a second administrator, so someone can help if they lose access.
