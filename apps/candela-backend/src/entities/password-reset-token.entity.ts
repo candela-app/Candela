@@ -9,7 +9,12 @@ import {
 import { User } from './user.entity';
 
 /** password_reset = forgot-password; the invitations set a first password. */
-export type PasswordTokenPurpose = 'password_reset' | 'patient_invitation' | 'doctor_invitation' | 'admin_invitation';
+export type PasswordTokenPurpose =
+  | 'password_reset'
+  | 'patient_invitation'
+  | 'doctor_invitation'
+  | 'admin_invitation'
+  | 'employee_invitation';
 
 @Entity('password_reset_tokens')
 export class PasswordResetToken {

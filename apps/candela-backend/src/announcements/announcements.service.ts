@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, In, IsNull, MoreThan, Repository } from 'typeorm';
+import { maySeeContact } from '../common/staff-access';
 import { Announcement } from '../entities/announcement.entity';
 import { UserAnnouncementRead } from '../entities/user-announcement-read.entity';
 import { User } from '../entities/user.entity';
@@ -18,6 +19,7 @@ import type {
 
 const ROLE_LABELS: Record<User['role'], string> = {
   super_admin: 'Super Admin',
+  employee: 'Kandela employee',
   admin: 'Hospital Admin',
   doctor: 'Doctor',
   patient: 'Spark',
@@ -183,10 +185,11 @@ export class AnnouncementsService {
   }
 
   /** Matches are found in the database, so people beyond the first page can be found too. */
-  async searchRecipients(query: string, type?: 'hospital' | 'user'): Promise<RecipientSearchItem[]> {
+  async searchRecipients(actor: User, query: string, type?: 'hospital' | 'user'): Promise<RecipientSearchItem[]> {
     const text = (query || '').trim().toLowerCase();
     const like = ILike(`%${text.replace(/[\\%_]/g, '\\$&')}%`);
     const results: RecipientSearchItem[] = [];
+    const contact = maySeeContact(actor);
 
     if (!type || type === 'hospital') {
       const orgs = await this.orgsRepo.find({ where: [{ name: like }, { code: like }], order: { name: 'ASC' }, take: 20 });
@@ -194,7 +197,7 @@ export class AnnouncementsService {
         results.push({
           id: org.id,
           label: org.name,
-          sublabel: `Code: ${org.code}${org.contactEmail ? ` • ${org.contactEmail}` : ''}`,
+          sublabel: `Code: ${org.code}${contact && org.contactEmail ? ` • ${org.contactEmail}` : ''}`,
           type: 'hospital',
         });
       }
@@ -203,7 +206,7 @@ export class AnnouncementsService {
     if (!type || type === 'user') {
       const roles = (Object.keys(ROLE_LABELS) as User['role'][]).filter((role) => ROLE_LABELS[role].toLowerCase().includes(text));
       const users = await this.usersRepo.find({
-        where: [{ name: like }, { email: like }, { role: In(roles) }],
+        where: [{ name: like }, ...(contact ? [{ email: like }] : []), { role: In(roles) }],
         order: { name: 'ASC' },
         take: 30,
       });
@@ -211,7 +214,7 @@ export class AnnouncementsService {
         results.push({
           id: user.id,
           label: user.name,
-          sublabel: `${ROLE_LABELS[user.role]} • ${user.email}`,
+          sublabel: contact ? `${ROLE_LABELS[user.role]} • ${user.email}` : ROLE_LABELS[user.role],
           type: 'user',
           role: user.role,
         });

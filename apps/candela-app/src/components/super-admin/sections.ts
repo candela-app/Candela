@@ -9,6 +9,7 @@ const SECTIONS = [
   'activity',
   'audit',
   'announcements',
+  'team',
   'settings',
 ] as const;
 

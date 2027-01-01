@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/lib/auth-context';
+import { roleHomePath, useAuth } from '@/lib/auth-context';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { DocIdRequestCard } from '@/components/docid/DocIdRequestCard';
 import { PatientDashboardSkeleton } from '@/components/common/Skeleton';
@@ -20,7 +20,7 @@ export default function DocIdPage() {
       return;
     }
     if (session.user.role !== 'patient') {
-      router.replace(session.user.role === 'admin' ? '/admin' : '/doctor');
+      router.replace(roleHomePath(session.user.role));
     }
   }, [loading, session, router]);
 

@@ -22,7 +22,7 @@ export default function PatientProfilePage() {
     }
     if (session.user.role === 'doctor') router.replace('/doctor/profile');
     else if (session.user.role === 'admin') router.replace('/admin/organization-profile');
-    else if (session.user.role === 'super_admin') router.replace('/super-admin');
+    else if (session.user.role === 'super_admin' || session.user.role === 'employee') router.replace('/super-admin');
     else if (session.user.role !== 'patient') router.replace('/');
   }, [loading, session, router]);
 

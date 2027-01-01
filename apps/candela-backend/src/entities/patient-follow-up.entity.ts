@@ -2,7 +2,7 @@ import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, 
 import type { FollowUpOutcome } from '@candela/shared';
 import { PatientProfile } from './patient-profile.entity';
 
-/** One row per call to a patient. Rows are only added, never changed. */
+/** One row per call to a patient. Rows are only added. What was said never changes. */
 @Entity('patient_follow_ups')
 @Index('idx_patient_follow_ups_patient_created', ['patientId', 'createdAt'])
 @Check(
@@ -33,6 +33,10 @@ export class PatientFollowUp {
 
   @Column({ name: 'call_back_on', type: 'date', nullable: true })
   callBackOn: string | null;
+
+  /** Who makes the promised call. Null means anyone. Changes only when that person becomes inactive. */
+  @Column({ name: 'call_back_by', type: 'uuid', nullable: true })
+  callBackBy: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

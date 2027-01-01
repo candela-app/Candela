@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import { CONSENT_VERSION, ageFromIsoDate, type ConsentStatus } from '@candela/shared';
 import { In, Repository } from 'typeorm';
+import { isKandelaStaff } from '../common/staff-access';
 import { PatientProfile } from '../entities/patient-profile.entity';
 import { UserConsent } from '../entities/user-consent.entity';
 import { User } from '../entities/user.entity';
@@ -31,7 +32,7 @@ export class ConsentsService {
         : { userId: user.id, version: In([CONSENT_VERSION, GUARDIAN_AFTER_SELF]) },
     });
     return {
-      required: user.role !== 'super_admin' && !agreed,
+      required: !isKandelaStaff(user) && !agreed,
       version: CONSENT_VERSION,
       // Google sign-up does not provide a number.
       phoneRequired: patient !== null && !user.phone?.trim(),

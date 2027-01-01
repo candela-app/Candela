@@ -50,7 +50,7 @@ export class PlatformInsightsService {
   private async care(): Promise<Record<CareReason, number>> {
     const counts = Object.fromEntries(CARE_REASONS.map(({ value }) => [value, 0])) as Record<CareReason, number>;
     const now = new Date();
-    for (const patient of await this.patients.list()) {
+    for (const patient of await this.patients.list(false)) {
       const reason = careReason(patient, now);
       if (reason) counts[reason] += 1;
     }

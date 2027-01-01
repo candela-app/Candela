@@ -193,7 +193,7 @@ export class HospitalReportsService {
       created_at: Date;
       cursor: string;
     }> = await this.db.query(
-      `SELECT entry.*, entry.created_at::text AS cursor, actor.name AS actor_name, actor.role = 'super_admin' AS by_kandela,
+      `SELECT entry.*, entry.created_at::text AS cursor, actor.name AS actor_name, actor.role IN ('super_admin', 'employee') AS by_kandela,
          subject.name AS subject_name, doctor.name AS doctor_name
        FROM (
          SELECT l.id, l.action, l.actor_id, COALESCE(m.doctor_id, l.target_entity_id) AS subject_id,

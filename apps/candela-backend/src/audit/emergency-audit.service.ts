@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { Repository } from 'typeorm';
+import { isKandelaStaff } from '../common/staff-access';
 import { EmergencyAuditLog } from '../entities/emergency-audit-log.entity';
 import { User } from '../entities/user.entity';
 import { MailService } from '../mail/mail.service';
@@ -57,7 +58,7 @@ export class EmergencyAuditService {
       input.notifyHospitalAdmins &&
       input.outcome === 'success' &&
       input.organizationId &&
-      input.actor.role === 'super_admin'
+      isKandelaStaff(input.actor)
     ) {
       await this.notifyOrgAdmins(input.organizationId, input.action, row.id);
     }
@@ -96,7 +97,7 @@ export class EmergencyAuditService {
             heading: 'Emergency intervention notice',
             greeting: `Hello ${admin.name},`,
             paragraphs: [
-              'A Kandela Super Administrator performed an emergency intervention that may affect your organisation.',
+              'The Kandela team performed an emergency intervention that may affect your organisation.',
             ],
             details: [
               { label: 'Action', value: action },

@@ -50,6 +50,7 @@ export * from './practice-reminders';
 export * from './record-access';
 export * from './patient-follow-up';
 export * from './super-admin';
+export * from './staff';
 export * from './patient-home';
 export * from './doctor-caseload';
 export * from './name-order';

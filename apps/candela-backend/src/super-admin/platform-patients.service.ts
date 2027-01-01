@@ -1,10 +1,10 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { ageFromIsoDate, type PatientFollowUp as FollowUpView, type PlatformPatient } from '@candela/shared';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { PatientFollowUp } from '../entities/patient-follow-up.entity';
 import { PatientProfile } from '../entities/patient-profile.entity';
-import type { User } from '../entities/user.entity';
+import { User } from '../entities/user.entity';
 import type { CreateFollowUpDto } from './super-admin.dto';
 
 interface PatientRow {
@@ -39,12 +39,14 @@ function callContact(row: PatientRow): PlatformPatient['call'] {
   return { name: (isGuardian ? row.guardian_name : row.name) ?? 'Parent or guardian', phone, isGuardian };
 }
 
-function followUpView(row: PatientFollowUp): FollowUpView {
+function followUpView(row: PatientFollowUp, names: Map<string, string>): FollowUpView {
   return {
     id: row.id,
     outcome: row.outcome,
     note: row.note,
     callBackOn: row.callBackOn,
+    callerName: names.get(row.actorId) ?? null,
+    callBackBy: (row.callBackBy && names.get(row.callBackBy)) || null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -57,7 +59,8 @@ function followUpView(row: PatientFollowUp): FollowUpView {
 export class PlatformPatientsService {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
-  async list(): Promise<PlatformPatient[]> {
+  /** With `contact` false, phone numbers and email addresses are left out. */
+  async list(contact: boolean): Promise<PlatformPatient[]> {
     const rows: PatientRow[] = await this.db.query(`
       SELECT u.id, u.name, u.email, u.phone, u.created_at,
         p.date_of_birth::text AS date_of_birth, p.organization_id, p.account_activated_at,
@@ -84,16 +87,19 @@ export class PlatformPatientsService {
       ORDER BY u.created_at DESC
     `);
     const calls = await this.db.getRepository(PatientFollowUp).find({ order: { createdAt: 'DESC' } });
+    const staffIds = new Set(calls.flatMap((call) => [call.actorId, ...(call.callBackBy ? [call.callBackBy] : [])]));
+    const staff = await this.db.getRepository(User).find({ where: { id: In(Array.from(staffIds)) }, select: { id: true, name: true } });
+    const names = new Map(staff.map(({ id, name }) => [id, name]));
     const callsByPatient = new Map<string, FollowUpView[]>();
     for (const call of calls) {
       const list = callsByPatient.get(call.patientId) ?? [];
-      list.push(followUpView(call));
+      list.push(followUpView(call, names));
       callsByPatient.set(call.patientId, list);
     }
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      email: row.email,
+      email: contact ? row.email : null,
       organizationId: row.organization_id,
       organizationName: row.organization_name,
       accountActivated: row.account_activated_at != null,
@@ -106,7 +112,7 @@ export class PlatformPatientsService {
       sessionsLast7Days: row.last_7,
       sessionsPrevious7Days: row.previous_7,
       callsOff: row.support_calls_off_at != null,
-      call: callContact(row),
+      call: contact ? callContact(row) : null,
       followUps: callsByPatient.get(row.id) ?? [],
     }));
   }
@@ -127,10 +133,11 @@ export class PlatformPatientsService {
           outcome: dto.outcome,
           note: dto.note || null,
           callBackOn: dto.outcome === 'call_back' ? dto.callBackOn! : null,
+          callBackBy: dto.outcome === 'call_back' ? actor.id : null,
         }),
       );
       if (dto.outcome === 'do_not_call') await patients.update({ userId: patientId }, { supportCallsOffAt: new Date() });
-      return followUpView(saved);
+      return followUpView(saved, new Map([[actor.id, actor.name]]));
     });
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/lib/auth-context';
+import { roleHomePath, useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
 import { ApiError, api } from '@/lib/api';
 import {
@@ -11,8 +11,8 @@ import {
   type PatientSummary,
 } from '@candela/shared';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
-import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
-import { SearchInput } from '@/components/common/SearchInput';
+import { AlphabetList, LETTERS_FROM, letterRow } from '@/components/common/AlphabetList';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import { FloatingLabelSelect } from '@/components/ui/FloatingLabelSelect';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { CopyButton } from '@/components/ui/CopyButton';
@@ -34,20 +34,21 @@ import { useLoad } from '@/lib/use-load';
 import { OlderData } from '@/components/super-admin/Loaded';
 import { AdminPatientTable } from '@/components/admin/AdminPatientTable';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
-import { DANGER_BTN, FilterTabs, PageHeading } from '@/components/admin/AdminUi';
+import { Badge, DANGER_BTN, FilterTabs } from '@/components/admin/AdminUi';
 import { useSidebarExpanded } from '@/components/admin/DashboardSidebar';
 import { LibraryManager } from '@/components/records/LibraryManager';
 import {
   ADMIN_SECTIONS,
   doctorDisplayName,
   formatDate,
-  initials,
   withoutTitle,
   type AdminDoctorSummary,
   type AdminSection,
 } from '@/components/admin/admin-types';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
-import { ArrowLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
+import { plural } from '@/components/patient/PatientUi';
+import { ContactLink, Facts, Initials, Row, Rows, ScreenHeading } from '@/components/super-admin/SuperAdminUi';
+import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 
@@ -55,25 +56,21 @@ import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 const NO_DOCTORS: AdminDoctorSummary[] = [];
 const NO_PATIENTS: PatientSummary[] = [];
 
+/** A shorter list needs no search. */
+const SEARCH_FROM = 5;
+
 function readSection(value: string | null): AdminSection {
   return (ADMIN_SECTIONS as readonly string[]).includes(value ?? '') ? (value as AdminSection) : 'overview';
 }
 
+/** Active is normal, so only the others are marked. */
 function StatusBadge({ doctor }: { doctor: AdminDoctorSummary }) {
   const status = doctor.organizationMembershipStatus;
   if (!status) return null;
-  const notActivated = Boolean(doctor.invitationPending) && status === 'active';
-  const tone =
-    doctor.organizationMembershipNeedsReview || status === 'suspended' || notActivated
-      ? 'border-[var(--doc-warning-border)] bg-[var(--doc-warning-bg)] text-[var(--doc-warning-text)]'
-      : status === 'active'
-        ? 'border-[var(--doc-success-border)] bg-[var(--doc-success-bg)] text-[var(--doc-success-text)]'
-        : 'border-[var(--doc-border)] bg-[var(--doc-surface-subtle)] text-[var(--doc-muted)]';
-  return (
-    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}>
-      {doctor.organizationMembershipNeedsReview ? 'Needs review' : notActivated ? 'Not activated' : status}
-    </span>
-  );
+  if (doctor.organizationMembershipNeedsReview) return <Badge tone="warning">Needs review</Badge>;
+  if (status === 'suspended') return <Badge tone="warning">Suspended</Badge>;
+  if (status === 'ended') return <Badge tone="neutral">Ended</Badge>;
+  return doctor.invitationPending ? <Badge tone="warning">Invited</Badge> : null;
 }
 
 function patientMatches(p: PatientSummary, q: string): boolean {
@@ -146,7 +143,7 @@ function AdminDashboard() {
       return;
     }
     if (session?.user.role !== 'admin') {
-      router.replace(session?.user.role === 'super_admin' ? '/super-admin' : '/');
+      router.replace(session ? roleHomePath(session.user.role) : '/');
     }
   }, [loading, session, router]);
 
@@ -391,6 +388,14 @@ function AdminDashboard() {
     doctors.filter((d) => d.organizationMembershipStatus === status).length;
   const assignedCount = patients.filter((p) => p.doctorId).length;
 
+  const moving = patients.find((patient) => patient.id === transferPatientId);
+  const onMove = (patient: PatientSummary) => {
+    setTransferPatientId(patient.id);
+    setTransferCode('');
+    setTransferError('');
+    openSection('transfers');
+  };
+
   const membershipButtons = (doctor: AdminDoctorSummary) => {
     const status = doctor.organizationMembershipStatus;
     if (!status) return null;
@@ -498,14 +503,13 @@ function AdminDashboard() {
 
             {section === 'overview' && (
               <>
-                <PageHeading
+                <ScreenHeading
                   title={session.organization?.name ?? 'Admin overview'}
-                  description="Doctors and Sparks in your organisation."
+                  description="Your hospital today, and what needs you."
                 />
                 <AdminOverview
                   doctors={doctors}
                   patients={patients}
-                  patientCounts={doctorPatientCountMap}
                   onOpenDoctors={(filter) => {
                     setDoctorFilter(filter);
                     openSection('doctors');
@@ -514,8 +518,6 @@ function AdminDashboard() {
                     setPatientFilter(filter);
                     openSection('patients');
                   }}
-                  onOpenTransfers={() => openSection('transfers')}
-                  onOpenDoctor={openDoctor}
                   onAddDoctor={openCreate}
                 />
               </>
@@ -523,24 +525,20 @@ function AdminDashboard() {
 
             {section === 'doctors' && !selectedDoctorId && (
               <>
-                <PageHeading
+                <ScreenHeading
                   title="Doctors"
                   description="Open a doctor to see their Sparks or change their membership."
                   action={
-                    <button type="button" onClick={openCreate} className={styles.primaryBtn}>
-                      <Plus className="size-4" />
-                      Add doctor
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <SearchToggle value={doctorSearch} onChange={setDoctorSearch} label="Search doctors" placeholder="Name, DocID or email" />
+                      <button type="button" onClick={openCreate} className={styles.primaryBtn}>
+                        <Plus className="size-4" />
+                        Add doctor
+                      </button>
+                    </div>
                   }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <SearchInput
-                    value={doctorSearch}
-                    onChange={setDoctorSearch}
-                    placeholder="Search name, DocID, email…"
-                    className="w-full sm:w-80"
-                    aria-label="Search doctors"
-                  />
                   <FilterTabs
                     label="Filter doctors by membership"
                     value={doctorFilter}
@@ -558,55 +556,31 @@ function AdminDashboard() {
                     {doctors.length === 0 ? 'No doctors yet. Add one to get started.' : 'No doctors match your search or filter.'}
                   </div>
                 ) : (
-                  <AlphabetList names={filteredDoctors.map((doctor) => withoutTitle(doctor.name))}>
-                  <ul className={`${styles.card} divide-y divide-[var(--doc-border)] overflow-hidden`}>
-                    {filteredDoctors.map((doctor) => {
-                      const count = doctorPatientCountMap.get(doctor.id) ?? 0;
-                      return (
+                  <AlphabetList
+                    names={filteredDoctors.map((doctor) => withoutTitle(doctor.name))}
+                    enabled={filteredDoctors.length > LETTERS_FROM}
+                  >
+                    <Rows label="Doctors">
+                      {filteredDoctors.map((doctor) => (
                         <li
                           key={`${doctor.id}-${doctor.organizationMembershipStatus ?? 'platform'}`}
                           {...letterRow(withoutTitle(doctor.name))}
-                          className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[var(--doc-surface-subtle)] sm:gap-5 sm:px-5"
                         >
-                          <button
-                            type="button"
-                            onClick={() => openDoctor(doctor.id)}
-                            className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--doc-primary)]"
-                          >
-                            <span
-                              aria-hidden
-                              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--doc-primary-soft)] text-[12px] font-semibold text-[var(--doc-primary)]"
-                            >
-                              {initials(doctor.name)}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2">
-                                <span className="truncate text-[14px] font-semibold group-hover:text-[var(--doc-primary)]">
-                                  {doctorDisplayName(doctor.name)}
-                                </span>
+                          <Row
+                            href={`/admin?section=doctors&doctor=${doctor.id}`}
+                            title={doctorDisplayName(doctor.name)}
+                            line={plural(doctorPatientCountMap.get(doctor.id) ?? 0, 'Spark')}
+                            lead={<Initials name={doctor.name} quiet={doctor.organizationMembershipStatus === 'ended'} />}
+                            end={
+                              <>
+                                <span className="text-[12px] tracking-wider text-[var(--doc-muted)] max-sm:hidden">{doctor.referralCode}</span>
                                 <StatusBadge doctor={doctor} />
-                              </span>
-                              <span className="block truncate text-[12px] text-[var(--doc-muted)]">
-                                {doctor.email} · {doctor.phone || 'No phone'}
-                              </span>
-                              <span className="block text-[12px] text-[var(--doc-muted)]">
-                                {count} {count === 1 ? 'Spark' : 'Sparks'}
-                                {doctor.organizationMembershipJoinedAt &&
-                                  ` · Joined ${formatDate(doctor.organizationMembershipJoinedAt)}`}
-                                {doctor.organizationMembershipEndedAt &&
-                                  ` · Ended ${formatDate(doctor.organizationMembershipEndedAt)}`}
-                              </span>
-                            </span>
-                            <ChevronRight className="size-4 shrink-0 text-[var(--doc-muted-soft)] group-hover:text-[var(--doc-primary)]" />
-                          </button>
-                          <span className="hidden w-[92px] shrink-0 sm:flex items-center justify-between text-[13px] font-semibold tracking-wider text-[var(--doc-primary)]">
-                            {doctor.referralCode}
-                            <CopyButton text={doctor.referralCode} label="DocID" iconSize={13} />
-                          </span>
+                              </>
+                            }
+                          />
                         </li>
-                      );
-                    })}
-                  </ul>
+                      ))}
+                    </Rows>
                   </AlphabetList>
                 )}
               </>
@@ -628,34 +602,39 @@ function AdminDashboard() {
                   </div>
                 ) : (
                   <>
-                    <section
-                      className={`${styles.card} flex flex-col justify-between gap-4 p-5 sm:p-6 xl:flex-row xl:items-center`}
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        <span
-                          aria-hidden
-                          className="flex size-12 shrink-0 items-center justify-center rounded-[13px] bg-[var(--doc-accent)] text-[15px] font-bold text-[var(--doc-on-accent)]"
-                        >
-                          {initials(selectedDoctor.name)}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-[18px] font-semibold">{doctorDisplayName(selectedDoctor.name)}</h1>
-                            <StatusBadge doctor={selectedDoctor} />
-                          </div>
-                          <p className="mt-0.5 break-words text-[13px] text-[var(--doc-muted)]">
-                            {selectedDoctor.email} · {selectedDoctor.phone || 'No phone'}
-                          </p>
-                          <p className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-[var(--doc-muted)]">
-                            DocID
-                            <span className="font-semibold tracking-wider text-[var(--doc-primary)]">
-                              {selectedDoctor.referralCode}
-                            </span>
-                            <CopyButton text={selectedDoctor.referralCode} label="DocID" iconSize={13} />
-                          </p>
-                        </div>
+                    <section className={`${styles.card} max-w-[720px] p-4 sm:p-6`}>
+                      <div className="flex items-center gap-3">
+                        <Initials name={selectedDoctor.name} />
+                        <h1 className="min-w-0 flex-1 break-words text-[19px] font-semibold leading-6">
+                          {doctorDisplayName(selectedDoctor.name)}
+                        </h1>
+                        <StatusBadge doctor={selectedDoctor} />
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="mt-3 border-t border-[var(--doc-border)] pt-1">
+                        <Facts
+                          items={[
+                            [
+                              'DocID',
+                              <span key="docid" className="inline-flex items-center gap-1 tracking-wider">
+                                {selectedDoctor.referralCode}
+                                <CopyButton text={selectedDoctor.referralCode} label="DocID" iconSize={14} />
+                              </span>,
+                            ],
+                            ['Email', <ContactLink key="email" href={`mailto:${selectedDoctor.email}`}>{selectedDoctor.email}</ContactLink>],
+                            [
+                              'Phone',
+                              selectedDoctor.phone ? (
+                                <ContactLink key="phone" href={`tel:${selectedDoctor.phone}`}>{selectedDoctor.phone}</ContactLink>
+                              ) : (
+                                'Not given'
+                              ),
+                            ],
+                            ['Joined', selectedDoctor.organizationMembershipJoinedAt && formatDate(selectedDoctor.organizationMembershipJoinedAt)],
+                            ['Ended', selectedDoctor.organizationMembershipEndedAt && formatDate(selectedDoctor.organizationMembershipEndedAt)],
+                          ]}
+                        />
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--doc-border)] pt-4 max-sm:[&>button]:min-h-[44px] max-sm:[&>button]:flex-1">
                         {membershipButtons(selectedDoctor)}
                       </div>
                     </section>
@@ -671,20 +650,16 @@ function AdminDashboard() {
                           </button>
                         </div>
                       )}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative flex min-h-[40px] items-center justify-between gap-3">
                       <h2 className="text-[16px] font-semibold">
                         Sparks{' '}
                         <span className="tabular-nums text-[var(--doc-muted)]">
                           {doctorPatientCountMap.get(selectedDoctor.id) ?? 0}
                         </span>
                       </h2>
-                      <SearchInput
-                        value={doctorPatientFilter}
-                        onChange={setDoctorPatientFilter}
-                        placeholder="Search this doctor's Sparks…"
-                        className="w-full sm:w-80"
-                        aria-label="Search this doctor's Sparks"
-                      />
+                      {(doctorPatientCountMap.get(selectedDoctor.id) ?? 0) > SEARCH_FROM ? (
+                        <SearchToggle value={doctorPatientFilter} onChange={setDoctorPatientFilter} label="Search this doctor's Sparks" placeholder="Name or email" />
+                      ) : null}
                     </div>
                     <AdminPatientTable
                       patients={selectedDoctorPatients}
@@ -693,6 +668,7 @@ function AdminDashboard() {
                       }
                       resendBusyId={resendBusyId}
                       onResend={(p) => void onResendInvitation(p)}
+                      onMove={onMove}
                     />
                   </>
                 )}
@@ -701,18 +677,14 @@ function AdminDashboard() {
 
             {section === 'patients' && (
               <>
-                <PageHeading
+                <ScreenHeading
                   title="Sparks"
                   description="Everyone enrolled in your organisation."
+                  action={
+                    <SearchToggle value={patientSearch} onChange={setPatientSearch} label="Search Sparks" placeholder="Name, doctor or DocID" />
+                  }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <SearchInput
-                    value={patientSearch}
-                    onChange={setPatientSearch}
-                    placeholder="Search name, doctor, DocID…"
-                    className="w-full sm:w-96"
-                    aria-label="Search Sparks"
-                  />
                   <FilterTabs
                     label="Filter Sparks by doctor"
                     value={patientFilter}
@@ -730,47 +702,50 @@ function AdminDashboard() {
                   emptyMessage={patients.length === 0 ? 'No Sparks yet.' : 'No Sparks match your search or filter.'}
                   resendBusyId={resendBusyId}
                   onResend={(p) => void onResendInvitation(p)}
+                  onMove={onMove}
                 />
               </>
             )}
 
             {section === 'transfers' && (
               <>
-                <PageHeading
+                <ScreenHeading
                   title="Transfers"
-                  description="Move a Spark to another doctor using that doctor's DocID."
+                  description="Move a Spark to another doctor in your hospital."
                 />
-                <section className={`${styles.card} p-5 sm:p-6`}>
-                  <h2 className="text-[16px] font-semibold">Request a transfer</h2>
-                  <p className="mt-1 text-pretty text-[13px] text-[var(--doc-muted)]">
-                    We email the Spark to confirm. Nothing changes until they do, and their current DocID stays in
-                    their history.
-                  </p>
-                  <form onSubmit={onTransfer} className="mt-5 space-y-5">
-                    <div className="grid gap-5 md:grid-cols-2">
-                      <FloatingLabelSelect
-                        label="Spark"
-                        value={transferPatientId}
-                        onChange={setTransferPatientId}
-                        options={sortByName(patients)
-                          .filter((patient) => patient.doctorId)
-                          .map((patient) => ({
-                            value: patient.id,
-                            label: `${patient.name} (${patient.referralCode || 'DocID'})`,
-                          }))}
-                        required
-                      />
-                      <FloatingLabelInput
-                        label="New doctor's DocID"
-                        value={transferCode}
-                        onChange={(v) => setTransferCode(v.toUpperCase())}
-                        minLength={6}
-                        maxLength={6}
-                        required
-                        scale="golden"
-                        className="[&_input]:font-semibold [&_input]:uppercase [&_input]:tracking-widest"
-                      />
-                    </div>
+                <section className={`${styles.card} max-w-[720px] p-4 sm:p-6`}>
+                  <form onSubmit={onTransfer} className="space-y-5">
+                    <FloatingLabelSelect
+                      label="Spark"
+                      value={transferPatientId}
+                      onChange={(id) => {
+                        setTransferPatientId(id);
+                        setTransferCode('');
+                      }}
+                      options={sortByName(patients)
+                        .filter((patient) => patient.doctorId)
+                        .map((patient) => ({
+                          value: patient.id,
+                          label: `${patient.name}, now with ${doctorDisplayName(patient.doctorName ?? '')}`,
+                        }))}
+                      required
+                    />
+                    <FloatingLabelSelect
+                      label="New doctor"
+                      value={transferCode}
+                      onChange={setTransferCode}
+                      options={doctors
+                        .filter((doctor) => doctor.organizationMembershipStatus === 'active' && doctor.id !== moving?.doctorId)
+                        .sort((a, b) => compareNames(withoutTitle(a.name), withoutTitle(b.name)))
+                        .map((doctor) => ({
+                          value: doctor.referralCode,
+                          label: `${doctorDisplayName(doctor.name)} (${doctor.referralCode})`,
+                        }))}
+                      required
+                    />
+                    <p className="text-pretty text-[13px] text-[var(--doc-muted)]">
+                      We email the Spark to confirm. Nothing changes until they do.
+                    </p>
                     {transferError && (
                       <p role="alert" className="text-[13px] font-medium text-[var(--doc-error-text)]">
                         {transferError}
@@ -778,8 +753,8 @@ function AdminDashboard() {
                     )}
                     <button
                       type="submit"
-                      disabled={transferSaving || !transferPatientId || transferCode.trim().length !== 6}
-                      className={styles.primaryBtn}
+                      disabled={transferSaving || !transferPatientId || !transferCode}
+                      className={`${styles.primaryBtn} max-sm:min-h-[48px] max-sm:w-full`}
                     >
                       {transferSaving ? 'Sending…' : 'Request transfer'}
                     </button>
@@ -790,7 +765,7 @@ function AdminDashboard() {
 
             {section === 'devices' && (
               <>
-                <PageHeading
+                <ScreenHeading
                   title="Device records"
                   description="Set up folders and sheets once. Doctors reuse them for all their Sparks."
                 />
@@ -800,13 +775,13 @@ function AdminDashboard() {
 
             {section === 'organization' && (
               <>
-                <PageHeading title="Organisation profile" description="Your organisation's details, logo and address." />
+                <ScreenHeading title="Organisation profile" description="Your organisation's details, logo and address." />
                 <OrganizationProfileForm />
               </>
             )}
 
             {section === 'invitations' && <AdminInvitations />}
-            {section === 'insights' && <AdminInsights onOpenSection={openSection} onOpenDoctor={openDoctor} />}
+            {section === 'insights' && <AdminInsights onOpenDoctor={openDoctor} />}
             {section === 'activity' && <AdminPatientActivity />}
             {section === 'reports' && <AdminReports />}
             {section === 'administrators' && <AdminAdministrators />}
