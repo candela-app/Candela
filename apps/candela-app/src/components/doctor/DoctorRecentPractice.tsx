@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { EmptyCard, FIELD, FilterTabs, PageHeading, TABLE_HEAD } from '@/components/admin/AdminUi';
 import { initials } from '@/components/admin/admin-types';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { ColumnHead, FilterNote, NoRows, useTable } from '@/components/common/TableFilter';
 import { dayName, plural, practiceTime } from '@/components/patient/PatientUi';
@@ -133,20 +134,13 @@ export function DoctorRecentPractice() {
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:hidden">
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name"
-          aria-label="Search Sparks"
-          className={`${FIELD} w-full sm:w-[320px]`}
-        />
         <FilterTabs
           label="Period"
           value={String(days)}
           onChange={(value) => setDays(PRACTICE_DAYS.find((period) => String(period) === value)!)}
           options={PRACTICE_DAYS.map((period) => ({ value: String(period), label: PERIOD_LABELS[period] }))}
         />
+        <SearchToggle value={search} onChange={setSearch} label="Search Sparks" placeholder="Name" />
       </div>
       <Loaded<RecentPractice> key={days} path={practicePath(days)}>
         {(data) => {

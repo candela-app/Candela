@@ -12,7 +12,7 @@ import {
 } from '@candela/shared';
 import { DoctorDashboardSkeleton } from '@/components/common/Skeleton';
 import { AlphabetList, LETTERS_FROM, letterRow } from '@/components/common/AlphabetList';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import { FloatingLabelSelect } from '@/components/ui/FloatingLabelSelect';
 import { FloatingLabelInput } from '@/components/ui/FloatingLabelInput';
 import { CopyButton } from '@/components/ui/CopyButton';
@@ -529,20 +529,16 @@ function AdminDashboard() {
                   title="Doctors"
                   description="Open a doctor to see their Sparks or change their membership."
                   action={
-                    <button type="button" onClick={openCreate} className={styles.primaryBtn}>
-                      <Plus className="size-4" />
-                      Add doctor
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <SearchToggle value={doctorSearch} onChange={setDoctorSearch} label="Search doctors" placeholder="Name, DocID or email" />
+                      <button type="button" onClick={openCreate} className={styles.primaryBtn}>
+                        <Plus className="size-4" />
+                        Add doctor
+                      </button>
+                    </div>
                   }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <SearchInput
-                    value={doctorSearch}
-                    onChange={setDoctorSearch}
-                    placeholder="Name, DocID or email"
-                    className="w-full sm:w-80"
-                    aria-label="Search doctors"
-                  />
                   <FilterTabs
                     label="Filter doctors by membership"
                     value={doctorFilter}
@@ -654,7 +650,7 @@ function AdminDashboard() {
                           </button>
                         </div>
                       )}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative flex min-h-[40px] items-center justify-between gap-3">
                       <h2 className="text-[16px] font-semibold">
                         Sparks{' '}
                         <span className="tabular-nums text-[var(--doc-muted)]">
@@ -662,13 +658,7 @@ function AdminDashboard() {
                         </span>
                       </h2>
                       {(doctorPatientCountMap.get(selectedDoctor.id) ?? 0) > SEARCH_FROM ? (
-                      <SearchInput
-                        value={doctorPatientFilter}
-                        onChange={setDoctorPatientFilter}
-                        placeholder="Search"
-                        className="w-full sm:w-80"
-                        aria-label="Search this doctor's Sparks"
-                      />
+                        <SearchToggle value={doctorPatientFilter} onChange={setDoctorPatientFilter} label="Search this doctor's Sparks" placeholder="Name or email" />
                       ) : null}
                     </div>
                     <AdminPatientTable
@@ -690,15 +680,11 @@ function AdminDashboard() {
                 <ScreenHeading
                   title="Sparks"
                   description="Everyone enrolled in your organisation."
+                  action={
+                    <SearchToggle value={patientSearch} onChange={setPatientSearch} label="Search Sparks" placeholder="Name, doctor or DocID" />
+                  }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <SearchInput
-                    value={patientSearch}
-                    onChange={setPatientSearch}
-                    placeholder="Name, doctor or DocID"
-                    className="w-full sm:w-96"
-                    aria-label="Search Sparks"
-                  />
                   <FilterTabs
                     label="Filter Sparks by doctor"
                     value={patientFilter}

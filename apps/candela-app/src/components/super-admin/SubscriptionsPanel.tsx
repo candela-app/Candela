@@ -14,7 +14,7 @@ import { EmptyCard, FilterTabs, TABLE_HEAD } from '@/components/admin/AdminUi';
 import { AnswerCard } from '@/components/common/AnswerCard';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { ColumnHead, FilterNote, NoRows, useTable } from '@/components/common/TableFilter';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { api, withEmergencyReason } from '@/lib/api';
 import { useStaffAccess } from '@/lib/use-staff-access';
@@ -62,20 +62,14 @@ function TrialList({ trials }: { trials: PatientTrialRow[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={showContact ? 'Search name or email' : 'Search name'}
-          className="w-full sm:w-80"
-          aria-label="Search trials"
-        />
+      <div className="relative flex items-center justify-between gap-2">
         <FilterTabs
           label="Filter trials"
           value={filter}
           onChange={setFilter}
           options={FILTERS.map((item) => ({ ...item, count: inFilter(item.value).length }))}
         />
+        <SearchToggle value={search} onChange={setSearch} label="Search trials" placeholder={showContact ? 'Name or email' : 'Name'} />
       </div>
       {shown.length === 0 ? (
         <EmptyCard>No trials match these choices.</EmptyCard>

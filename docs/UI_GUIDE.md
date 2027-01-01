@@ -82,6 +82,7 @@ Menu code: `DashboardSidebar.tsx` and `MenuScroller.tsx` in `components/admin`, 
 | `Tip` | Text shown when pointing at something | `super-admin/Charts.tsx` |
 | `OpenList` | A list with names: Super Admin gives a reason, for an employee it opens at once | `super-admin/OpenList.tsx` |
 | `Loaded` | Loading, error and content of a request | `super-admin/Loaded.tsx` |
+| `SearchToggle` | A search icon that opens into a bar. On a phone the bar covers its row, which must be `relative` | `common/SearchToggle.tsx` |
 | `SearchedPatients` | List by name, with search and letters to jump to | `doctor/CaseloadUi.tsx` |
 | `AnnouncementBanners` | Important messages above the page | `layout/HeaderControls.tsx` |
 

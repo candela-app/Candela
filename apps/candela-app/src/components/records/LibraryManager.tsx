@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, ChevronRight, Copy, FileText, Folder, FolderPlus, Pencil, Plus } from 'lucide-react';
 import { recordFolderPath, type RecordFolder, type RecordLibrary, type RecordSheet } from '@candela/shared';
 import { AdminDialog } from '@/components/admin/AdminDialog';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import dash from '@/components/doctor/DoctorDashboard.module.css';
 import { OlderData, isOlder } from '@/components/super-admin/Loaded';
 import { useToast } from '@/lib/toast-context';
@@ -130,7 +130,12 @@ export function LibraryManager() {
       <OlderData load={libraryLoad} />
       <section className={dash.card}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--doc-border)] p-4 sm:px-5">
-          {isEmpty ? <h2 className="text-[16px] font-semibold">Folders</h2> : <SearchInput value={search} onChange={setSearch} placeholder="Search folders and sheets" className="w-full sm:w-72" aria-label="Search folders and sheets" />}
+          <div className="relative flex min-h-[40px] items-center justify-between gap-3 max-sm:w-full">
+            <h2 className="text-[16px] font-semibold">Folders</h2>
+            {isEmpty ? null : (
+              <SearchToggle value={search} onChange={setSearch} label="Search folders and sheets" placeholder="Folder or sheet" />
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={currentClosed} onClick={() => setFolderDialog('new')} className={dash.secondaryBtn}>
               <FolderPlus className="size-4" /> New folder

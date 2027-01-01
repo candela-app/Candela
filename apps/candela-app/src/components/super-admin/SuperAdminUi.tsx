@@ -10,7 +10,7 @@ import styles from '@/components/doctor/DoctorDashboard.module.css';
 /** The title of a page. On a phone it stands alone, next to its button. */
 export function ScreenHeading(props: { title: string; description: string; action?: ReactNode }) {
   return (
-    <div className="max-sm:[&_h1+p]:hidden">
+    <div className="relative max-sm:[&_h1+p]:hidden">
       <PageHeading {...props} />
     </div>
   );

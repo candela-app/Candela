@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, EmptyCard, FilterTabs } from '@/components/admin/AdminUi';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import { Initials, Row, ScreenHeading } from './SuperAdminUi';
 import { useStaffAccess } from '@/lib/use-staff-access';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
@@ -39,22 +39,18 @@ export function HospitalsPanel({ hospitals }: { hospitals: OrganizationSummary[]
         title="Hospitals"
         description={canManage ? 'Add a hospital, invite its administrator, or pause it.' : 'Every hospital and its administrator.'}
         action={
-          canManage ? (
-            <Link href="/super-admin/add-organization" className={styles.primaryBtn}>
+          <div className="flex items-center gap-2">
+            <SearchToggle value={search} onChange={setSearch} label="Search hospitals" placeholder="Name, code or admin" />
+            {canManage ? (
+            <Link href="/super-admin/add-organization" aria-label="Add hospital" className={styles.primaryBtn}>
               <Plus className="size-4" />
-              Add hospital
+              Add<span className="max-sm:hidden"> hospital</span>
             </Link>
-          ) : null
+          ) : null}
+          </div>
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search name, code or admin"
-          className="w-full sm:w-80"
-          aria-label="Search hospitals"
-        />
         <FilterTabs
           label="Filter hospitals by status"
           value={status}

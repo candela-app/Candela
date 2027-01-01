@@ -24,7 +24,7 @@ import { formatDate } from '@/components/admin/admin-types';
 import { Badge, EmptyCard, FIELD, FilterTabs, TABLE_HEAD } from '@/components/admin/AdminUi';
 import { AlphabetList, letterRow } from '@/components/common/AlphabetList';
 import { ColumnHead, FilterNote, NoRows, useTable } from '@/components/common/TableFilter';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { OpenList } from './OpenList';
 import { Facts, Row, Rows } from './SuperAdminUi';
@@ -532,14 +532,7 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
 
   return (
     <section className="space-y-[16px]">
-      <div className="flex items-center gap-[8px]">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Name or hospital"
-          aria-label="Search Sparks"
-          className="min-w-0 flex-1 sm:max-w-80"
-        />
+      <div className="relative flex items-center gap-[8px] max-sm:justify-between">
         <button
           type="button"
           aria-expanded={filtersOpen}
@@ -550,6 +543,7 @@ export function PatientsPanel({ initialCare }: { initialCare: string | null }) {
           <SlidersHorizontal aria-hidden className="size-4" />
           Filters
         </button>
+        <SearchToggle value={search} onChange={setSearch} label="Search Sparks" placeholder="Name or hospital" />
       </div>
       {filtersOpen ? (
         <div id="call-filters" className={`${styles.card} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4`}>

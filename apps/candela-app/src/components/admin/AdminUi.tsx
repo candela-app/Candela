@@ -66,6 +66,10 @@ export function FilterTabs<T extends string>({
   );
 }
 
+/** A round button with only an icon. */
+export const ICON_BUTTON =
+  'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--doc-border)] bg-white text-[var(--doc-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--doc-primary)]';
+
 export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

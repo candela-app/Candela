@@ -6,7 +6,7 @@ import { FormEvent, useState } from 'react';
 import { AdminDialog } from '@/components/admin/AdminDialog';
 import { formatDate } from '@/components/admin/admin-types';
 import { Badge, DANGER_BTN, EmptyCard, FIELD, FilterTabs } from '@/components/admin/AdminUi';
-import { SearchInput } from '@/components/common/SearchInput';
+import { SearchToggle } from '@/components/common/SearchToggle';
 import { useStaffAccess } from '@/lib/use-staff-access';
 import styles from '@/components/doctor/DoctorDashboard.module.css';
 import { ApiError, api } from '@/lib/api';
@@ -228,25 +228,21 @@ export function AnnouncementsPanel({
         title="Announcements"
         description="Messages shown to hospitals, doctors, Sparks or visitors."
         action={
-          canManage ? (
+          <div className="flex items-center gap-2">
+            {announcements.length > SEARCH_FROM ? (
+              <SearchToggle value={search} onChange={setSearch} label="Search announcements" placeholder="Title or message" />
+            ) : null}
+            {canManage ? (
             <button type="button" aria-label="New announcement" onClick={() => setEditing('new')} className={styles.primaryBtn}>
               <Plus className="size-4" />
               New
             </button>
-          ) : null
+          ) : null}
+          </div>
         }
       />
       {announcements.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {announcements.length > SEARCH_FROM ? (
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Search title or message"
-              className="w-full sm:w-80"
-              aria-label="Search announcements"
-            />
-          ) : null}
           <FilterTabs
             label="Filter announcements by status"
             value={status}
